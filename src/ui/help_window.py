@@ -9,6 +9,7 @@ from tkinter import ttk
 
 from src.utils.config import load_config
 from src.utils.help_docs import (
+    DEFAULT_LANGUAGE,
     DEFAULT_MANUAL,
     MANUALS,
     Block,
@@ -22,6 +23,7 @@ from src.utils.help_docs import (
     search,
     slugify,
     snippet,
+    text,
 )
 
 PALETTES = {
@@ -36,7 +38,9 @@ class HelpWindow:
 
     def __init__(self, parent: tk.Misc) -> None:
         self.parent = parent
-        self.topics: list[Topic] = load_manuals()
+        config = load_config()
+        self.language = config.get("language", DEFAULT_LANGUAGE)
+        self.topics: list[Topic] = load_manuals(language=self.language)
         self.current: Topic | None = None
         self.history: list[tuple[str, str]] = []
         self.position = -1
@@ -45,7 +49,7 @@ class HelpWindow:
         self._tree_keys: dict[str, tuple[str, str]] = {}
 
         self.window = tk.Toplevel(parent)
-        self.window.title("OPC UA Certificate Manager - User Manual")
+        self.window.title(self._text("window_title"))
         self.window.geometry("1080x720")
         self.window.minsize(720, 420)
         self.window.bind("<Escape>", lambda _event: self.window.destroy())
@@ -53,7 +57,7 @@ class HelpWindow:
         self.window.bind("<Alt-Right>", lambda _event: self.go_forward())
         self.window.bind("<Control-f>", lambda _event: self.search_entry.focus_set())
 
-        theme = load_config().get("theme", "light")
+        theme = config.get("theme", "light")
         self.colors = PALETTES["dark" if theme == "dark" else "light"]
         self._build()
         if not self.topics:
@@ -63,16 +67,16 @@ class HelpWindow:
     def _build(self) -> None:
         toolbar = ttk.Frame(self.window, padding=(8, 6))
         toolbar.pack(fill="x")
-        self.back_button = ttk.Button(toolbar, text="< Back", width=8, command=self.go_back, state="disabled")
+        self.back_button = ttk.Button(toolbar, text=self._text("back"), width=8, command=self.go_back, state="disabled")
         self.back_button.pack(side="left")
-        self.forward_button = ttk.Button(toolbar, text="Forward >", width=10, command=self.go_forward, state="disabled")
+        self.forward_button = ttk.Button(toolbar, text=self._text("forward"), width=10, command=self.go_forward, state="disabled")
         self.forward_button.pack(side="left", padx=(4, 12))
-        ttk.Label(toolbar, text="Search:").pack(side="left")
+        ttk.Label(toolbar, text=self._text("search")).pack(side="left")
         self.search_var = tk.StringVar()
         self.search_entry = ttk.Entry(toolbar, textvariable=self.search_var, width=40)
         self.search_entry.pack(side="left", padx=4)
         self.search_var.trace_add("write", lambda *_args: self._on_search())
-        ttk.Button(toolbar, text="Clear", command=lambda: self.search_var.set("")).pack(side="left")
+        ttk.Button(toolbar, text=self._text("clear"), command=lambda: self.search_var.set("")).pack(side="left")
         self.result_label = ttk.Label(toolbar, text="", foreground="gray")
         self.result_label.pack(side="left", padx=10)
 
@@ -140,7 +144,8 @@ class HelpWindow:
                 item = self.tree.insert("", "end", text=f"{topic.title}  ({self._manual_title(topic.manual)})")
                 self._tree_keys[item] = topic.key
             return
-        for manual, title in MANUALS:
+        for manual, _title in MANUALS:
+            title = self._manual_title(manual)
             manual_topics = [topic for topic in self.topics if topic.manual == manual]
             if not manual_topics:
                 continue
@@ -153,9 +158,11 @@ class HelpWindow:
                     sub = self.tree.insert(item, "end", text=sub_title)
                     self._tree_keys[sub] = (manual, sub_anchor)
 
-    @staticmethod
-    def _manual_title(manual: str) -> str:
-        return dict(MANUALS).get(manual, manual)
+    def _text(self, key: str) -> str:
+        return text(key, self.language)
+
+    def _manual_title(self, manual: str) -> str:
+        return self._text(manual) if manual in dict(MANUALS) else manual
 
     # -------------------------------------------------------------- navigation
     def show(self, manual: str = DEFAULT_MANUAL, anchor: str = "", record: bool = True) -> bool:
@@ -206,7 +213,7 @@ class HelpWindow:
             self._fill_tree()
             return
         results = search(self.topics, query)
-        self.result_label.configure(text=f"{len(results)} topic(s)" if results else "No topics found")
+        self.result_label.configure(text=self._text("results").format(count=len(results)) if results else self._text("no_results"))
         self._fill_tree(results)
         if results:
             self.show(*results[0].key)
@@ -223,7 +230,8 @@ class HelpWindow:
         elif kind == "external":
             webbrowser.open(value)
         else:
-            path = (docs_dir() / value).resolve()
+            folder = self.current.folder if self.current else docs_dir()
+            path = (folder / value).resolve()
             if path.exists():
                 webbrowser.open(path.as_uri())
 
@@ -247,8 +255,9 @@ class HelpWindow:
         t = self.text
         if block.kind == "heading":
             level = "h2" if block.level <= 2 else "h3"
-            t.mark_set(f"anchor-{slugify(block.text)}", "end-1c")
-            t.mark_gravity(f"anchor-{slugify(block.text)}", "left")
+            mark = f"anchor-{block.anchor or slugify(block.text)}"
+            t.mark_set(mark, "end-1c")
+            t.mark_gravity(mark, "left")
             self._insert_inline(block.text, (level,))
             t.insert("end", "\n", level)
         elif block.kind == "paragraph":
@@ -315,7 +324,8 @@ class HelpWindow:
         return "".join(value for _style, value, _link in parse_inline(cell))
 
     def _render_image(self, source: str, alt: str) -> None:
-        path = (docs_dir() / source).resolve()
+        folder = self.current.folder if self.current else docs_dir()
+        path = (folder / source).resolve()
         try:
             image = tk.PhotoImage(master=self.window, file=str(path))
         except (tk.TclError, OSError):
@@ -350,7 +360,7 @@ class HelpWindow:
 
     def _show_missing(self) -> None:
         self.text.configure(state="normal")
-        self.text.insert("end", "The user manual was not found.\n\n", ("h2",))
+        self.text.insert("end", self._text("missing") + "\n\n", ("h2",))
         self.text.insert("end", f"Expected the files {', '.join(name for name, _ in MANUALS)} in:\n{docs_dir()}\n")
         self.text.configure(state="disabled")
 

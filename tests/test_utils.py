@@ -109,6 +109,7 @@ def test_cert_export_rejects_bad_input(tmp_path: Path, ca_folder: Path) -> None:
     with pytest.raises(ValueError):
         cert_export.resolve_certificate_extension("PEM", ".txt")
     assert cert_export.resolve_certificate_extension("DER", "crt") == ".crt"
+    assert cert_export.resolve_certificate_extension("DER", ".der") == ".der"
     with pytest.raises(FileNotFoundError):
         cert_export.convert_certificate(tmp_path / "missing.pem", tmp_path / "out.pem", "DER")
     garbage = tmp_path / "garbage.cer"

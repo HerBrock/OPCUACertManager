@@ -108,8 +108,9 @@ def test_search_ranks_title_matches_first():
     assert search(topics, "zzzz-no-such-word") == []
 
 
-def test_real_manuals_load_and_every_internal_link_resolves():
-    topics = load_manuals()
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_real_manuals_load_and_every_internal_link_resolves(language):
+    topics = load_manuals(language=language)
     assert {topic.manual for topic in topics} == {name for name, _ in MANUALS}
     for topic in topics:
         for block in parse_blocks(topic.markdown):
@@ -122,7 +123,7 @@ def test_real_manuals_load_and_every_internal_link_resolves():
                     if kind == "topic":
                         assert find_topic(topics, value, anchor), f"{topic.manual}: broken link {target}"
                     elif kind == "file":
-                        assert (docs_dir() / value).exists(), f"{topic.manual}: missing file {target}"
+                        assert (topic.folder / value).exists(), f"{topic.manual}: missing file {target}"
 
 
 def test_every_tab_has_a_help_topic():
@@ -132,14 +133,53 @@ def test_every_tab_has_a_help_topic():
         assert find_topic(topics, manual, anchor), anchor
 
 
-def test_user_guide_documents_every_button():
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_user_guide_documents_every_button(language):
     """Every button label in the UI is mentioned in the user manual."""
-    guide = "\n".join(topic.markdown for topic in load_manuals())
+    guide = "\n".join(topic.markdown for topic in load_manuals(language=language))
     source = "\n".join(path.read_text(encoding="utf-8") for path in Path("src/ui").glob("*.py"))
     labels = set(re.findall(r'ttk\.Button\([^)]*?text="([^"{]+)"', source, re.DOTALL))
     ignored = {"Browse...", "Cancel", "Create", "Clear", "< Back", "Forward >", "OK"}
     missing = sorted(label for label in labels - ignored if label.rstrip(".") not in guide)
     assert not missing, f"Buttons not explained in the manual: {missing}"
+
+
+def _structure(language):
+    return [(topic.manual, topic.anchor, [anchor for _title, anchor in topic.subsections])
+            for topic in load_manuals(language=language)]
+
+
+def test_spanish_manual_has_the_same_topics_and_anchors():
+    from src.utils.help_docs import manual_folder
+
+    assert manual_folder("es") == docs_dir() / "es"
+    assert manual_folder("fr") == docs_dir()
+    assert _structure("es") == _structure("en")
+    assert {topic.folder for topic in load_manuals(language="es")} == {docs_dir() / "es"}
+
+
+def test_spanish_topics_are_translated():
+    english = {topic.key: topic.title for topic in load_manuals(language="en")}
+    spanish = {topic.key: topic.title for topic in load_manuals(language="es")}
+    assert spanish[("USER_GUIDE.md", "issuing-certificates-in-batch")] == "Emitir certificados por lotes"
+    assert spanish[("USER_GUIDE.md", "overview")] == "Introducción"
+    same = [key for key in english if english[key] == spanish[key]]
+    assert not [key for key in same if not key[1].endswith(("hms", "kepserverex", "automation"))], same
+
+
+@pytest.mark.parametrize("path", ["BATCH_CSV.md", "es/BATCH_CSV.md"])
+def test_batch_reference_shows_the_real_sample_file(path):
+    sample = (docs_dir() / "batch_certificates_example.csv").read_text(encoding="utf-8").strip()
+    reference = (docs_dir() / path).read_text(encoding="utf-8")
+    assert f"```text\n{sample}\n```" in reference
+
+
+def test_html_anchor_sets_heading_anchor():
+    topics = split_topics("X.md", '<a id="first"></a>\n## Primero\n\n<a id="sub"></a>\n### Sub parte\n\nTexto.\n')
+    assert [(topic.title, topic.anchor) for topic in topics] == [("Primero", "first")]
+    assert topics[0].subsections == [("Sub parte", "sub")]
+    headings = [block for block in parse_blocks(topics[0].markdown) if block.kind == "heading"]
+    assert [(block.text, block.anchor) for block in headings] == [("Sub parte", "sub")]
 
 
 # --------------------------------------------------------------------- window
@@ -154,7 +194,13 @@ def root():
         pytest.skip(f"No display available: {error}")
     window.withdraw()
     yield window
+    import gc
+
+    from src.ui import help_window
+
+    help_window._open_windows.clear()
     window.destroy()
+    gc.collect()  # Release Tk variables here, not later in another thread.
 
 
 def test_help_window_navigates_searches_and_follows_links(root):
@@ -178,6 +224,19 @@ def test_help_window_navigates_searches_and_follows_links(root):
 
     assert open_help(root, "USER_GUIDE.md", "no-such-anchor") is window
     assert window.current.manual == "USER_GUIDE.md"
+
+
+def test_help_window_follows_language_setting(root, monkeypatch):
+    from src.ui import help_window
+
+    monkeypatch.setattr(help_window, "load_config", lambda: {"language": "es", "theme": "dark"})
+    window = help_window.HelpWindow(root)
+    window.show("USER_GUIDE.md", "revoking-a-certificate")
+    assert window.window.title().endswith("Manual de usuario")
+    assert "Revocar un certificado" in window.text.get("1.0", "end")
+    window._follow_link("BATCH_CSV.md#fields")
+    assert window.current.title == "Campos"
+    window.window.destroy()
 
 
 def test_f1_opens_topic_of_current_tab(root, project, ca_folder, monkeypatch):

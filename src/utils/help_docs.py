@@ -3,7 +3,9 @@ User manual loading, parsing, and search for the in-app help window.
 
 The manual is the Markdown in ``docs/`` (``USER_GUIDE.md`` and
 ``BATCH_CSV.md``), so the repository documentation and the in-app help are
-always the same text. This module has no Tkinter code: it splits each file
+always the same text. Translations live in ``docs/<language>/`` with the same
+file names; their headings carry the English anchors as ``<a id="..."></a>``
+lines, so links and F1 topics work in every language. This module has no Tkinter code: it splits each file
 into topics (one per ``##`` heading) and parses the small Markdown subset the
 manual uses into blocks that the help window renders.
 """
@@ -21,6 +23,42 @@ MANUALS: list[tuple[str, str]] = [
     ("BATCH_CSV.md", "Batch CSV Reference"),
 ]
 DEFAULT_MANUAL = MANUALS[0][0]
+DEFAULT_LANGUAGE = "en"
+
+# Texts of the help window and manual titles per language (English is the fallback).
+TEXTS: dict[str, dict[str, str]] = {
+    "en": {
+        "USER_GUIDE.md": "User Guide",
+        "BATCH_CSV.md": "Batch CSV Reference",
+        "introduction": "Introduction",
+        "window_title": "OPC UA Certificate Manager - User Manual",
+        "back": "< Back",
+        "forward": "Forward >",
+        "search": "Search:",
+        "clear": "Clear",
+        "results": "{count} topic(s)",
+        "no_results": "No topics found",
+        "missing": "The user manual was not found.",
+    },
+    "es": {
+        "USER_GUIDE.md": "Guía de usuario",
+        "BATCH_CSV.md": "Referencia del CSV por lotes",
+        "introduction": "Introducción",
+        "window_title": "OPC UA Certificate Manager - Manual de usuario",
+        "back": "< Atrás",
+        "forward": "Adelante >",
+        "search": "Buscar:",
+        "clear": "Limpiar",
+        "results": "{count} tema(s)",
+        "no_results": "No se encontraron temas",
+        "missing": "No se encontró el manual de usuario.",
+    },
+}
+
+
+def text(key: str, language: str = DEFAULT_LANGUAGE) -> str:
+    """Return a help-window text in ``language``, falling back to English."""
+    return TEXTS.get(language, {}).get(key) or TEXTS[DEFAULT_LANGUAGE][key]
 
 # Help topic opened with F1 for each main-window tab, in tab order.
 TAB_TOPICS: list[tuple[str, str]] = [
@@ -40,6 +78,17 @@ def docs_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "docs"
 
 
+def manual_folder(language: str = DEFAULT_LANGUAGE) -> Path:
+    """Return the folder of the manual in ``language`` (English if not translated)."""
+    folder = docs_dir() / language
+    if language != DEFAULT_LANGUAGE and (folder / DEFAULT_MANUAL).exists():
+        return folder
+    return docs_dir()
+
+
+_HTML_ANCHOR = re.compile(r'^<a id="([^"]+)"></a>$')
+
+
 def slugify(heading: str) -> str:
     """Return the anchor GitHub generates for a heading."""
     text = re.sub(r"[`*_]", "", heading.strip().lower())
@@ -53,6 +102,7 @@ class Block:
 
     kind: str  # heading, paragraph, list, code, table, image, rule
     text: str = ""
+    anchor: str = ""
     level: int = 0
     items: list[str] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
@@ -68,57 +118,82 @@ class Topic:
     anchor: str
     markdown: str
     subsections: list[tuple[str, str]] = field(default_factory=list)  # (title, anchor)
+    folder: Path = field(default_factory=lambda: docs_dir())
 
     @property
     def key(self) -> tuple[str, str]:
         return (self.manual, self.anchor)
 
 
-def split_topics(manual: str, text: str) -> list[Topic]:
+def split_topics(manual: str, text: str, folder: Path | None = None, intro_title: str = "Introduction") -> list[Topic]:
     """Split a Markdown file into topics, one per level-2 heading.
 
-    The text before the first ``##`` heading becomes an "Introduction" topic. A ``## Contents`` section is dropped because
-    the help window has its own contents tree.
+    The text before the first ``##`` heading becomes an introduction topic. A
+    ``## Contents`` section is dropped because the help window has its own
+    contents tree. A ``<a id="..."></a>`` line just before a heading sets that
+    heading's anchor (used by translations to keep the English anchors).
     """
+    folder = folder or docs_dir()
     topics: list[Topic] = []
-    title = "Introduction"
+    title = intro_title
     anchor = "overview"
     lines: list[str] = []
     in_code = False
+    pending_anchor = ""
 
     def flush() -> None:
         body = "\n".join(lines).strip()
         if body and anchor != "contents":
-            subsections = [
-                (match.group(1).strip(), slugify(match.group(1)))
-                for match in re.finditer(r"^### (.+)$", body, re.MULTILINE)
-            ]
-            topics.append(Topic(manual, title, anchor, body, subsections))
+            subsections: list[tuple[str, str]] = []
+            previous = ""
+            for line in body.splitlines():
+                match = re.match(r"^### (.+)$", line)
+                if match:
+                    html = _HTML_ANCHOR.match(previous.strip())
+                    subsections.append((match.group(1).strip(), html.group(1) if html else slugify(match.group(1))))
+                previous = line
+            topics.append(Topic(manual, title, anchor, body, subsections, folder))
 
     for line in text.splitlines():
         if line.startswith("```"):
             in_code = not in_code
+        html = None if in_code else _HTML_ANCHOR.match(line.strip())
+        if html:
+            pending_anchor = html.group(1)
+            lines.append(line)
+            continue
         if not in_code and line.startswith("# ") and not topics and not lines:
+            pending_anchor = ""
             continue  # The manual's own title is shown in the contents tree.
         if not in_code and line.startswith("## "):
+            if lines and _HTML_ANCHOR.match(lines[-1].strip()):
+                lines.pop()
             flush()
             title = line[3:].strip()
-            anchor = slugify(title)
+            anchor = pending_anchor or slugify(title)
             lines = []
-            continue
-        lines.append(line)
+        else:
+            lines.append(line)
+        pending_anchor = ""
     flush()
     return topics
 
 
-def load_manuals(folder: Path | None = None) -> list[Topic]:
-    """Load every manual in :data:`MANUALS` that exists in ``folder``."""
-    folder = folder or docs_dir()
+def load_manuals(folder: Path | None = None, language: str = DEFAULT_LANGUAGE) -> list[Topic]:
+    """Load every manual in :data:`MANUALS`, in ``language`` when translated.
+
+    A manual missing from the translation folder is loaded in English.
+    """
+    folder = folder or manual_folder(language)
     topics: list[Topic] = []
     for name, _title in MANUALS:
         path = folder / name
+        if not path.exists():
+            path = docs_dir() / name
         if path.exists():
-            topics.extend(split_topics(name, path.read_text(encoding="utf-8")))
+            topics.extend(
+                split_topics(name, path.read_text(encoding="utf-8"), path.parent, text("introduction", language))
+            )
     return topics
 
 
@@ -174,7 +249,8 @@ def search(topics: list[Topic], query: str) -> list[Topic]:
 
 def snippet(topic: Topic, query: str, width: int = 90) -> str:
     """Return a short plain-text excerpt around the first match of ``query``."""
-    plain = re.sub(r"[`*|#>]", "", topic.markdown)
+    plain = re.sub(r"<[^>]+>", "", topic.markdown)
+    plain = re.sub(r"[`*|#>]", "", plain)
     plain = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", plain)
     plain = re.sub(r"\s+", " ", plain).strip()
     words = query.lower().split()
@@ -200,6 +276,7 @@ def parse_blocks(markdown: str) -> list[Block]:
     lines = markdown.splitlines()
     index = 0
     paragraph: list[str] = []
+    pending_anchor = ""
 
     def end_paragraph() -> None:
         if paragraph:
@@ -221,10 +298,19 @@ def parse_blocks(markdown: str) -> list[Block]:
             index += 1
             continue
 
+        html = _HTML_ANCHOR.match(stripped)
+        if html:
+            end_paragraph()
+            pending_anchor = html.group(1)
+            index += 1
+            continue
+
         heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
         if heading:
             end_paragraph()
-            blocks.append(Block("heading", heading.group(2).strip(), level=len(heading.group(1))))
+            title = heading.group(2).strip()
+            blocks.append(Block("heading", title, anchor=pending_anchor or slugify(title), level=len(heading.group(1))))
+            pending_anchor = ""
             index += 1
             continue
 

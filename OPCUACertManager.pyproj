@@ -72,6 +72,8 @@
     <Content Include="docs\UI_MODERNIZATION_PLAN.md" />
     <Content Include="docs\USER_GUIDE.md" />
     <Content Include="docs\batch_certificates_example.csv" />
+    <Content Include="docs\es\BATCH_CSV.md" />
+    <Content Include="docs\es\USER_GUIDE.md" />
     <Content Include="docs\images\current-server-tab-dark.png" />
     <Content Include="docs\images\current-server-tab-light.png" />
     <Content Include="docs\images\help-window.png" />
@@ -83,6 +85,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="docs\" />
+    <Folder Include="docs\es\" />
     <Folder Include="docs\images\" />
     <Folder Include="src\" />
     <Folder Include="src\core\" />

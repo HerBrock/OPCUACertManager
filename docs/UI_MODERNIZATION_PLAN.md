@@ -115,7 +115,7 @@ Each phase is a separate pull request into `Develop`, keeps the application work
 |---|---|---|---|
 | 1. Brand and theme | Logo, icon, and palette ([Brand](#brand)); `src/ui/theme.py` with sv-ttk and the brand accent, light/dark/system, applied to ttk and classic Tk widgets (`Text`, `Menu`, `Listbox`); platform fonts; window icon and title `OPC UA Certificate Manager — <project>`. | 1, 8 | Small |
 | 2. Translation | Every visible string in `src/locales/*.json`; language and theme switch without restart (the window is rebuilt). A test fails when a label is not translated. | 2, 10 (part) | Medium |
-| 3. In-app help | The documentation browser with search and F1 per tab is done (0.3.0). Remaining: field tooltips, F1 per field, Spanish help, images in the manual, Save sample CSV. | 11 | Medium |
+| 3. In-app help | The documentation browser with search and F1 per tab is done (0.3.0). Spanish help is done too. Remaining: field tooltips, F1 per field, Save sample CSV, and screenshots in the manual (added just before the 1.0.0 release, so they are taken once). | 11 | Medium |
 | 4. Forms | Sections with project defaults, separate host name and IP lists, inline validation, Create disabled until the form is valid, Enter to create. | 4, 5, 6 | Medium |
 | 5. Feedback | Certificate creation in a worker thread with a progress indicator; status bar with Open folder and Copy path. | 7 | Small |
 | 6. Navigation | Header bar, left sidebar, Overview page. | 10 | Medium |

@@ -9,9 +9,9 @@ For the steps in the application, see [Issuing certificates in batch](USER_GUIDE
 ```text
 cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
 Kepware_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100;365;2048
-Ignition_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;ignition-gateway.local;URI:urn:ignition-gateway.local:ignition,DNS:ignition-gateway.local;730;2048
+Ignition_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;ignition-gateway.local;URI:urn:ignition-gateway.local:ignition,DNS:ignition-gateway.local;730;4096
 UaExpert_Client;client;AR;Buenos Aires;Coronel Suarez;MyCompany;uaexpert-client;URI:urn:engineering-pc:UnifiedAutomation:UaExpert,DNS:engineering-pc;365;2048
-Ewon_Client;client;AR;Buenos Aires;Coronel Suarez;MyCompany;ewon-flexy;URI:urn:ewon-flexy:client,IP:192.168.1.50;365;4096
+Ewon_Client;client;AR;Buenos Aires;Coronel Suarez;MyCompany;ewon-flexy;URI:urn:HMS:IOServer:Client:C0,IP:192.168.1.50;365;2048
 ```
 
 Imported into a project, this file creates two server certificates (a Kepware KEPServerEX server and an Ignition gateway) and two client certificates (UaExpert on an engineering PC and an Ewon Flexy). The test suite imports this exact file on every commit, so it is always valid.
@@ -31,7 +31,7 @@ Imported into a project, this file creates two server certificates (a Kepware KE
 
 | Column | Required | Example (first row) | Meaning and rules |
 |---|---|---|---|
-| `cert_name` | Yes | `Kepware_Server` | Name of the output files: `Kepware_Server.pem` (or `.cer`/`.crt`, depending on the export format) and `Kepware_Server_key.pem`. Letters, digits, `.`, `_`, and `-` are safe; path separators (`/`, `\`) and `..` are rejected. It does not appear inside the certificate. |
+| `cert_name` | Yes | `Kepware_Server` | Name of the output files: `Kepware_Server.pem` (or `.cer`, `.crt`, `.der`, depending on the export format) and `Kepware_Server_key.pem`. Letters, digits, `.`, `_`, and `-` are safe; path separators (`/`, `\`) and `..` are rejected. It does not appear inside the certificate. |
 | `Type` | No | `server` | `server` or `client` (any letter case). A server certificate has the Extended Key Usages serverAuth and clientAuth; a client certificate has clientAuth only. When the column or the value is empty, the row uses the **Default Type** chosen in the Batch tab. |
 | `Country` | Yes | `AR` | Two-letter ISO 3166 country code, written to the subject as `C`. It is converted to upper case. |
 | `State/Province` | Yes | `Buenos Aires` | State or province, written to the subject as `ST`. |
@@ -58,12 +58,12 @@ How the sample rows use it:
 
 | Row | ApplicationUri | Why the other entries |
 |---|---|---|
-| `Kepware_Server` | `urn:kepware-server.local:Kepware.KEPServerEX.V6` (the pattern KEPServerEX uses) | Clients connect by name or by IP address, so both are listed. |
-| `Ignition_Server` | `urn:ignition-gateway.local:ignition` | Clients connect by name only. |
-| `UaExpert_Client` | `urn:engineering-pc:UnifiedAutomation:UaExpert` (the pattern UaExpert uses, with the PC name) | A client does not need host names, but listing the PC helps to identify it. |
-| `Ewon_Client` | `urn:ewon-flexy:client` | The device's fixed IP address identifies it. |
+| `Kepware_Server` | `urn:kepware-server.local:Kepware.KEPServerEX.V6` (an example in the style of KEPServerEX; copy the real value from the server) | Clients connect by name or by IP address, so both are listed. |
+| `Ignition_Server` | `urn:ignition-gateway.local:ignition` | Clients connect by name only. This row also shows a 4096-bit key and a two-year validity. |
+| `UaExpert_Client` | `urn:engineering-pc:UnifiedAutomation:UaExpert` (UaExpert's pattern, with the PC name; check it in UaExpert) | A client does not need host names, but listing the PC helps to identify it. |
+| `Ewon_Client` | `urn:HMS:IOServer:Client:C0`: the fixed value the Ewon Flexy OPC UA client requires (an Ewon used as a server needs `urn:localhost:ewon:ewontags`) | The device's fixed IP address identifies it. The Flexy works best with 2048-bit keys. |
 
-Check the ApplicationUri in each product before generating: in KEPServerEX it is in **OPC UA Configuration**, in Ignition under **Config → OPC UA → Server Settings**, and in UaExpert under **Settings → Manage Certificates**. The exact location depends on the product version.
+Check the ApplicationUri in each product before generating. [Installing certificates in OPC UA products](USER_GUIDE.md#installing-certificates-in-opc-ua-products) says where to find it in Ewon Flexy, KEPServerEX, Ignition, and UaExpert.
 
 ## Where the files go
 

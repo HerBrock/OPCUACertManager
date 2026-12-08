@@ -1,5 +1,5 @@
 cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
 Kepware_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100;365;2048
-Ignition_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;ignition-gateway.local;URI:urn:ignition-gateway.local:ignition,DNS:ignition-gateway.local;730;2048
+Ignition_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;ignition-gateway.local;URI:urn:ignition-gateway.local:ignition,DNS:ignition-gateway.local;730;4096
 UaExpert_Client;client;AR;Buenos Aires;Coronel Suarez;MyCompany;uaexpert-client;URI:urn:engineering-pc:UnifiedAutomation:UaExpert,DNS:engineering-pc;365;2048
-Ewon_Client;client;AR;Buenos Aires;Coronel Suarez;MyCompany;ewon-flexy;URI:urn:ewon-flexy:client,IP:192.168.1.50;365;4096
+Ewon_Client;client;AR;Buenos Aires;Coronel Suarez;MyCompany;ewon-flexy;URI:urn:HMS:IOServer:Client:C0,IP:192.168.1.50;365;2048

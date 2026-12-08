@@ -241,7 +241,7 @@ class CertApp:
         holder.grid(row=row, column=1, sticky="w", padx=6, pady=5)
         ttk.Combobox(holder, textvariable=format_var, values=("PEM", "DER"), state="readonly", width=8).pack(side="left")
         ttk.Label(holder, text="  file extension:").pack(side="left")
-        ttk.Combobox(holder, textvariable=extension_var, values=(".pem", ".cer", ".crt"), state="readonly", width=6).pack(side="left")
+        ttk.Combobox(holder, textvariable=extension_var, values=(".pem", ".cer", ".crt", ".der"), state="readonly", width=6).pack(side="left")
         return format_var, extension_var
 
     def _build_ca_tab(self) -> None:

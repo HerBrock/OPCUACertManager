@@ -124,7 +124,7 @@ Some file and field names are in Spanish for compatibility with existing project
 
 ## In-app help
 
-The manual in `docs/` is the only copy of the user documentation: the help window reads `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md` at run time, so the repository and the application never disagree. A packaged executable must include the `docs/` folder; `help_docs.docs_dir()` already looks for it inside a PyInstaller bundle.
+The manual in `docs/` is the only copy of the user documentation: the help window reads `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md` at run time (or their Spanish translations in `docs/es/` when the language is Spanish), so the repository and the application never disagree. Translated headings carry the English anchors in `<a id="..."></a>` lines. A packaged executable must include the `docs/` folder; `help_docs.docs_dir()` already looks for it inside a PyInstaller bundle.
 
 ## Threading
 

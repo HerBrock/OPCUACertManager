@@ -25,7 +25,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 ExportFormat = Literal["PEM", "DER"]
-VALID_CERT_EXTENSIONS = (".pem", ".cer", ".crt")
+VALID_CERT_EXTENSIONS = (".pem", ".cer", ".crt", ".der")
 MIN_PASSWORD_LENGTH = 8
 
 

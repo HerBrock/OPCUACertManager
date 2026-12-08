@@ -130,7 +130,7 @@ def test_export_formats(export_format: str, extension: str | None, is_pem: bool,
     load_certificate(path)
 
 
-@pytest.mark.parametrize("extension", [".der", ".txt", ".p12"])
+@pytest.mark.parametrize("extension", [".pfx", ".txt", ".p12"])
 def test_unsupported_extension_is_rejected(extension: str, tmp_path: Path, ca_folder: Path) -> None:
     assert not create_server_certificate(tmp_path, ca_folder, san_list=[URI], cert_extension=extension)["success"]
 

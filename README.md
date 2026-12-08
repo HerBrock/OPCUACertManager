@@ -13,7 +13,7 @@ It targets industrial OPC UA products such as Kepware KEPServerEX, Inductive Aut
 - **OPC UA application certificates** for servers and clients that follow the OPC UA Part 6 profile: ApplicationUri, host names and IP addresses in the Subject Alternative Name, the required key usages, and key identifiers. RSA 2048 or 4096-bit keys.
 - **Certificate Revocation List (CRL)** published with the CA, and revocation of any issued certificate from the certificate log.
 - **Password-protected private keys** (optional, recommended for the CA) and **PFX/PKCS#12** export for Windows-based products.
-- **PEM or DER output** with `.pem`, `.cer`, or `.crt` filenames.
+- **PEM or DER output** with `.pem`, `.cer`, `.crt`, or `.der` filenames.
 - **Self-check** of every issued certificate: chain, key pair, and validity are verified after the files are written.
 - **Batch generation** of server and client certificates from one semicolon-separated CSV file, with per-row validation. Start from the [sample CSV](docs/batch_certificates_example.csv); every column is explained in the [Batch CSV reference](docs/BATCH_CSV.md).
 - **Certificate log** viewer with CSV export.
@@ -63,7 +63,7 @@ The start screen lets you create a project or open an existing one. To open a pr
 3. Open the **Server Certificate** or **Client Certificate** tab, enter the Common Name, the ApplicationUri configured in your OPC UA product, and its host names and IP addresses, then click **Create**.
 4. Install the certificate and its `_key.pem` (or the `.pfx`) in your OPC UA product, and add `ca_cert.pem` and `ca_crl.pem` to the trusted issuers of every application that must trust it.
 
-The [User Guide](docs/USER_GUIDE.md) explains each screen and product-specific tips. To issue many certificates at once, see the [Batch CSV reference](docs/BATCH_CSV.md).
+The [User Guide](docs/USER_GUIDE.md) explains each screen and how to install certificates in Ewon Flexy, KEPServerEX, Ignition, and UaExpert. It is also built into the application (**Help → User Manual**, F1), in English or Spanish. To issue many certificates at once, see the [Batch CSV reference](docs/BATCH_CSV.md).
 
 ## Project layout on disk
 
@@ -73,8 +73,8 @@ The [User Guide](docs/USER_GUIDE.md) explains each screen and product-specific t
 ├── registro_certificados.csv   # Certificate log (append-only)
 └── certs/
     ├── ca/        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
-    ├── server/    <name>.pem|.cer|.crt, <name>_key.pem, optional <name>.pfx
-    └── client/    <name>.pem|.cer|.crt, <name>_key.pem, optional <name>.pfx
+    ├── server/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
+    └── client/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
 ```
 
 Global settings (`config.json`) and the recent-projects list are stored per user: `%APPDATA%\OPCUACertManager` on Windows, `~/Library/Application Support/OPCUACertManager` on macOS, and `~/.config/opcuacertmanager` on Linux. Files from version 0.2.x are copied there automatically the first time.
@@ -92,6 +92,7 @@ Global settings (`config.json`) and the recent-projects list are stored per user
 |---|---|
 | [User Guide](docs/USER_GUIDE.md) | Using the application, installing certificates in products, troubleshooting |
 | [Batch CSV reference](docs/BATCH_CSV.md) | Every column of the batch CSV, explained with the sample file |
+| [Guía de usuario (español)](docs/es/USER_GUIDE.md) | Spanish translation of the User Guide and the Batch CSV reference, also shown in the application |
 | [Architecture](docs/ARCHITECTURE.md) | Modules, data flow, file formats, design rules |
 | [Development Guide](docs/DEVELOPMENT.md) | Setting up, testing, coding style, releasing |
 | [Roadmap](docs/ROADMAP.md) | Planned fixes, features, and best practices |
