@@ -34,7 +34,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `src/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `src/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
 | `src/core/client_cert.py` | `create_client_certificate()`: application certificate with clientAuth. |
-| `src/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. |
+| `src/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
 | `src/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `src/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
 | `src/utils/paths.py` | Per-user data folder and migration of files from older versions. |
@@ -102,7 +102,7 @@ Batch generation:
 CertApp._import_batch_csv()
   → BatchGenerator.load_from_csv() → read_batch_csv()   validate every row, collect errors
 CertApp._start_batch_generation()                       worker thread
-  → BatchGenerator.generate_all()                       one create_*_certificate() per row
+  → BatchGenerator.generate_all()                       per row: Type → folder_for() → create_*_certificate()
   → progress callback → root.after() → progress bar
 ```
 
@@ -115,6 +115,7 @@ CertApp._start_batch_generation()                       worker thread
 | `ca_crl.pem`, `ca_crl.crl` | CA folder | The CA's revocation list in PEM and DER. |
 | `config_proyecto.json` | Project folder | Project name, creation time, `ca_folder`, `server_folder`, `client_folder`, and default subject values. Relative folders are resolved against the project folder. |
 | `registro_certificados.csv` | Project folder | Comma-separated log with header `timestamp, nombre_certificado, tipo, ruta_completa, fecha_expiracion, sujeto, emisor, estado`. |
+| Batch CSV | Anywhere | Semicolon-separated, UTF-8; columns in [Batch CSV reference](BATCH_CSV.md). |
 | `src/locales/<code>.json` | Application | Nested translation keys; every locale must have the same keys as `en.json`. |
 
 Some file and field names are in Spanish for compatibility with existing projects. Renaming them requires a migration step and is tracked in the [roadmap](ROADMAP.md).

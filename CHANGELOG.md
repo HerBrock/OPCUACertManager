@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional PFX/PKCS#12 export with the CA chain.
 - Self-check after every certificate is written (chain, key pair, validity).
 - ApplicationUri field with **Suggest from CN**, **Open Folder** buttons, and a File column in the certificate log.
+- Optional `Type` column (`server` or `client`) in the batch CSV, so one file can create both kinds; rows of the other type go to that type's project folder.
+- `docs/BATCH_CSV.md`, a field-by-field reference built on the sample CSV, and `docs/UI_MODERNIZATION_PLAN.md`, the phased plan for the 0.5.0 interface (replaces `docs/UI_IMPROVEMENTS.md`).
 - Interoperability tests that open an OPC UA `SignAndEncrypt` session with `asyncua` and check that a revoked client is rejected; `requirements-dev.txt`.
 
 ### Changed
@@ -23,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Empty State and Locality are left out of the subject instead of being written as "Unknown".
 - Global settings and the recent-projects list moved to the per-user data folder; files from 0.2.x are migrated automatically. The default language follows the operating system.
 - `cert_export.py` is the single serialization module; server and client certificates share `application_cert.py`.
-- Batch CSV rows must contain exactly one `URI:` entry.
+- Batch CSV rows must contain exactly one `URI:` entry. The sample CSV now has two servers and two clients with realistic ApplicationUris.
+- Regenerated the README and every document in `docs/`.
 
 ### Removed
 

@@ -61,9 +61,10 @@
     <Content Include="LICENSE.txt" />
     <Content Include="README.md" />
     <Content Include="docs\ARCHITECTURE.md" />
+    <Content Include="docs\BATCH_CSV.md" />
     <Content Include="docs\DEVELOPMENT.md" />
     <Content Include="docs\ROADMAP.md" />
-    <Content Include="docs\UI_IMPROVEMENTS.md" />
+    <Content Include="docs\UI_MODERNIZATION_PLAN.md" />
     <Content Include="docs\USER_GUIDE.md" />
     <Content Include="docs\batch_certificates_example.csv" />
     <Content Include="docs\images\current-server-tab-dark.png" />

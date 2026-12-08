@@ -389,7 +389,7 @@ class CertApp:
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
         ttk.Label(frame, text="Batch Certificate Generation", font=self.heading_font).grid(row=0, column=0, columnspan=3, pady=(0, 12))
-        ttk.Label(frame, text="Certificate Type:").grid(row=1, column=0, sticky="w", padx=5, pady=5)
+        ttk.Label(frame, text="Default Type:").grid(row=1, column=0, sticky="w", padx=5, pady=5)
         self.batch_type_var = tk.StringVar(value="client")
         type_combo = ttk.Combobox(frame, textvariable=self.batch_type_var, values=("server", "client"), state="readonly", width=18)
         type_combo.grid(row=1, column=1, sticky="w", padx=5, pady=5)
@@ -402,18 +402,18 @@ class CertApp:
         self.batch_csv_var = tk.StringVar()
         ttk.Entry(frame, textvariable=self.batch_csv_var, width=60).grid(row=3, column=1, sticky="ew", padx=5, pady=5)
         ttk.Button(frame, text="Browse CSV...", command=self._browse_batch_csv).grid(row=3, column=2, padx=5, pady=5)
-        ttk.Label(frame, text="CSV: cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size", foreground="gray", wraplength=800).grid(row=4, column=0, columnspan=3, sticky="w", padx=5, pady=(0, 5))
+        ttk.Label(frame, text="CSV columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server or client) is optional; empty rows use the Default Type and the Output Folder. Rows of the other type go to the project folder of that type. See docs/batch_certificates_example.csv.", foreground="gray", wraplength=800).grid(row=4, column=0, columnspan=3, sticky="w", padx=5, pady=(0, 5))
         ttk.Button(frame, text="Import CSV", command=self._import_batch_csv, width=18).grid(row=5, column=0, columnspan=3, pady=(4, 10))
         preview_frame = ttk.LabelFrame(frame, text="Certificate List Preview", padding=6)
         preview_frame.grid(row=6, column=0, columnspan=3, sticky="nsew", padx=5, pady=5)
         frame.rowconfigure(6, weight=1)
-        columns = ("name", "cn", "validity", "key_size", "status")
+        columns = ("name", "type", "cn", "validity", "key_size", "status")
         self.batch_tree = ttk.Treeview(preview_frame, columns=columns, show="headings", height=8)
-        headings = {"name": "Name", "cn": "CN", "validity": "Days", "key_size": "Key", "status": "Status"}
-        widths = {"name": 180, "cn": 220, "validity": 80, "key_size": 70, "status": 180}
+        headings = {"name": "Name", "type": "Type", "cn": "CN", "validity": "Days", "key_size": "Key", "status": "Status"}
+        widths = {"name": 170, "type": 70, "cn": 210, "validity": 70, "key_size": 70, "status": 150}
         for column in columns:
             self.batch_tree.heading(column, text=headings[column])
-            self.batch_tree.column(column, width=widths[column], anchor="center" if column in {"validity", "key_size", "status"} else "w")
+            self.batch_tree.column(column, width=widths[column], anchor="center" if column in {"type", "validity", "key_size", "status"} else "w")
         self.batch_tree.pack(side="left", fill="both", expand=True)
         scrollbar = ttk.Scrollbar(preview_frame, orient="vertical", command=self.batch_tree.yview)
         scrollbar.pack(side="right", fill="y")
@@ -692,13 +692,13 @@ class CertApp:
             messagebox.showwarning("No CSV File", "Please select a CSV file first.", parent=self.root)
             return
         try:
-            self.batch_generator = BatchGenerator(project_path=self.project_path, ca_folder=str(get_ca_folder(self.project_path)), output_folder=self.batch_output_var.get(), cert_type=CertType.SERVER if self.batch_type_var.get() == "server" else CertType.CLIENT, export_format=self.global_config.get("default_export_format", "PEM"))
+            self.batch_generator = BatchGenerator(project_path=self.project_path, ca_folder=str(get_ca_folder(self.project_path)), output_folder=self.batch_output_var.get(), cert_type=CertType.SERVER if self.batch_type_var.get() == "server" else CertType.CLIENT, export_format=self.global_config.get("default_export_format", "PEM"), folders={kind: self.project_path / self.config.get(f"{kind.value}_folder", f"certs/{kind.value}") for kind in CertType})
             count, errors = self.batch_generator.load_from_csv(csv_path)
             self.batch_rows = self.batch_generator.certificates
             for item in self.batch_tree.get_children():
                 self.batch_tree.delete(item)
             for certificate in self.batch_rows:
-                self.batch_tree.insert("", "end", values=(certificate.nombre_certificado, certificate.common_name, certificate.validity_days, certificate.key_size, "Valid"))
+                self.batch_tree.insert("", "end", values=(certificate.nombre_certificado, certificate.tipo.value, certificate.common_name, certificate.validity_days, certificate.key_size, "Valid"))
             self.batch_start_btn.configure(state="normal" if count else "disabled")
             if errors:
                 details = self.batch_generator.get_validation_summary()

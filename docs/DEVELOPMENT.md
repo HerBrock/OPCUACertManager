@@ -24,10 +24,10 @@ Settings and the recent-projects list live in the per-user data folder, not in t
 src/            application code (see docs/ARCHITECTURE.md)
   core/         certificate and project logic, no Tkinter
   ui/           Tkinter windows and dialogs
-  utils/        configuration, translations, export helpers, logging
+  utils/        configuration, user data folder, translations, export helpers
   locales/      en.json, es.json
 tests/          pytest suite
-docs/           user, architecture, development, roadmap, and UI documents
+docs/           user guide, batch CSV reference and sample, architecture, development, roadmap, UI plan
 .github/        GitHub Actions workflow (ruff + pytest on Linux and Windows)
 ```
 
@@ -44,7 +44,7 @@ python -m pytest --cov=src --cov-report=term-missing
 |---|---|
 | `tests/test_ca.py` | CA profile, immutability, passwords, CRL, revocation, key permissions |
 | `tests/test_certificates.py` | OPC UA profile (KeyUsage, EKU, SKI/AKI, URI), SAN validation, PEM/DER, encrypted keys, PFX, overwrite |
-| `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, file naming, logging, cancel, encrypted CA |
+| `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, `Type` column routing, the documented sample file, file naming, logging, cancel, encrypted CA |
 | `tests/test_project_manager.py` | Project structure, configuration, log, recent projects |
 | `tests/test_utils.py` | Settings, user data folder and migration, translations, export helpers |
 | `tests/test_ui_smoke.py` | Builds the windows, creates and revokes certificates with dialogs stubbed; skipped without a display |
@@ -76,6 +76,7 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 - Validate user input in the core layer, not only in the UI.
 - New user-visible text goes in both `src/locales/en.json` and `src/locales/es.json` under the same key.
 - Never overwrite a file without the caller asking for it.
+- When the batch CSV format changes, update `docs/batch_certificates_example.csv` and `docs/BATCH_CSV.md` together; `test_documented_example_mixes_servers_and_clients` imports the sample file.
 
 ## Git workflow
 

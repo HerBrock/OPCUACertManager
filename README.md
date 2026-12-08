@@ -15,7 +15,7 @@ It targets industrial OPC UA products such as Kepware KEPServerEX, Inductive Aut
 - **Password-protected private keys** (optional, recommended for the CA) and **PFX/PKCS#12** export for Windows-based products.
 - **PEM or DER output** with `.pem`, `.cer`, or `.crt` filenames.
 - **Self-check** of every issued certificate: chain, key pair, and validity are verified after the files are written.
-- **Batch generation** from a semicolon-separated CSV file, with per-row validation.
+- **Batch generation** of server and client certificates from one semicolon-separated CSV file, with per-row validation. Start from the [sample CSV](docs/batch_certificates_example.csv); every column is explained in the [Batch CSV reference](docs/BATCH_CSV.md).
 - **Certificate log** viewer with CSV export.
 - **English and Spanish** user interface, and light or dark theme.
 
@@ -63,7 +63,7 @@ The start screen lets you create a project or open an existing one. To open a pr
 3. Open the **Server Certificate** or **Client Certificate** tab, enter the Common Name, the ApplicationUri configured in your OPC UA product, and its host names and IP addresses, then click **Create**.
 4. Install the certificate and its `_key.pem` (or the `.pfx`) in your OPC UA product, and add `ca_cert.pem` and `ca_crl.pem` to the trusted issuers of every application that must trust it.
 
-The [User Guide](docs/USER_GUIDE.md) explains each screen, the batch CSV format, and product-specific tips.
+The [User Guide](docs/USER_GUIDE.md) explains each screen and product-specific tips. To issue many certificates at once, see the [Batch CSV reference](docs/BATCH_CSV.md).
 
 ## Project layout on disk
 
@@ -90,11 +90,12 @@ Global settings (`config.json`) and the recent-projects list are stored per user
 
 | Document | Contents |
 |---|---|
-| [User Guide](docs/USER_GUIDE.md) | Using the application, batch CSV format, troubleshooting |
+| [User Guide](docs/USER_GUIDE.md) | Using the application, installing certificates in products, troubleshooting |
+| [Batch CSV reference](docs/BATCH_CSV.md) | Every column of the batch CSV, explained with the sample file |
 | [Architecture](docs/ARCHITECTURE.md) | Modules, data flow, file formats, design rules |
 | [Development Guide](docs/DEVELOPMENT.md) | Setting up, testing, coding style, releasing |
 | [Roadmap](docs/ROADMAP.md) | Planned fixes, features, and best practices |
-| [UI Improvements](docs/UI_IMPROVEMENTS.md) | Proposed visual and usability changes |
+| [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md) | Phased plan for a modern, translated interface with in-app help |
 | [Changelog](CHANGELOG.md) | Release history |
 
 ## Contributing

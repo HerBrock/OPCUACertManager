@@ -174,3 +174,40 @@ def test_encrypted_ca_and_pfx_in_batch(tmp_path: Path, write_csv) -> None:
     [result] = generator.generate_all()
     assert result.success, result.error
     assert (project / "certs" / "server" / "Server_A.pfx").is_file()
+
+
+def test_type_column_routes_rows(project: Path, ca_folder: Path, write_csv) -> None:
+    header = "cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size"
+    csv_path = write_csv(
+        "Srv;server;AR;BA;CS;Co;srv;URI:urn:srv;365;2048",
+        "Cli;client;AR;BA;CS;Co;cli;URI:urn:cli;365;2048",
+        "Def;;AR;BA;CS;Co;def;URI:urn:def;365;2048",
+        "Bad;router;AR;BA;CS;Co;bad;URI:urn:bad;365;2048",
+        header=header,
+    )
+    generator = BatchGenerator(
+        project, ca_folder, project / "batch_out", CertType.CLIENT,
+        folders={CertType.SERVER: project / "certs" / "server", CertType.CLIENT: project / "certs" / "client"},
+    )
+    count, errors = generator.load_from_csv(csv_path)
+    assert count == 3
+    assert "Type must be 'server' or 'client'" in errors[0].errors[0]
+
+    results = {result.nombre_certificado: result for result in generator.generate_all()}
+    assert all(result.success for result in results.values())
+    assert Path(results["Srv"].ruta_completa).parent == project / "certs" / "server"
+    assert results["Srv"].tipo == "server"
+    assert Path(results["Cli"].ruta_completa).parent == project / "batch_out"
+    assert Path(results["Def"].ruta_completa).parent == project / "batch_out"
+    assert results["Def"].tipo == "client"
+
+
+def test_documented_example_mixes_servers_and_clients(project: Path, ca_folder: Path) -> None:
+    generator = BatchGenerator(
+        project, ca_folder, project / "certs" / "server", CertType.SERVER,
+        folders={CertType.CLIENT: project / "certs" / "client"},
+    )
+    generator.load_from_csv(REPO_ROOT / "docs" / "batch_certificates_example.csv")
+    results = generator.generate_all()
+    assert [result.tipo for result in results] == ["server", "server", "client", "client"]
+    assert all(result.success for result in results), [result.error for result in results]

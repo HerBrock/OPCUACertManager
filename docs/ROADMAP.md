@@ -7,7 +7,7 @@ Plan for testing every feature, fixing the remaining defects, and bringing the p
 | 0.2.1 | Critical fixes and a test suite | Done |
 | 0.3.0 | OPC UA compliance, key security, and repository cleanup | Done |
 | 0.4.0 | Packaging and code quality | Planned |
-| 0.5.0 | User interface and usability ([UI Improvements](UI_IMPROVEMENTS.md)) | Planned |
+| 0.5.0 | User interface and usability ([UI Modernization Plan](UI_MODERNIZATION_PLAN.md)) | Planned |
 | 1.0.0 | Certificate lifecycle and verified interoperability | Planned |
 
 ## 0.2.1: Critical fixes and a test suite (done)
@@ -29,6 +29,7 @@ Certificates now pass OpenSSL chain and CRL checks and open a `SignAndEncrypt` s
 - [x] SubjectKeyIdentifier on every certificate and AuthorityKeyIdentifier on all of them.
 - [x] Application KeyUsage: digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (OPC UA Part 6).
 - [x] Exactly one `URI:` SAN (the ApplicationUri) required, with its own field in the UI and validation in the CSV.
+- [x] Optional `Type` column in the batch CSV, so one file can create server and client certificates; documented field by field in [Batch CSV reference](BATCH_CSV.md).
 - [x] Server certificates carry serverAuth and clientAuth; client certificates clientAuth.
 - [x] CRL published with the CA (`ca_crl.pem`, `ca_crl.crl`); revocation from the certificate log; "Create CRL" for older projects.
 - [x] CA BasicConstraints `pathLen=0`.
@@ -55,7 +56,7 @@ Still open from this theme: making a CA password mandatory (today it can be unti
 
 ## 0.5.0: User interface and usability
 
-Implement the proposals in [UI Improvements](UI_IMPROVEMENTS.md): full translation, consistent theming, forms with inline validation, a certificate inventory view, and non-blocking generation.
+Implement the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md) in phases: theme, full translation, in-app help, forms with inline validation, non-blocking generation, sidebar navigation, and the certificate inventory.
 
 ## 1.0.0: Certificate lifecycle and verified interoperability
 
@@ -70,7 +71,6 @@ Implement the proposals in [UI Improvements](UI_IMPROVEMENTS.md): full translati
 - [ ] Project dashboard on open: counts per status and certificates expiring soon.
 - [ ] Duplicate an existing certificate's settings into the form ("issue similar").
 - [ ] Remember the last values used per project (organization, country, validity, format).
-- [ ] In-app help: a "?" next to each field and a help page per tab.
 
 ## Test plan
 
@@ -93,7 +93,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | Server certificate (profile, SAN, formats, sizes) | x | x | x | x | Covered |
 | Client certificate | x | x | x | x | Covered |
 | Overwrite protection | x | | x | | Covered |
-| Batch CSV validation | x | | | | Covered |
+| Batch CSV validation, `Type` column, sample file | x | x | | | Covered |
 | Batch generation, logging, cancel | | x | | | Covered |
 | Certificate log and export | x | x | | | Covered |
 | Global settings and translations | x | | | | Covered; settings dialog UI planned |
@@ -117,7 +117,7 @@ Run on Windows before every release:
 - [ ] Revoke a certificate from the log; check the CRL count in the CA tab.
 - [ ] Open a project created with 0.2.x: settings are migrated and **Create CRL** publishes a CRL.
 - [ ] Create the same certificate twice: the overwrite question appears, and "No" keeps the old file.
-- [ ] Import `docs/batch_certificates_example.csv`, plus a CSV saved by Excel with one invalid row; generate; check files, summary, and log.
+- [ ] Import `docs/batch_certificates_example.csv` (two servers and two clients go to their own folders), plus a CSV saved by Excel with one invalid row; generate; check files, summary, and log.
 - [ ] Switch theme and language, restart, and check every tab and dialog.
 - [ ] Export the certificate log and open it in Excel.
 - [ ] Install the CA and a server certificate in Kepware or Ignition and connect with UaExpert using a generated client certificate.
