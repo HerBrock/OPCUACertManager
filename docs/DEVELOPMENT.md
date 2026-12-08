@@ -77,7 +77,7 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 1. Branch from `Develop`: `feature/<topic>` or `fix/<topic>`.
 2. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`.
 3. Open a pull request into `Develop`. The GitHub Actions workflow must pass.
-4. `Develop` is merged into `main` for each release.
+4. `Develop` is merged into `master` for each release.
 
 Never commit private keys, generated certificates, project folders, or personal files such as `proyectos_recientes.json`.
 
@@ -85,7 +85,7 @@ Never commit private keys, generated certificates, project folders, or personal 
 
 1. Update the version in `src/__version__.py`, `pyproject.toml` (`[project] version` and `[tool.commitizen] version`).
 2. Move the `Unreleased` entries in `CHANGELOG.md` under the new version and date.
-3. Merge `Develop` into `main`, then tag and push:
+3. Merge `Develop` into `master`, then tag and push:
 
 ```bash
 git tag -a v0.3.0 -m "Version 0.3.0"

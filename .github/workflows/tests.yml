@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main, Develop]
+    branches: [master, Develop]
   pull_request:
 
 jobs:

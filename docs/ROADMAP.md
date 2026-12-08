@@ -75,7 +75,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 |---|---|---|---|
 | Unit | pytest | Every commit (CI) | Core functions in isolation |
 | Integration | pytest | Every commit (CI) | Project, CA, certificates, batch, and log working together on disk |
-| UI smoke | pytest + Tkinter (xvfb on Linux) | Every commit (CI) | Windows build without errors; main actions work with dialogs stubbed |
+| UI smoke | pytest + Tkinter (xvfb on Linux) | Every commit (CI) | Windows open without errors; main actions work with dialogs stubbed |
 | Interoperability | `openssl verify` in CI; `asyncua` server/client in CI; real products by hand | CI and each release | Certificates accepted by real OPC UA stacks |
 
 ### Feature coverage
