@@ -1,9 +1,17 @@
 """
-Certificate Authority generation module.
+Project Certificate Authority: creation, loading, and its revocation list.
+
+Files in the CA folder:
+
+- ``ca_cert.pem``: self-signed CA certificate.
+- ``ca_key.pem``: CA private key (PKCS#8 PEM, optionally password-protected).
+- ``ca_crl.pem`` and ``ca_crl.crl``: the Certificate Revocation List in PEM
+  and DER. OPC UA applications that trust the CA usually need its CRL too.
 """
 
-import contextlib
-import os
+from __future__ import annotations
+
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -12,37 +20,64 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
+from src.utils.cert_export import (
+    is_private_key_encrypted,
+    load_private_key,
+    restrict_permissions,
+    write_private_key,
+)
+
+VALID_KEY_SIZES = (2048, 4096)
+CA_KEY_FILE = "ca_key.pem"
+CA_CERT_FILE = "ca_cert.pem"
+CRL_PEM_FILE = "ca_crl.pem"
+CRL_DER_FILE = "ca_crl.crl"
+
+# Certificates start this much in the past so that devices whose clock is a
+# little behind do not reject a certificate that was just issued.
+CLOCK_SKEW_ALLOWANCE = timedelta(minutes=5)
+
 
 def restrict_key_permissions(path: Path) -> None:
-    """Make a private-key file readable and writable by its owner only.
-
-    On Windows ``os.chmod`` can only toggle the read-only flag, so this is a
-    best-effort hardening step on POSIX systems.
-    """
-    with contextlib.suppress(OSError):
-        os.chmod(path, 0o600)
+    """Backward-compatible alias of :func:`src.utils.cert_export.restrict_permissions`."""
+    restrict_permissions(path)
 
 
 def generate_ca_key(key_size: int = 2048) -> rsa.RSAPrivateKey:
     """
-    Generate an RSA private key for the Certificate Authority.
+    Generate an RSA private key.
 
     Args:
-        key_size: RSA key size in bits. Supported values are 2048 and 4096.
-
-    Returns:
-        Generated RSA private key.
+        key_size: RSA key size in bits, 2048 or 4096.
 
     Raises:
         ValueError: If the key size is not supported.
     """
-    if key_size not in (2048, 4096):
+    if key_size not in VALID_KEY_SIZES:
         raise ValueError("Key size must be 2048 or 4096 bits.")
+    return rsa.generate_private_key(public_exponent=65537, key_size=key_size)
 
-    return rsa.generate_private_key(
-        public_exponent=65537,
-        key_size=key_size,
-    )
+
+def build_subject(
+    country_name: str,
+    state_name: str,
+    locality_name: str,
+    organization_name: str,
+    common_name: str,
+) -> x509.Name:
+    """Build a distinguished name; empty optional parts are left out."""
+    if not common_name.strip():
+        raise ValueError("Common Name is required.")
+    if len(country_name.strip()) != 2:
+        raise ValueError("Country must be a two-letter code (for example AR or ES).")
+    parts = [
+        (NameOID.COUNTRY_NAME, country_name.strip().upper()),
+        (NameOID.STATE_OR_PROVINCE_NAME, state_name.strip()),
+        (NameOID.LOCALITY_NAME, locality_name.strip()),
+        (NameOID.ORGANIZATION_NAME, organization_name.strip()),
+        (NameOID.COMMON_NAME, common_name.strip()),
+    ]
+    return x509.Name([x509.NameAttribute(oid, value) for oid, value in parts if value])
 
 
 def build_ca_certificate(
@@ -55,34 +90,18 @@ def build_ca_certificate(
     validity_days: int = 3650,
 ) -> x509.Certificate:
     """
-    Build a self-signed X.509 certificate for the CA.
+    Build a self-signed CA certificate.
 
-    Args:
-        private_key: Private RSA key used to sign the certificate.
-        country_name: Two-letter country code.
-        state_name: State or province.
-        locality_name: City or locality.
-        organization_name: Organization name.
-        common_name: CA common name.
-        validity_days: Certificate validity period in days.
-
-    Returns:
-        Self-signed CA certificate.
+    The CA may sign application certificates but not other CAs
+    (``pathLenConstraint = 0``), and carries Subject and Authority Key
+    Identifiers so that OPC UA stacks can build the chain.
     """
     if validity_days <= 0:
         raise ValueError("Validity days must be greater than zero.")
 
-    subject = x509.Name(
-        [
-            x509.NameAttribute(NameOID.COUNTRY_NAME, country_name),
-            x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, state_name),
-            x509.NameAttribute(NameOID.LOCALITY_NAME, locality_name),
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, organization_name),
-            x509.NameAttribute(NameOID.COMMON_NAME, common_name),
-        ]
-    )
-
+    subject = build_subject(country_name, state_name, locality_name, organization_name, common_name)
     now = datetime.now(timezone.utc)
+    ski = x509.SubjectKeyIdentifier.from_public_key(private_key.public_key())
 
     return (
         x509.CertificateBuilder()
@@ -90,12 +109,9 @@ def build_ca_certificate(
         .issuer_name(subject)
         .public_key(private_key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(now)
+        .not_valid_before(now - CLOCK_SKEW_ALLOWANCE)
         .not_valid_after(now + timedelta(days=validity_days))
-        .add_extension(
-            x509.BasicConstraints(ca=True, path_length=None),
-            critical=True,
-        )
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
         .add_extension(
             x509.KeyUsage(
                 digital_signature=True,
@@ -110,8 +126,24 @@ def build_ca_certificate(
             ),
             critical=True,
         )
+        .add_extension(ski, critical=False)
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ski),
+            critical=False,
+        )
         .sign(private_key, hashes.SHA256())
     )
+
+
+def _format_subject(name: x509.Name) -> str:
+    aliases = {
+        NameOID.COUNTRY_NAME: "C",
+        NameOID.STATE_OR_PROVINCE_NAME: "ST",
+        NameOID.LOCALITY_NAME: "L",
+        NameOID.ORGANIZATION_NAME: "O",
+        NameOID.COMMON_NAME: "CN",
+    }
+    return ", ".join(f"{aliases.get(attr.oid, attr.oid.dotted_string)}={attr.value}" for attr in name)
 
 
 def create_ca(
@@ -124,32 +156,34 @@ def create_ca(
     common_name: str = "My OPC UA CA",
     validity_days: int = 3650,
     overwrite: bool = False,
+    key_password: str | None = None,
 ) -> dict[str, str | bool | None]:
     """
-    Create and save a self-signed Certificate Authority.
+    Create and save the project CA and an empty CRL.
 
     The project CA is immutable: if ``ca_key.pem`` or ``ca_cert.pem`` already
     exists in ``ca_folder`` the call fails unless ``overwrite`` is True.
 
     Args:
-        ca_folder: Destination folder for CA files.
-        key_size: RSA key size.
-        country_name: Country code.
-        state_name: State or province.
-        locality_name: City or locality.
+        ca_folder: Destination folder for the CA files.
+        key_size: RSA key size (2048 or 4096).
+        country_name: Two-letter country code.
+        state_name: State or province (optional).
+        locality_name: City or locality (optional).
         organization_name: Organization name.
         common_name: CA common name.
         validity_days: Validity period in days.
-        overwrite: Replace an existing CA. Only intended for tests and tooling;
-            the application never sets it.
+        overwrite: Replace an existing CA. Only for tests and tooling.
+        key_password: Encrypts ``ca_key.pem`` when given (at least 8 characters).
 
     Returns:
-        Dictionary containing the operation result and certificate metadata.
+        ``success``, ``ca_key_path``, ``ca_cert_path``, ``crl_path``,
+        ``fecha_expiracion``, ``sujeto``, ``emisor``, and ``error``.
     """
     try:
         folder_path = Path(ca_folder).resolve()
-        key_path = folder_path / "ca_key.pem"
-        cert_path = folder_path / "ca_cert.pem"
+        key_path = folder_path / CA_KEY_FILE
+        cert_path = folder_path / CA_CERT_FILE
         if not overwrite and (key_path.exists() or cert_path.exists()):
             raise FileExistsError(
                 f"A CA already exists in {folder_path}. The project CA is immutable."
@@ -157,7 +191,6 @@ def create_ca(
         folder_path.mkdir(parents=True, exist_ok=True)
 
         private_key = generate_ca_key(key_size)
-
         certificate = build_ca_certificate(
             private_key=private_key,
             country_name=country_name,
@@ -168,47 +201,188 @@ def create_ca(
             validity_days=validity_days,
         )
 
-        private_key_bytes = private_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption(),
-        )
+        write_private_key(private_key, key_path, key_password)
+        cert_path.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+        crl_path = write_crl(folder_path, private_key, certificate, [], crl_number=1)
 
-        certificate_bytes = certificate.public_bytes(
-            encoding=serialization.Encoding.PEM,
-        )
-
-        key_path.write_bytes(private_key_bytes)
-        restrict_key_permissions(key_path)
-        cert_path.write_bytes(certificate_bytes)
-
-        subject = (
-            f"C={country_name}, "
-            f"ST={state_name}, "
-            f"L={locality_name}, "
-            f"O={organization_name}, "
-            f"CN={common_name}"
-        )
-
-        expiration = certificate.not_valid_after_utc.isoformat()
-
+        subject = _format_subject(certificate.subject)
         return {
             "success": True,
             "ca_key_path": str(key_path),
             "ca_cert_path": str(cert_path),
-            "fecha_expiracion": expiration,
+            "crl_path": str(crl_path),
+            "fecha_expiracion": certificate.not_valid_after_utc.isoformat(),
             "sujeto": subject,
             "emisor": subject,
             "error": None,
         }
-
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - returned to the UI as a message
         return {
             "success": False,
             "ca_key_path": None,
             "ca_cert_path": None,
+            "crl_path": None,
             "fecha_expiracion": None,
             "sujeto": None,
             "emisor": None,
             "error": str(error),
         }
+
+
+def ca_key_is_encrypted(ca_folder: str | Path) -> bool:
+    """Return True if the CA private key in ``ca_folder`` is password-protected."""
+    key_path = Path(ca_folder) / CA_KEY_FILE
+    return key_path.is_file() and is_private_key_encrypted(key_path)
+
+
+def load_ca(ca_folder: str | Path, password: str | None = None) -> tuple[rsa.RSAPrivateKey, x509.Certificate]:
+    """
+    Load the CA key and certificate.
+
+    Raises:
+        FileNotFoundError: The CA files are missing.
+        PasswordRequiredError: The CA key is encrypted and no password was given.
+        ValueError: Wrong password, or the key does not match the certificate.
+    """
+    folder = Path(ca_folder)
+    key_path = folder / CA_KEY_FILE
+    cert_path = folder / CA_CERT_FILE
+    if not key_path.is_file() or not cert_path.is_file():
+        raise FileNotFoundError(f"CA files not found in {folder}")
+
+    private_key = load_private_key(key_path, password)
+    certificate = x509.load_pem_x509_certificate(cert_path.read_bytes())
+    if private_key.public_key().public_numbers() != certificate.public_key().public_numbers():
+        raise ValueError("ca_key.pem does not belong to ca_cert.pem.")
+    return private_key, certificate
+
+
+# ---------------------------------------------------------------------------
+# Certificate Revocation List
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RevokedEntry:
+    """One revoked certificate in the CRL."""
+
+    serial_number: int
+    revocation_date: datetime
+    reason: x509.ReasonFlags | None = None
+
+
+def build_crl(
+    ca_key: rsa.RSAPrivateKey,
+    ca_cert: x509.Certificate,
+    revoked: list[RevokedEntry],
+    crl_number: int,
+) -> x509.CertificateRevocationList:
+    """
+    Build a CRL signed by the CA.
+
+    ``nextUpdate`` is the CA expiry date: this offline CA publishes a new CRL
+    only when a certificate is revoked, and clients must not treat the list as
+    expired in between.
+    """
+    now = datetime.now(timezone.utc)
+    builder = (
+        x509.CertificateRevocationListBuilder()
+        .issuer_name(ca_cert.subject)
+        .last_update(now - CLOCK_SKEW_ALLOWANCE)
+        .next_update(max(ca_cert.not_valid_after_utc, now + timedelta(days=1)))
+        .add_extension(x509.CRLNumber(crl_number), critical=False)
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()),
+            critical=False,
+        )
+    )
+    for entry in revoked:
+        revoked_builder = (
+            x509.RevokedCertificateBuilder()
+            .serial_number(entry.serial_number)
+            .revocation_date(entry.revocation_date)
+        )
+        if entry.reason is not None:
+            revoked_builder = revoked_builder.add_extension(x509.CRLReason(entry.reason), critical=False)
+        builder = builder.add_revoked_certificate(revoked_builder.build())
+    return builder.sign(ca_key, hashes.SHA256())
+
+
+def write_crl(
+    ca_folder: str | Path,
+    ca_key: rsa.RSAPrivateKey,
+    ca_cert: x509.Certificate,
+    revoked: list[RevokedEntry],
+    crl_number: int,
+) -> Path:
+    """Build the CRL and write it as ``ca_crl.pem`` and ``ca_crl.crl``; return the PEM path."""
+    crl = build_crl(ca_key, ca_cert, revoked, crl_number)
+    folder = Path(ca_folder)
+    pem_path = folder / CRL_PEM_FILE
+    pem_path.write_bytes(crl.public_bytes(serialization.Encoding.PEM))
+    (folder / CRL_DER_FILE).write_bytes(crl.public_bytes(serialization.Encoding.DER))
+    return pem_path
+
+
+def load_crl(ca_folder: str | Path) -> x509.CertificateRevocationList | None:
+    """Return the project's CRL, or None if it has not been created."""
+    path = Path(ca_folder) / CRL_PEM_FILE
+    if not path.is_file():
+        return None
+    return x509.load_pem_x509_crl(path.read_bytes())
+
+
+def _crl_state(crl: x509.CertificateRevocationList | None) -> tuple[list[RevokedEntry], int]:
+    """Return the revoked entries and the current CRL number."""
+    if crl is None:
+        return [], 0
+    entries = []
+    for revoked in crl:
+        try:
+            reason = revoked.extensions.get_extension_for_class(x509.CRLReason).value.reason
+        except x509.ExtensionNotFound:
+            reason = None
+        entries.append(RevokedEntry(revoked.serial_number, revoked.revocation_date_utc, reason))
+    try:
+        number = crl.extensions.get_extension_for_class(x509.CRLNumber).value.crl_number
+    except x509.ExtensionNotFound:
+        number = 0
+    return entries, number
+
+
+def refresh_crl(ca_folder: str | Path, ca_password: str | None = None) -> Path:
+    """Re-sign the CRL with the same entries (creates it for CAs made before 0.3.0)."""
+    ca_key, ca_cert = load_ca(ca_folder, ca_password)
+    entries, number = _crl_state(load_crl(ca_folder))
+    return write_crl(ca_folder, ca_key, ca_cert, entries, number + 1)
+
+
+def is_revoked(ca_folder: str | Path, cert: x509.Certificate) -> bool:
+    """Return True if ``cert`` is listed in the project's CRL."""
+    crl = load_crl(ca_folder)
+    return crl is not None and crl.get_revoked_certificate_by_serial_number(cert.serial_number) is not None
+
+
+def revoke_certificate(
+    ca_folder: str | Path,
+    cert: x509.Certificate,
+    ca_password: str | None = None,
+    reason: x509.ReasonFlags | None = x509.ReasonFlags.unspecified,
+) -> Path:
+    """
+    Add a certificate issued by this CA to the CRL and re-publish it.
+
+    Raises:
+        ValueError: The certificate was not issued by this CA, or is already revoked.
+    """
+    ca_key, ca_cert = load_ca(ca_folder, ca_password)
+    try:
+        cert.verify_directly_issued_by(ca_cert)
+    except Exception as error:  # noqa: BLE001 - any failure means "not ours"
+        raise ValueError("The certificate was not issued by this project's CA.") from error
+
+    entries, number = _crl_state(load_crl(ca_folder))
+    if any(entry.serial_number == cert.serial_number for entry in entries):
+        raise ValueError("The certificate is already revoked.")
+    entries.append(RevokedEntry(cert.serial_number, datetime.now(timezone.utc), reason))
+    return write_crl(ca_folder, ca_key, ca_cert, entries, number + 1)

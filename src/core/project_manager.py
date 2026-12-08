@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from src.utils.paths import user_file
+
 # ============================================================
 # Constants and Defaults
 # ============================================================
@@ -65,18 +67,11 @@ MAX_RECENT_PROJECTS = 10
 # Helper Functions - Paths
 # ============================================================
 
-def get_app_root() -> Path:
-    """
-    Get the root directory of the application (parent of src/).
-    """
-    return Path(__file__).resolve().parent.parent
-
-
 def get_recent_projects_path() -> Path:
     """
-    Return the path to proyectos_recientes.json (in the app root).
+    Return the path to proyectos_recientes.json in the per-user data folder.
     """
-    return get_app_root() / "proyectos_recientes.json"
+    return user_file("proyectos_recientes.json")
 
 
 def get_project_config_path(project_folder: str | Path) -> Path:
@@ -465,6 +460,7 @@ def save_recent_projects(projects: list[dict[str, str]]) -> None:
         projects: List of project dictionaries to save.
     """
     recent_path = get_recent_projects_path()
+    recent_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(recent_path, "w", encoding="utf-8") as f:
         json.dump(projects, f, indent=2, ensure_ascii=False)

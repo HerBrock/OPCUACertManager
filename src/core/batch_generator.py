@@ -18,19 +18,18 @@ never overwritten by a batch run: such rows are reported as failures.
 from __future__ import annotations
 
 import csv
-import ipaddress
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from cryptography import x509
+
+from src.core.application_cert import parse_san_entry, validate_certificate_name
+from src.core.ca import VALID_KEY_SIZES
 from src.core.client_cert import create_client_certificate
 from src.core.project_manager import log_certificate
-from src.core.server_cert import (
-    VALID_KEY_SIZES,
-    create_server_certificate,
-    validate_certificate_name,
-)
+from src.core.server_cert import create_server_certificate
 
 CSV_DELIMITER = ";"
 
@@ -105,23 +104,6 @@ class ValidationError:
     errors: list[str]
 
 
-def _validate_san_entry(entry: str) -> str | None:
-    """Return an error message for an invalid SAN entry, or None if valid."""
-    prefix, separator, value = entry.partition(":")
-    prefix = prefix.strip().upper()
-    value = value.strip()
-    if not separator or prefix not in {"DNS", "IP", "URI"}:
-        return f"SAN entry '{entry}' must start with DNS:, IP:, or URI:"
-    if not value:
-        return f"SAN entry '{entry}' has no value"
-    if prefix == "IP":
-        try:
-            ipaddress.ip_address(value)
-        except ValueError:
-            return f"SAN entry '{entry}' is not a valid IP address"
-    return None
-
-
 def parse_san_field(san_field: str) -> list[str] | None:
     """Split a comma-separated SAN field into a list (None when empty)."""
     entries = [entry.strip() for entry in (san_field or "").split(",") if entry.strip()]
@@ -176,10 +158,18 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
         except ValueError:
             errors.append("Validity days must be a number")
 
+    uri_count = 0
     for entry in parse_san_field(value("SAN")) or []:
-        message = _validate_san_entry(entry)
-        if message:
-            errors.append(message)
+        try:
+            if isinstance(parse_san_entry(entry), x509.UniformResourceIdentifier):
+                uri_count += 1
+        except ValueError as error:
+            errors.append(str(error))
+    if uri_count != 1:
+        errors.append(
+            "SAN must contain exactly one URI: entry with the OPC UA ApplicationUri "
+            f"(found {uri_count})"
+        )
 
     if errors:
         return ValidationError(
@@ -277,6 +267,10 @@ class BatchGenerator:
         key_size: int = 2048,
         export_format: str = "PEM",
         cert_extension: str | None = None,
+        ca_password: str | None = None,
+        key_password: str | None = None,
+        create_pfx: bool = False,
+        pfx_password: str | None = None,
     ) -> None:
         """
         Initialize the batch generator.
@@ -294,6 +288,10 @@ class BatchGenerator:
             key_size: Default RSA key size for :meth:`load_from_list`.
             export_format: Certificate encoding, ``"PEM"`` or ``"DER"``.
             cert_extension: Certificate filename extension (.pem, .cer, .crt).
+            ca_password: Password of the CA key, if it is encrypted.
+            key_password: Encrypt every generated private key with this password.
+            create_pfx: Also write a ``.pfx`` bundle for every certificate.
+            pfx_password: Password for the ``.pfx`` bundles.
         """
         self.project_path = Path(project_path)
         self.ca_folder = ca_folder
@@ -307,6 +305,10 @@ class BatchGenerator:
         self.key_size = key_size
         self.export_format = export_format
         self.cert_extension = cert_extension
+        self.ca_password = ca_password
+        self.key_password = key_password
+        self.create_pfx = create_pfx
+        self.pfx_password = pfx_password
 
         self.certificates: list[BatchCertificate] = []
         self.results: list[BatchResult] = []
@@ -433,6 +435,10 @@ class BatchGenerator:
                 "cert_extension": self.cert_extension,
                 "certificate_name": cert.nombre_certificado,
                 "overwrite": False,
+                "ca_password": self.ca_password,
+                "key_password": self.key_password,
+                "create_pfx": self.create_pfx,
+                "pfx_password": self.pfx_password,
             }
             if self.cert_type == CertType.SERVER:
                 result = create_server_certificate(server_folder=self.output_folder, **common_args)

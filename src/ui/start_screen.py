@@ -7,13 +7,16 @@ from collections.abc import Callable
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from src.core.ca import create_ca
 from src.core.project_manager import (
     add_recent_project,
     clean_invalid_recent_projects,
     create_project_structure,
     is_valid_project,
     load_recent_projects,
+    log_certificate,
 )
+from src.ui.dialogs import ask_new_password
 from src.utils.config import load_config
 
 
@@ -280,7 +283,7 @@ class CreateCADialog:
         self.project_path = project_path
         self.top = tk.Toplevel(parent)
         self.top.title("Configure Certificate Authority (CA)")
-        self.top.geometry("600x400")
+        self.top.geometry("600x440")
         self.top.resizable(False, False)
         self.top.transient(parent)
         self.top.grab_set()
@@ -306,6 +309,8 @@ class CreateCADialog:
         ttk.Label(form_frame, text="Key Size").grid(row=6, column=0, sticky="w", padx=5, pady=5)
         self.key_size_var = tk.StringVar(value="2048")
         ttk.Combobox(form_frame, textvariable=self.key_size_var, values=("2048", "4096"), state="readonly", width=10).grid(row=6, column=1, sticky="w", padx=5, pady=5)
+        self.protect_key_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(form_frame, text="Protect the CA private key with a password (recommended)", variable=self.protect_key_var).grid(row=7, column=0, columnspan=2, sticky="w", padx=5, pady=5)
         form_frame.columnconfigure(1, weight=1)
         button_frame = ttk.Frame(main_frame)
         button_frame.pack(pady=(20, 0))
@@ -329,8 +334,8 @@ class CreateCADialog:
         cn = self.cn_entry.get().strip()
         org = self.org_entry.get().strip()
         country = self.country_entry.get().strip()
-        state = self.state_entry.get().strip() or "Unknown"
-        locality = self.locality_entry.get().strip() or "Unknown"
+        state = self.state_entry.get().strip()
+        locality = self.locality_entry.get().strip()
         if not cn or not org or not country:
             messagebox.showerror("Missing Required Field", "CN, Organization, and Country are required.", parent=self.top)
             return
@@ -341,8 +346,13 @@ class CreateCADialog:
         except ValueError:
             messagebox.showerror("Invalid Validity", "Validity must be a positive integer.", parent=self.top)
             return
-        from src.core.ca import create_ca
+        key_password = None
+        if self.protect_key_var.get():
+            key_password = ask_new_password(self.top, "CA Key Password", "Choose a password for the CA private key. You will need it to issue and revoke certificates. It cannot be recovered.")
+            if key_password is None:
+                return
         result = create_ca(
+            key_password=key_password,
             ca_folder=self.project_path / "certs" / "ca",
             key_size=int(self.key_size_var.get()),
             country_name=country,
@@ -356,7 +366,6 @@ class CreateCADialog:
             messagebox.showerror("CA Creation Failed", f"Error creating CA:\n\n{result.get('error', 'Unknown error')}", parent=self.top)
             return
         self.ca_created = True
-        from src.core.project_manager import log_certificate
         log_certificate(
             project_folder=self.project_path,
             nombre_certificado="ca_cert",

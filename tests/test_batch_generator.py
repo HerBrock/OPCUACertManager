@@ -13,8 +13,8 @@ from src.core.project_manager import get_certificate_log
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 ROW_A = "Server_A;AR;Buenos Aires;Coronel Suarez;MyCompany;a.local;URI:urn:a,DNS:a.local,IP:10.0.0.1;365;2048"
-ROW_B = "Server_B;AR;Buenos Aires;Coronel Suarez;MyCompany;b.local;DNS:b.local;730;2048"
-ROW_C = "Server_C;ES;Madrid;Madrid;MyCompany;c.local;;30;2048"
+ROW_B = "Server_B;AR;Buenos Aires;Coronel Suarez;MyCompany;b.local;URI:urn:b,DNS:b.local;730;2048"
+ROW_C = "Server_C;ES;Madrid;Madrid;MyCompany;c.local;URI:urn:c;30;2048"
 
 
 def _generator(project: Path, ca_folder: Path, cert_type: CertType = CertType.SERVER, **kwargs) -> BatchGenerator:
@@ -76,14 +76,16 @@ def test_existing_files_are_not_overwritten(project: Path, ca_folder: Path, writ
 @pytest.mark.parametrize(
     ("row", "expected"),
     [
-        ("X;AR;BA;CS;Co;;;365;2048", "Missing required field: CN"),
-        ("X;AR;BA;CS;Co;x;;abc;2048", "Validity days must be a number"),
-        ("X;AR;BA;CS;Co;x;;0;2048", "Validity days must be greater than 0"),
-        ("X;AR;BA;CS;Co;x;;365;1024", "Key size must be 2048 or 4096"),
-        ("X;ARG;BA;CS;Co;x;;365;2048", "Country must be a two-letter code"),
-        ("../evil;AR;BA;CS;Co;x;;365;2048", "certificate_name must be a simple filename"),
-        ("X;AR;BA;CS;Co;x;IP:300.1.1.1;365;2048", "not a valid IP address"),
-        ("X;AR;BA;CS;Co;x;email:a@b.c;365;2048", "must start with DNS:, IP:, or URI:"),
+        ("X;AR;BA;CS;Co;;URI:urn:x;365;2048", "Missing required field: CN"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x;abc;2048", "Validity days must be a number"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x;0;2048", "Validity days must be greater than 0"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x;365;1024", "Key size must be 2048 or 4096"),
+        ("X;ARG;BA;CS;Co;x;URI:urn:x;365;2048", "Country must be a two-letter code"),
+        ("../evil;AR;BA;CS;Co;x;URI:urn:x;365;2048", "certificate_name must be a simple filename"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x,IP:300.1.1.1;365;2048", "not a valid IP address"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x,email:a@b.c;365;2048", "must start with DNS:, IP:, or URI:"),
+        ("X;AR;BA;CS;Co;x;DNS:x;365;2048", "exactly one URI"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x,URI:urn:y;365;2048", "exactly one URI"),
     ],
 )
 def test_invalid_rows_are_reported_and_skipped(row: str, expected: str, write_csv) -> None:
@@ -145,8 +147,30 @@ def test_progress_callback_and_summary(project: Path, ca_folder: Path, write_csv
 
 def test_load_from_list_uses_defaults(project: Path, ca_folder: Path) -> None:
     generator = _generator(project, ca_folder, country="AR", organization="Acme")
-    assert generator.load_from_list([{"nombre_certificado": "plc_01", "common_name": "plc-01"}]) == 1
+    item = {"nombre_certificado": "plc_01", "common_name": "plc-01", "san_list": ["URI:urn:plc-01"]}
+    assert generator.load_from_list([item]) == 1
     [cert] = generator.certificates
     assert (cert.country, cert.organization) == ("AR", "Acme")
     [result] = generator.generate_all()
     assert result.success and Path(result.ruta_completa).name == "plc_01.pem"
+
+
+def test_encrypted_ca_and_pfx_in_batch(tmp_path: Path, write_csv) -> None:
+    from src.core.ca import create_ca
+    from src.core.project_manager import create_project_structure
+
+    project = create_project_structure(tmp_path / "secure", "Secure")
+    ca = project / "certs" / "ca"
+    create_ca(ca, key_password="ca-secret-1")
+    csv_path = write_csv(ROW_A)
+
+    no_password = _generator(project, ca)
+    no_password.load_from_csv(csv_path)
+    [failed] = no_password.generate_all()
+    assert not failed.success and "password" in failed.error
+
+    generator = _generator(project, ca, ca_password="ca-secret-1", create_pfx=True, pfx_password="pfx-secret-1")
+    generator.load_from_csv(csv_path)
+    [result] = generator.generate_all()
+    assert result.success, result.error
+    assert (project / "certs" / "server" / "Server_A.pfx").is_file()
