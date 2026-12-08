@@ -131,10 +131,10 @@ class Translator:
         # Language metadata
         lang_names = {
             "en": "English",
-            "es": "Españłłł",
+            "es": "Español",
             "de": "Deutsch",
-            "fr": "Françłłais",
-            "pt": "Portuguęś",
+            "fr": "Français",
+            "pt": "Português",
             "it": "Italiano",
         }
         

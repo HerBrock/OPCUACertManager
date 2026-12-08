@@ -6,7 +6,6 @@ This module provides a simple logging setup for debugging and audit purposes.
 
 import logging
 from pathlib import Path
-from datetime import datetime
 
 
 def setup_logger(

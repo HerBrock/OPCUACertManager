@@ -8,12 +8,12 @@ This module provides functions to export certificates in different formats:
 Supported file extensions: .pem, .cer, .crt
 """
 
+from pathlib import Path
+from typing import Literal
+
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from pathlib import Path
-from typing import Literal, Union
-
 
 ExportFormat = Literal["PEM", "DER"]
 
@@ -89,7 +89,7 @@ def export_private_key(
         data = private_key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=None,  # No password protection
+            encryption_algorithm=serialization.NoEncryption(),
         )
         if output_path.suffix.lower() != ".pem":
             output_path = output_path.with_suffix(".pem")
@@ -98,7 +98,7 @@ def export_private_key(
         data = private_key.private_bytes(
             encoding=serialization.Encoding.DER,
             format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=None,
+            encryption_algorithm=serialization.NoEncryption(),
         )
         if output_path.suffix.lower() != ".der":
             output_path = output_path.with_suffix(".der")

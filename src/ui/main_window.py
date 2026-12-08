@@ -14,13 +14,14 @@ from src.core.ca import create_ca
 from src.core.client_cert import create_client_certificate
 from src.core.project_manager import (
     export_log_to_csv,
+    get_ca_folder,
     get_certificate_log,
     has_valid_ca,
     load_project_config,
     log_certificate,
     save_project_config,
 )
-from src.core.server_cert import create_server_certificate
+from src.core.server_cert import _certificate_extension, create_server_certificate
 from src.ui.menu_bar import MenuBar
 from src.utils.config import load_config
 from src.utils.i18n import get_translator
@@ -97,11 +98,12 @@ class CertApp:
 
     def _on_settings_changed(self, settings: dict[str, Any]) -> None:
         """Apply saved global settings to the current window."""
+        previous_language = self.global_config.get("language")
         self.global_config.update(settings)
         self.current_theme = settings.get("theme", self.current_theme)
         self._configure_theme(self.current_theme)
         self._log_message("Global settings updated.", "success")
-        if settings.get("language"):
+        if settings.get("language") and settings.get("language") != previous_language:
             messagebox.showinfo(
                 "Language Changed",
                 "The language preference was saved. Restart the application to refresh all existing controls.",
@@ -223,7 +225,7 @@ class CertApp:
         self.ca_tab.columnconfigure(1, weight=1)
         ttk.Label(self.ca_tab, text="Create Certificate Authority (CA)", font=("Segoe UI", 14, "bold")).grid(row=0, column=0, columnspan=3, pady=(12, 10))
         if self.ca_exists:
-            ca_folder = self.project_path / self.config.get("ca_folder", "certs/ca")
+            ca_folder = get_ca_folder(self.project_path)
             info_frame = ttk.LabelFrame(self.ca_tab, text="CA Information (Immutable)", padding=10)
             info_frame.grid(row=1, column=0, columnspan=3, sticky="ew", padx=6, pady=10)
             try:
@@ -237,7 +239,7 @@ class CertApp:
                 ttk.Label(info_frame, text=f"CA exists at: {ca_folder}").grid(row=0, column=0, sticky="w")
             ttk.Label(self.ca_tab, text="CA already exists. Cannot create a new CA for this project.", foreground="gray").grid(row=2, column=0, columnspan=3, pady=10)
             return
-        default_folder = self.project_path / self.config.get("ca_folder", "certs/ca")
+        default_folder = get_ca_folder(self.project_path)
         self.ca_folder_var = self._make_folder_row(self.ca_tab, 1, "CA Folder:", default_folder, self._browse_ca_folder)
         self.ca_country = self._make_entry_row(self.ca_tab, 2, "Country:", self.config.get("country", "ES"))
         self.ca_state = self._make_entry_row(self.ca_tab, 3, "State / Province:", self.config.get("state", "Madrid"))
@@ -429,6 +431,23 @@ class CertApp:
         safe = "".join(character for character in name if character.isalnum() or character in "._-")
         return safe or default
 
+    def _confirm_overwrite(self, folder: Path, certificate_name: str, export_format: str, extension: str) -> bool | None:
+        """Ask before replacing existing files.
+
+        Returns None when the user cancels, otherwise the ``overwrite`` flag to pass on.
+        """
+        try:
+            resolved_extension = _certificate_extension(export_format, extension)  # type: ignore[arg-type]
+        except ValueError:
+            return False
+        existing = [path for path in (folder / f"{certificate_name}{resolved_extension}", folder / f"{certificate_name}_key.pem") if path.exists()]
+        if not existing:
+            return False
+        names = "\n".join(str(path) for path in existing)
+        if messagebox.askyesno("Overwrite Files?", f"These files already exist and will be replaced:\n\n{names}\n\nContinue?", icon="warning", parent=self.root):
+            return True
+        return None
+
     def _create_ca_certificate(self) -> None:
         """Create the project's immutable CA."""
         if self.ca_exists:
@@ -463,7 +482,11 @@ class CertApp:
             messagebox.showerror("Invalid Server Data", "Common Name and a positive validity are required.", parent=self.root)
             return
         extension = self.server_cert_extension.get()
-        result = create_server_certificate(server_folder=Path(self.server_folder_var.get()), ca_folder=self.project_path / self.config.get("ca_folder", "certs/ca"), key_size=int(self.server_key_size.get()), country_name=self.server_country.get().strip(), state_name=self.server_state.get().strip(), locality_name=self.server_locality.get().strip(), organization_name=self.server_organization.get().strip(), common_name=common_name, san_list=self._parse_san_list(self.server_san), validity_days=validity, export_format=self.server_export_format.get(), cert_extension=extension, certificate_name=self._certificate_name_from_cn(common_name, "server_cert"))
+        certificate_name = self._certificate_name_from_cn(common_name, "server_cert")
+        overwrite = self._confirm_overwrite(Path(self.server_folder_var.get()), certificate_name, self.server_export_format.get(), extension)
+        if overwrite is None:
+            return
+        result = create_server_certificate(server_folder=Path(self.server_folder_var.get()), ca_folder=get_ca_folder(self.project_path), key_size=int(self.server_key_size.get()), country_name=self.server_country.get().strip(), state_name=self.server_state.get().strip(), locality_name=self.server_locality.get().strip(), organization_name=self.server_organization.get().strip(), common_name=common_name, san_list=self._parse_san_list(self.server_san), validity_days=validity, export_format=self.server_export_format.get(), cert_extension=extension, certificate_name=certificate_name, overwrite=overwrite)
         if not result.get("success"):
             messagebox.showerror("Server Certificate Error", result.get("error", "Unknown error"), parent=self.root)
             return
@@ -481,7 +504,11 @@ class CertApp:
         if validity is None or not common_name:
             messagebox.showerror("Invalid Client Data", "Common Name and a positive validity are required.", parent=self.root)
             return
-        result = create_client_certificate(client_folder=Path(self.client_folder_var.get()), ca_folder=self.project_path / self.config.get("ca_folder", "certs/ca"), key_size=int(self.client_key_size.get()), country_name=self.client_country.get().strip(), state_name=self.client_state.get().strip(), locality_name=self.client_locality.get().strip(), organization_name=self.client_organization.get().strip(), common_name=common_name, san_list=self._parse_san_list(self.client_san), validity_days=validity, export_format=self.client_export_format.get(), cert_extension=self.client_cert_extension.get(), certificate_name=self._certificate_name_from_cn(common_name, "client_cert"))
+        certificate_name = self._certificate_name_from_cn(common_name, "client_cert")
+        overwrite = self._confirm_overwrite(Path(self.client_folder_var.get()), certificate_name, self.client_export_format.get(), self.client_cert_extension.get())
+        if overwrite is None:
+            return
+        result = create_client_certificate(client_folder=Path(self.client_folder_var.get()), ca_folder=get_ca_folder(self.project_path), key_size=int(self.client_key_size.get()), country_name=self.client_country.get().strip(), state_name=self.client_state.get().strip(), locality_name=self.client_locality.get().strip(), organization_name=self.client_organization.get().strip(), common_name=common_name, san_list=self._parse_san_list(self.client_san), validity_days=validity, export_format=self.client_export_format.get(), cert_extension=self.client_cert_extension.get(), certificate_name=certificate_name, overwrite=overwrite)
         if not result.get("success"):
             messagebox.showerror("Client Certificate Error", result.get("error", "Unknown error"), parent=self.root)
             return
@@ -501,7 +528,7 @@ class CertApp:
             messagebox.showwarning("No CSV File", "Please select a CSV file first.", parent=self.root)
             return
         try:
-            self.batch_generator = BatchGenerator(project_path=self.project_path, ca_folder=str(self.project_path / self.config.get("ca_folder", "certs/ca")), output_folder=self.batch_output_var.get(), cert_type=CertType.SERVER if self.batch_type_var.get() == "server" else CertType.CLIENT)
+            self.batch_generator = BatchGenerator(project_path=self.project_path, ca_folder=str(get_ca_folder(self.project_path)), output_folder=self.batch_output_var.get(), cert_type=CertType.SERVER if self.batch_type_var.get() == "server" else CertType.CLIENT, export_format=self.global_config.get("default_export_format", "PEM"))
             count, errors = self.batch_generator.load_from_csv(csv_path)
             self.batch_rows = self.batch_generator.certificates
             for item in self.batch_tree.get_children():
@@ -553,7 +580,14 @@ class CertApp:
         failures = len(results) - successes
         self.batch_status.configure(text=f"Completed: {successes} success(es), {failures} failure(s)")
         self._refresh_log_view()
-        messagebox.showinfo("Batch Completed", f"Generated: {successes}\nFailed: {failures}", parent=self.root)
+        for result in results:
+            if not result.success:
+                self._log_message(f"Batch: {result.nombre_certificado} failed: {result.error}", "error")
+        if failures:
+            details = "\n".join(f"- {result.nombre_certificado}: {result.error}" for result in results if not result.success)
+            messagebox.showwarning("Batch Completed", f"Generated: {successes}\nFailed: {failures}\n\n{details}", parent=self.root)
+        else:
+            messagebox.showinfo("Batch Completed", f"Generated: {successes}\nFailed: 0", parent=self.root)
 
     def _on_new_project(self) -> None:
         """Return to the start screen."""

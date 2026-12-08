@@ -1,0 +1,152 @@
+"""Tests for src.core.batch_generator."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from cryptography import x509
+
+from src.core.batch_generator import BatchGenerator, CertType, import_batch_csv, read_batch_csv
+from src.core.project_manager import get_certificate_log
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+ROW_A = "Server_A;AR;Buenos Aires;Coronel Suarez;MyCompany;a.local;URI:urn:a,DNS:a.local,IP:10.0.0.1;365;2048"
+ROW_B = "Server_B;AR;Buenos Aires;Coronel Suarez;MyCompany;b.local;DNS:b.local;730;2048"
+ROW_C = "Server_C;ES;Madrid;Madrid;MyCompany;c.local;;30;2048"
+
+
+def _generator(project: Path, ca_folder: Path, cert_type: CertType = CertType.SERVER, **kwargs) -> BatchGenerator:
+    return BatchGenerator(project, ca_folder, project / "certs" / cert_type.value, cert_type, **kwargs)
+
+
+def test_each_row_gets_its_own_files(project: Path, ca_folder: Path, write_csv) -> None:
+    generator = _generator(project, ca_folder)
+    count, errors = generator.load_from_csv(write_csv(ROW_A, ROW_B, ROW_C))
+    results = generator.generate_all()
+
+    assert (count, errors) == (3, [])
+    assert all(result.success for result in results), [result.error for result in results]
+    files = sorted(path.name for path in (project / "certs" / "server").iterdir())
+    assert files == [
+        "Server_A.pem", "Server_A_key.pem",
+        "Server_B.pem", "Server_B_key.pem",
+        "Server_C.pem", "Server_C_key.pem",
+    ]
+    cert_a = x509.load_pem_x509_certificate((project / "certs" / "server" / "Server_A.pem").read_bytes())
+    assert cert_a.subject.rfc4514_string().startswith("CN=a.local")
+
+
+def test_rows_are_logged(project: Path, ca_folder: Path, write_csv) -> None:
+    generator = _generator(project, ca_folder, CertType.CLIENT)
+    generator.load_from_csv(write_csv(ROW_A, ROW_B))
+    generator.generate_all()
+
+    entries = [entry for entry in get_certificate_log(project) if entry["tipo"] == "client"]
+    assert [entry["nombre_certificado"] for entry in entries] == ["Server_A", "Server_B"]
+    assert all(entry["estado"] == "created" for entry in entries)
+
+
+def test_der_export(project: Path, ca_folder: Path, write_csv) -> None:
+    generator = _generator(project, ca_folder, export_format="DER", cert_extension=".crt")
+    generator.load_from_csv(write_csv(ROW_A))
+    [result] = generator.generate_all()
+    assert result.success
+    assert Path(result.ruta_completa).name == "Server_A.crt"
+    x509.load_der_x509_certificate(Path(result.ruta_completa).read_bytes())
+
+
+def test_existing_files_are_not_overwritten(project: Path, ca_folder: Path, write_csv) -> None:
+    csv_path = write_csv(ROW_A)
+    first = _generator(project, ca_folder)
+    first.load_from_csv(csv_path)
+    first.generate_all()
+    original = (project / "certs" / "server" / "Server_A.pem").read_bytes()
+
+    second = _generator(project, ca_folder)
+    second.load_from_csv(csv_path)
+    [result] = second.generate_all()
+
+    assert not result.success
+    assert "already exists" in result.error
+    assert (project / "certs" / "server" / "Server_A.pem").read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ("row", "expected"),
+    [
+        ("X;AR;BA;CS;Co;;;365;2048", "Missing required field: CN"),
+        ("X;AR;BA;CS;Co;x;;abc;2048", "Validity days must be a number"),
+        ("X;AR;BA;CS;Co;x;;0;2048", "Validity days must be greater than 0"),
+        ("X;AR;BA;CS;Co;x;;365;1024", "Key size must be 2048 or 4096"),
+        ("X;ARG;BA;CS;Co;x;;365;2048", "Country must be a two-letter code"),
+        ("../evil;AR;BA;CS;Co;x;;365;2048", "certificate_name must be a simple filename"),
+        ("X;AR;BA;CS;Co;x;IP:300.1.1.1;365;2048", "not a valid IP address"),
+        ("X;AR;BA;CS;Co;x;email:a@b.c;365;2048", "must start with DNS:, IP:, or URI:"),
+    ],
+)
+def test_invalid_rows_are_reported_and_skipped(row: str, expected: str, write_csv) -> None:
+    certificates, errors = read_batch_csv(write_csv(ROW_A, row))
+    assert [cert["nombre_certificado"] for cert in certificates] == ["Server_A"]
+    assert len(errors) == 1
+    assert errors[0].row_number == 3
+    assert any(expected in message for message in errors[0].errors), errors[0].errors
+
+
+def test_duplicate_names_are_rejected(write_csv) -> None:
+    certificates, errors = read_batch_csv(write_csv(ROW_A, ROW_A.replace("a.local", "other.local")))
+    assert len(certificates) == 1
+    assert "Duplicate cert_name" in errors[0].errors[0]
+
+
+def test_excel_bom_and_blank_lines_are_accepted(write_csv) -> None:
+    certificates, errors = read_batch_csv(write_csv(ROW_A, "", ROW_B, encoding="utf-8-sig"))
+    assert errors == []
+    assert [cert["nombre_certificado"] for cert in certificates] == ["Server_A", "Server_B"]
+
+
+def test_wrong_header_raises(write_csv) -> None:
+    with pytest.raises(ValueError, match="missing column"):
+        read_batch_csv(write_csv("a,1", header="nombre_certificado,cantidad"))
+
+
+def test_import_batch_csv_alias(write_csv) -> None:
+    assert import_batch_csv(write_csv(ROW_A))[0] == read_batch_csv(write_csv(ROW_A))[0]
+
+
+def test_documented_example_csv_is_valid() -> None:
+    certificates, errors = read_batch_csv(REPO_ROOT / "docs" / "batch_certificates_example.csv")
+    assert errors == []
+    assert len(certificates) >= 2
+
+
+def test_cancel_skips_remaining(project: Path, ca_folder: Path, write_csv) -> None:
+    generator = _generator(project, ca_folder)
+    generator.load_from_csv(write_csv(ROW_A, ROW_B, ROW_C))
+    generator.set_progress_callback(
+        lambda progress: generator.cancel() if progress.current == 1 and not progress.cancelled else None
+    )
+    results = generator.generate_all()
+    summary = generator.get_summary()
+    assert len(results) == 1
+    assert summary["cancelled"] and summary["skipped"] == 2
+
+
+def test_progress_callback_and_summary(project: Path, ca_folder: Path, write_csv) -> None:
+    generator = _generator(project, ca_folder)
+    generator.load_from_csv(write_csv(ROW_A, ROW_B))
+    messages: list[str] = []
+    generator.set_progress_callback(lambda progress: messages.append(progress.current_message))
+    generator.generate_all()
+    assert messages[-1].startswith("Batch completed: 2 successes")
+    assert generator.get_summary()["success_rate"] == 100
+
+
+def test_load_from_list_uses_defaults(project: Path, ca_folder: Path) -> None:
+    generator = _generator(project, ca_folder, country="AR", organization="Acme")
+    assert generator.load_from_list([{"nombre_certificado": "plc_01", "common_name": "plc-01"}]) == 1
+    [cert] = generator.certificates
+    assert (cert.country, cert.organization) == ("AR", "Acme")
+    [result] = generator.generate_all()
+    assert result.success and Path(result.ruta_completa).name == "plc_01.pem"

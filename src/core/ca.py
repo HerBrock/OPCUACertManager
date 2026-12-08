@@ -2,6 +2,8 @@
 Certificate Authority generation module.
 """
 
+import contextlib
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -9,6 +11,16 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
+
+
+def restrict_key_permissions(path: Path) -> None:
+    """Make a private-key file readable and writable by its owner only.
+
+    On Windows ``os.chmod`` can only toggle the read-only flag, so this is a
+    best-effort hardening step on POSIX systems.
+    """
+    with contextlib.suppress(OSError):
+        os.chmod(path, 0o600)
 
 
 def generate_ca_key(key_size: int = 2048) -> rsa.RSAPrivateKey:
@@ -111,9 +123,13 @@ def create_ca(
     organization_name: str = "MiEmpresa",
     common_name: str = "My OPC UA CA",
     validity_days: int = 3650,
+    overwrite: bool = False,
 ) -> dict[str, str | bool | None]:
     """
     Create and save a self-signed Certificate Authority.
+
+    The project CA is immutable: if ``ca_key.pem`` or ``ca_cert.pem`` already
+    exists in ``ca_folder`` the call fails unless ``overwrite`` is True.
 
     Args:
         ca_folder: Destination folder for CA files.
@@ -124,12 +140,20 @@ def create_ca(
         organization_name: Organization name.
         common_name: CA common name.
         validity_days: Validity period in days.
+        overwrite: Replace an existing CA. Only intended for tests and tooling;
+            the application never sets it.
 
     Returns:
         Dictionary containing the operation result and certificate metadata.
     """
     try:
         folder_path = Path(ca_folder).resolve()
+        key_path = folder_path / "ca_key.pem"
+        cert_path = folder_path / "ca_cert.pem"
+        if not overwrite and (key_path.exists() or cert_path.exists()):
+            raise FileExistsError(
+                f"A CA already exists in {folder_path}. The project CA is immutable."
+            )
         folder_path.mkdir(parents=True, exist_ok=True)
 
         private_key = generate_ca_key(key_size)
@@ -144,10 +168,6 @@ def create_ca(
             validity_days=validity_days,
         )
 
-        key_path = folder_path / "ca_key.pem"
-        cert_path = folder_path / "ca_cert.pem"
-
-        # Correct cryptography serialization API.
         private_key_bytes = private_key.private_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PrivateFormat.PKCS8,
@@ -159,6 +179,7 @@ def create_ca(
         )
 
         key_path.write_bytes(private_key_bytes)
+        restrict_key_permissions(key_path)
         cert_path.write_bytes(certificate_bytes)
 
         subject = (
