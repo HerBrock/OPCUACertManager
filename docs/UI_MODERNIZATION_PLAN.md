@@ -31,11 +31,14 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 | 10 | Theme and language changes need a restart, and the main window has no project or CA summary. | Main window | Open |
 | 11 | There is no help inside the application; **Help → Documentation** opens the README. | All screens | Open |
 
-## Decisions needed before starting
+## Decisions
 
-| Decision | Options | Recommendation |
+**Decided (2026-12-08):** the toolkit is Tkinter with the `sv-ttk` theme. The other rows are recommendations until confirmed.
+
+
+| Decision | Options | Recommendation or choice |
 |---|---|---|
-| Toolkit | (a) Keep Tkinter with a modern ttk theme ([`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme), MIT, Windows 11 look); (b) [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) (MIT, rounded modern widgets, its own widget set); (c) [PySide6 / Qt](https://doc.qt.io/qtforpython-6/) (LGPL, most capable, a full rewrite of `src/ui`, larger executable) | (a) Tkinter + sv-ttk: no rewrite, small executable, the existing UI tests keep working, and the result looks like a Windows 11 application. |
+| Toolkit | (a) Keep Tkinter with a modern ttk theme ([`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme), MIT, Windows 11 look); (b) [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) (MIT, rounded modern widgets, its own widget set); (c) [PySide6 / Qt](https://doc.qt.io/qtforpython-6/) (LGPL, most capable, a full rewrite of `src/ui`, larger executable) | **Chosen:** (a) Tkinter + sv-ttk: no rewrite, small executable, the existing UI tests keep working, and the result looks like a Windows 11 application. |
 | Target systems | Windows only, or Windows plus Linux and macOS | Windows first; keep Linux working because CI runs there. |
 | Default theme | System, light, or dark | Follow the system. |
 | Navigation | Tabs (today) or a left sidebar | Left sidebar (see the layout below). |
