@@ -4,7 +4,7 @@ A desktop application for creating the X.509 certificates that OPC UA servers an
 
 It targets industrial OPC UA products such as Kepware KEPServerEX, Inductive Automation Ignition, and HMS Ewon, and is written in Python with a Tkinter interface.
 
-**Version:** 0.3.0 (alpha) · **License:** [GNU AGPL-3.0](LICENSE.txt)
+**Status:** alpha, see the [changelog](CHANGELOG.md) for released versions · **License:** [GNU AGPL-3.0](LICENSE.txt)
 
 ## Features
 
@@ -104,7 +104,7 @@ Run the tests before opening a pull request:
 
 ```bash
 pip install -r requirements-dev.txt
-ruff check src tests
+ruff check src tests tools
 python -m pytest
 ```
 

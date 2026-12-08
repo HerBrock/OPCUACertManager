@@ -1,11 +1,11 @@
 # Roadmap
 
-Plan for testing every feature, fixing the remaining defects, and bringing the project up to good engineering practice. Versions are targets, not dates; each milestone ends with all tests green and the manual release checklist passed.
+Plan for testing every feature, fixing the remaining defects, and bringing the project up to good engineering practice. Each milestone is a planned MINOR version (see [Versioning and releases](DEVELOPMENT.md#versioning-and-releases)). Versions are targets, not dates; each milestone ends with all tests green and the manual release checklist passed.
 
 | Milestone | Theme | Status |
 |---|---|---|
 | 0.2.1 | Critical fixes and a test suite | Done |
-| 0.3.0 | OPC UA compliance, key security, and repository cleanup | Done |
+| 0.3.0 | OPC UA compliance, key security, and repository cleanup | Done, not yet released |
 | 0.4.0 | Packaging and code quality | Planned |
 | 0.5.0 | User interface, brand, and in-app help ([UI Modernization Plan](UI_MODERNIZATION_PLAN.md)) | Planned |
 | 0.6.0 | Every OPC UA certificate type | Planned |
@@ -23,7 +23,7 @@ Plan for testing every feature, fixing the remaining defects, and bringing the p
 - [x] Added 80 pytest tests and a GitHub Actions workflow (ruff and pytest on Linux and Windows).
 - [x] Rewrote the README and the documents in `docs/`; aligned the license metadata with `LICENSE.txt` (AGPL-3.0).
 
-## 0.3.0: OPC UA compliance, key security, and repository cleanup (done)
+## 0.3.0: OPC UA compliance, key security, and repository cleanup (done, not yet released)
 
 Certificates now pass OpenSSL chain and CRL checks and open a `SignAndEncrypt` session with the `asyncua` OPC UA stack in CI.
 
@@ -56,7 +56,7 @@ Still open from this theme: making a CA password mandatory (today it can be unti
 
 ## 0.5.0: User interface and usability
 
-Implement the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md) in phases, for Windows 10 and 11: logo and violet and dark blue brand, sv-ttk theme following Windows, full translation, in-app help with a searchable documentation browser, forms with inline validation, non-blocking generation, sidebar navigation, and the certificate inventory.
+Implement the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md) in phases, for Windows 10 and 11: logo and violet and cyan blue brand, sv-ttk theme following Windows, full translation, in-app help with a searchable documentation browser, forms with inline validation, non-blocking generation, sidebar navigation, and the certificate inventory.
 
 ## 0.6.0: Every OPC UA certificate type
 

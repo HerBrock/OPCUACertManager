@@ -53,6 +53,8 @@
     <Compile Include="tests\test_project_manager.py" />
     <Compile Include="tests\test_ui_smoke.py" />
     <Compile Include="tests\test_utils.py" />
+    <Compile Include="tests\test_versioning.py" />
+    <Compile Include="tools\bump_version.py" />
   </ItemGroup>
   <ItemGroup>
     <Content Include=".gitattributes" />
@@ -84,6 +86,7 @@
     <Folder Include="src\ui\" />
     <Folder Include="src\utils\" />
     <Folder Include="tests\" />
+    <Folder Include="tools\" />
   </ItemGroup>
   <ItemGroup>
     <Interpreter Include="enviroment\">

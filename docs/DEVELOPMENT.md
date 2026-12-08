@@ -61,8 +61,8 @@ Rules for tests:
 ## Linting
 
 ```bash
-ruff check src tests          # rules: pyflakes (F), syntax errors (E9), import order (I)
-ruff check --fix src tests    # apply safe fixes
+ruff check src tests tools    # rules: pyflakes (F), syntax errors (E9), import order (I)
+ruff check --fix src tests tools  # apply safe fixes
 ```
 
 The rule set is defined in `pyproject.toml` and is intentionally small; the [roadmap](ROADMAP.md) plans to widen it step by step.
@@ -82,23 +82,36 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 
 1. Branch from `Develop`: `feature/<topic>` or `fix/<topic>`.
 2. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`.
-3. Open a pull request into `Develop`. The GitHub Actions workflow must pass.
-4. `Develop` is merged into `master` for each release.
+3. Add your change to `## [Unreleased]` in `CHANGELOG.md`, then open a pull request into `Develop`. The GitHub Actions workflow must pass.
+4. `Develop` is merged into `master` only for a release (see [Versioning and releases](#versioning-and-releases)).
 
 Never commit private keys, generated certificates, project folders, or personal files such as `proyectos_recientes.json`.
 
-## Releasing
+## Versioning and releases
 
-1. Update the version in `src/__version__.py`, `pyproject.toml` (`[project] version` and `[tool.commitizen] version`).
-2. Move the `Unreleased` entries in `CHANGELOG.md` under the new version and date.
-3. Merge `Develop` into `master`, then tag and push:
+The project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`) and a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) `CHANGELOG.md`.
+
+| Rule | Details |
+|---|---|
+| One source of truth | The version lives only in `src/__version__.py`. `pyproject.toml` reads it at build time and the About dialog imports it. Never write it anywhere else. |
+| Commits do not change the version | Between releases the version stays at the last released number. Each pull request adds its user-visible changes under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, Fixed, Removed, Security). |
+| The version changes only at a release | A release is a merge of `Develop` into `master`, a version bump, and a Git tag `vX.Y.Z`. |
+| Which number to raise | PATCH for bug fixes only; MINOR for new features or changes in behaviour; MAJOR for incompatible changes once 1.0.0 is out. While the major version is 0, a MINOR release may also contain breaking changes, listed in the changelog. |
+| Milestones | Roadmap milestones are the planned MINOR versions (0.4.0, 0.5.0, ...). A milestone can ship in several releases if needed. |
+
+Release steps:
+
+1. On `Develop`, run `python tools/bump_version.py 0.3.0`. It writes the version to `src/__version__.py`, renames `## [Unreleased]` to `## [0.3.0] - <today>`, and opens a new empty Unreleased section. It refuses a version that is not greater than the current one, or an empty Unreleased section.
+2. Review the diff, commit it as `chore(release): 0.3.0`, and open a pull request from `Develop` into `master`.
+3. After it is merged, tag the merge commit on `master` and push the tag:
 
 ```bash
+git checkout master && git pull
 git tag -a v0.3.0 -m "Version 0.3.0"
 git push origin v0.3.0
 ```
 
-Versions follow [Semantic Versioning](https://semver.org/). While the major version is 0, minor versions may include breaking changes.
+4. Create a GitHub release from the tag with the changelog section as its notes. From 1.0.0 the release workflow will attach the Windows `.exe`.
 
 ## Debugging
 

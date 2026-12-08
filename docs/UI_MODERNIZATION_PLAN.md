@@ -8,7 +8,7 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 
 ## Goals
 
-1. **Looks current** on Windows 10 and 11: native-looking controls, readable fonts, its own logo and violet and dark blue brand, a complete light and dark theme, and a theme that follows Windows by default.
+1. **Looks current** on Windows 10 and 11: native-looking controls, readable fonts, its own logo and violet and cyan blue brand, a complete light and dark theme, and a theme that follows Windows by default.
 2. **Fewer steps for common work**: the project and CA status always visible, subject fields filled from project defaults, and one click to open or copy what was created.
 3. **Errors before clicking Create**: fields are checked as you type.
 4. **Fully translated** into English and Spanish, with no restart needed.
@@ -41,23 +41,23 @@ Confirmed by the project owner on 2026-12-08.
 | Target system | Windows 10 and 11 | Linux keeps working because CI runs there, but it is not designed or checked by hand. |
 | Default theme | Follow the Windows theme | Light and dark can be forced in Global Settings. |
 | Navigation | Left sidebar | Replaces the tabs (see the layout below). |
-| Branding | A new logo and brand in violet and dark blue | See [Brand](#brand). |
+| Branding | A new logo and brand in violet `#6D28D9` and cyan blue `#5DD4F0` | See [Brand](#brand). |
 | Distribution | Windows `.exe`, later | First the application is polished, verified, and documented; the `.exe` comes with 1.0.0. |
 | Help | Both field help and a documentation browser | See [In-app help](#in-app-help). |
 
 ## Brand
 
-The logo and colours are designed in phase 1, before the theme is applied, so every later screenshot already uses them.
+The logo and colours are designed in phase 1, before the theme is applied, so every later screenshot already uses them. The two brand colours were chosen by the project owner.
 
 | Role | Colour | Use |
 |---|---|---|
-| Primary (violet) | `#6D28D9` | Accent buttons, selected sidebar item, focus outline, links. |
-| Primary light | `#A78BFA` | Accent in the dark theme, where `#6D28D9` is too dark on the background. |
-| Brand dark blue | `#1E1B4B` | Header bar, logo background, start screen. |
-| Deep blue | `#172554` | Sidebar in the dark theme. |
+| Brand violet | `#6D28D9` | Primary buttons, selected sidebar item, focus outline, links, and the header bar. White text on it has a contrast of 7.1:1. |
+| Brand cyan blue | `#5DD4F0` | Second accent: icons, highlights, progress bars, and the logo detail. It is a light colour, so text on it must be dark (`#0F172A`, 10.3:1), and it must not be used for text on a white background (1.7:1). |
+| Violet for dark theme | `#A78BFA` | Links and focus outline in the dark theme, where `#6D28D9` is too dark on the background. |
+| Neutral dark | `#0F172A` | Dark theme background and text on cyan. |
 | Status | green `#15803D`, amber `#B45309`, red `#B91C1C` | Valid, expiring, expired or revoked; always with an icon or text. |
 
-Logo concept: a shield or certificate seal, drawn as a simple geometric shape that stays readable at 16 × 16 pixels (taskbar, window title), with the letters "UA" or a padlock inside, in violet on dark blue. Deliverables: an SVG source in `assets/brand/`, a Windows `.ico` with 16, 24, 32, 48, and 256-pixel images, and PNG versions for the start screen and the README. Text contrast against both blues must be at least 4.5:1.
+Logo concept: a shield or certificate seal, drawn as a simple geometric shape that stays readable at 16 × 16 pixels (taskbar, window title), with a padlock or the letters "UA" inside, in violet with a cyan blue detail. Deliverables: an SVG source in `assets/brand/`, a Windows `.ico` with 16, 24, 32, 48, and 256-pixel images, and PNG versions for the start screen and the README. Every text and background pair must reach a contrast of at least 4.5:1; the theme module will have a test that checks it.
 
 ## Target layout
 

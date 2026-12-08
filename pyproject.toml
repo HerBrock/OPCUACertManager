@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opcuacertmanager"
-version = "0.3.0"
+dynamic = ["version"]
 description = "Professional X.509 certificate manager for OPC UA environments"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -35,14 +35,8 @@ dev = [
 [project.urls]
 Repository = "https://github.com/HerBrock/OPCUACertManager.git"
 
-[tool.commitizen]
-version = "0.3.0"
-tag_format = "v$version"
-version_files = [
-    "src/__version__.py:__version__",
-    "pyproject.toml:^version",
-]
-changelog_file = "CHANGELOG.md"
+[tool.setuptools.dynamic]
+version = {attr = "src.__version__.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

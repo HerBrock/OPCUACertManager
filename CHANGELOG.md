@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0] - 2026-12-08
+## [Unreleased]
 
 ### Added
 
@@ -27,9 +27,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cert_export.py` is the single serialization module; server and client certificates share `application_cert.py`.
 - Batch CSV rows must contain exactly one `URI:` entry. The sample CSV now has two servers and two clients with realistic ApplicationUris.
 - Regenerated the README and every document in `docs/`.
+- The version has one source of truth, `src/__version__.py`, read by `pyproject.toml`; `tools/bump_version.py` prepares a release. The version changes only at release time.
 
 ### Removed
 
+- The `[tool.commitizen]` settings in `pyproject.toml`, replaced by `tools/bump_version.py`.
 - Unused `src/utils/logger.py`, the duplicate `.gitignore.txt`, and the tracked `config.json`.
 - `cert_export.export_cert_and_key()`, `get_format_from_extension()`, and `get_valid_extensions()` (unused).
 
