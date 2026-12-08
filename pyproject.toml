@@ -8,15 +8,15 @@ version = "0.2.0"
 description = "Professional X.509 certificate manager for OPC UA environments"
 readme = "README.md"
 requires-python = ">=3.14"
-license = {text = "MIT"}
+license = {text = "AGPL-3.0-only"}
 authors = [
-    {name = "Your Name", email = "your.email@example.com"}
+    {name = "HerBrock"}
 ]
 keywords = ["opc-ua", "x509", "certificates", "pki", "cryptography"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
     "Programming Language :: Python :: 3.14",
     "Topic :: Security :: Cryptography",
 ]
@@ -32,17 +32,15 @@ dev = [
     "ruff>=0.0.290",
 ]
 
-[project.scripts]
-opcuacertmanager = "src.ui.main_window:main"
-
 [project.urls]
 Repository = "https://github.com/HerBrock/OPCUACertManager.git"
 
 [tool.commitizen]
-version = "1.1.0"
+version = "0.2.0"
 tag_format = "v$version"
 version_files = [
-    "src/__init__.py:__version__"
+    "src/__version__.py:__version__",
+    "pyproject.toml:^version",
 ]
 changelog_file = "CHANGELOG.md"
 
