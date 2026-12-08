@@ -17,6 +17,7 @@ from src.core.project_manager import (
     log_certificate,
 )
 from src.ui.dialogs import ask_new_password
+from src.ui.help_window import open_help
 from src.utils.config import load_config
 
 
@@ -28,8 +29,9 @@ class StartScreen:
         self.root = root
         self.on_project_selected = on_project_selected
         self.root.title("OPC UA Certificate Manager - Start")
-        self.root.geometry("700x500")
-        self.root.minsize(700, 500)
+        self.root.geometry("700x560")
+        self.root.minsize(700, 560)
+        self.root.bind("<F1>", lambda _event: open_help(self.root))
         self._configure_theme()
         self._build_ui()
         self.root.after(50, self._load_recent_projects)
@@ -81,6 +83,12 @@ class StartScreen:
             button_frame,
             text="Open Existing Project",
             command=self._open_existing_project,
+            width=30,
+        ).pack(pady=5)
+        ttk.Button(
+            button_frame,
+            text="User Manual (F1)",
+            command=lambda: open_help(self.root),
             width=30,
         ).pack(pady=5)
         ttk.Separator(main_frame, orient="horizontal").pack(fill="x", pady=15)

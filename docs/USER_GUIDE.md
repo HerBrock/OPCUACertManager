@@ -6,16 +6,17 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 
 1. [Concepts](#concepts)
 2. [Starting the application](#starting-the-application)
-3. [Creating a project and its CA](#creating-a-project-and-its-ca)
-4. [The main window](#the-main-window)
-5. [Issuing a server or client certificate](#issuing-a-server-or-client-certificate)
-6. [Issuing certificates in batch](#issuing-certificates-in-batch)
-7. [Certificate log and revocation](#certificate-log-and-revocation)
-8. [Menus and global settings](#menus-and-global-settings)
-9. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
-10. [Files the application writes](#files-the-application-writes)
-11. [Troubleshooting](#troubleshooting)
-12. [Security recommendations](#security-recommendations)
+3. [Getting help](#getting-help)
+4. [Creating a project and its CA](#creating-a-project-and-its-ca)
+5. [The main window](#the-main-window)
+6. [Issuing a server or client certificate](#issuing-a-server-or-client-certificate)
+7. [Issuing certificates in batch](#issuing-certificates-in-batch)
+8. [Certificate log and revocation](#certificate-log-and-revocation)
+9. [Menus and global settings](#menus-and-global-settings)
+10. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
+11. [Files the application writes](#files-the-application-writes)
+12. [Troubleshooting](#troubleshooting)
+13. [Security recommendations](#security-recommendations)
 
 ## Concepts
 
@@ -37,7 +38,22 @@ From the repository folder, run `python -m src`. The start screen offers:
 
 - **Create New Project**: asks for a name and a parent folder, creates the project, then asks you to create the CA.
 - **Open Existing Project**: opens a folder that contains a project.
-- **Recent Projects**: the last 10 projects you opened, with an **Open** button each. Projects that no longer exist are removed from the list.
+- **User Manual (F1)**: opens this manual inside the application.
+- **Recent Projects**: the last 10 projects you opened, with an **Open** button each. Projects that no longer exist are removed from the list. **Refresh** reloads the list.
+
+## Getting help
+
+This manual is built into the application. Open it with **F1**, with **Help → User Manual**, or with **User Manual (F1)** on the start screen. In the main window, F1 opens the topic for the tab you are on.
+
+| Part of the help window | Use |
+|---|---|
+| Contents (left) | The topics of the User Guide and the [Batch CSV reference](BATCH_CSV.md). Click a topic or one of its subtopics to open it. |
+| Search | Type one or more words, for example `pfx password`. The contents list shows only the topics that contain every word, best match first, and the words are highlighted. **Clear** (or deleting the text) shows all topics again. Ctrl+F jumps to the search box. |
+| Links | Underlined text opens another topic. Links to websites open in your browser. |
+| Back and Forward | Return to topics you opened before (also Alt+Left and Alt+Right). |
+| Esc | Closes the help window. |
+
+**Help → Batch CSV Reference** and the **CSV Format Help** button in the Batch Certificates tab open the batch file reference directly.
 
 ## Creating a project and its CA
 
@@ -60,7 +76,7 @@ If you cancel the CA dialog the project is still created, without a CA. When you
 
 ## The main window
 
-The window has five tabs and an **Activity Log** panel at the bottom that shows what happened in this session.
+The window has five tabs and an **Activity Log** panel at the bottom that shows what happened in this session. **Clear Log** empties the panel; it does not change the certificate log of the project.
 
 | Tab | Purpose |
 |---|---|
@@ -71,6 +87,8 @@ The window has five tabs and an **Activity Log** panel at the bottom that shows 
 | Certificate Log | Every certificate issued or revoked in the project. |
 
 ### CA Certificate tab
+
+If the project has no CA yet, the tab shows the same fields as the CA dialog (see [Creating a project and its CA](#creating-a-project-and-its-ca)) and a **Create CA Certificate** button. Once the CA exists, the tab shows its details instead and the form cannot be used again.
 
 Shows the CA subject, validity dates, key size, whether its key is password-protected, the revocation list with the number of revoked certificates, and the CA folder.
 
@@ -104,7 +122,7 @@ After writing, the application reads the files back and checks the signature, th
 
 1. Prepare a CSV file. Start from [`docs/batch_certificates_example.csv`](batch_certificates_example.csv); every column is explained in the [Batch CSV reference](BATCH_CSV.md).
 2. In the **Batch Certificates** tab choose the **Default Type** and the **Output Folder**. Rows whose `Type` column is empty use these. Rows of the other type go to the project folder for that type (`certs\server` or `certs\client`).
-3. Click **Browse CSV...**, select the file, and click **Import CSV**. The preview lists the valid rows with their type. Invalid rows are listed in a warning with their line number and reason, and are not created.
+3. Click **Browse CSV...**, select the file, and click **Import CSV**. **CSV Format Help** opens the [Batch CSV reference](BATCH_CSV.md) in the help window. The preview lists the valid rows with their type. Invalid rows are listed in a warning with their line number and reason, and are not created.
 4. Click **Start Batch Generation**. If the CA key is password-protected you are asked for its password. The progress bar shows each certificate; at the end a summary lists any row that failed and why.
 
 Batch certificates use the default export format from **Options → Global Settings**. A batch never overwrites existing files: a row whose files exist is reported as failed.
@@ -129,7 +147,8 @@ The **Certificate Log** tab lists every event in the project, oldest first: time
 | Files | Recent Projects | | Open one of the last 10 projects. |
 | Files | Exit | Alt+F4 | Close the application. |
 | Options | Global Settings... | | Theme, language, and default export format. |
-| Help | Documentation | | Open the README. |
+| Help | User Manual | F1 | Open this manual in the help window, at the topic of the current tab. |
+| Help | Batch CSV Reference | | Open the batch CSV reference in the help window. |
 | Help | View Logs | | Switch to the Certificate Log tab. |
 | Help | About... | | Version and license. |
 

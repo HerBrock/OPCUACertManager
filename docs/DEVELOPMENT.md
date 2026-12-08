@@ -48,6 +48,7 @@ python -m pytest --cov=src --cov-report=term-missing
 | `tests/test_project_manager.py` | Project structure, configuration, log, recent projects |
 | `tests/test_utils.py` | Settings, user data folder and migration, translations, export helpers |
 | `tests/test_ui_smoke.py` | Builds the windows, creates and revokes certificates with dialogs stubbed; skipped without a display |
+| `tests/test_help.py` | Manual parsing and search, every internal link resolves, every tab has an F1 topic, every UI button is explained in the manual, and the help window |
 | `tests/test_interop.py` | Opens a real OPC UA `SignAndEncrypt` session with `asyncua` using generated certificates, and checks that a revoked client is rejected; skipped if `asyncua` is not installed |
 
 Rules for tests:
@@ -74,6 +75,7 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 - Keep Tkinter out of `src/core` and `src/utils`.
 - Core functions that the UI calls return a result dictionary instead of raising (see [Architecture](ARCHITECTURE.md#design-rules)). Lower-level helpers raise `ValueError` or `FileExistsError` with a clear message.
 - Validate user input in the core layer, not only in the UI.
+- The user manual is `docs/USER_GUIDE.md` (and `docs/BATCH_CSV.md`); the help window shows it. When you add or rename a button, explain it there: `test_user_guide_documents_every_button` fails otherwise. Keep to the Markdown the help window renders: headings, paragraphs, lists, tables, code blocks, images, `code`, **bold**, and links.
 - New user-visible text goes in both `src/locales/en.json` and `src/locales/es.json` under the same key.
 - Never overwrite a file without the caller asking for it.
 - When the batch CSV format changes, update `docs/batch_certificates_example.csv` and `docs/BATCH_CSV.md` together; `test_documented_example_mixes_servers_and_clients` imports the sample file.

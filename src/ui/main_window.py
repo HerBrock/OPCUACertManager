@@ -35,9 +35,11 @@ from src.core.project_manager import (
 )
 from src.core.server_cert import create_server_certificate
 from src.ui.dialogs import ask_new_password, ask_password, open_in_file_manager
+from src.ui.help_window import open_help
 from src.ui.menu_bar import MenuBar
 from src.utils.cert_export import PasswordRequiredError, load_certificate, resolve_certificate_extension
 from src.utils.config import load_config
+from src.utils.help_docs import TAB_TOPICS
 from src.utils.i18n import get_translator
 
 
@@ -72,6 +74,7 @@ class CertApp:
             on_exit=self._on_exit,
             on_view_logs=self._on_view_logs,
             on_settings_changed=self._on_settings_changed,
+            on_context_help=self._open_context_help,
             project_loaded=True,
         )
         project_name = self.config.get("project_name", self.project_path.name)
@@ -402,8 +405,11 @@ class CertApp:
         self.batch_csv_var = tk.StringVar()
         ttk.Entry(frame, textvariable=self.batch_csv_var, width=60).grid(row=3, column=1, sticky="ew", padx=5, pady=5)
         ttk.Button(frame, text="Browse CSV...", command=self._browse_batch_csv).grid(row=3, column=2, padx=5, pady=5)
-        ttk.Label(frame, text="CSV columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server or client) is optional; empty rows use the Default Type and the Output Folder. Rows of the other type go to the project folder of that type. See docs/batch_certificates_example.csv.", foreground="gray", wraplength=800).grid(row=4, column=0, columnspan=3, sticky="w", padx=5, pady=(0, 5))
-        ttk.Button(frame, text="Import CSV", command=self._import_batch_csv, width=18).grid(row=5, column=0, columnspan=3, pady=(4, 10))
+        ttk.Label(frame, text="CSV columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server or client) is optional; empty rows use the Default Type and the Output Folder. Rows of the other type go to the project folder of that type. Every column is explained in Help → Batch CSV Reference.", foreground="gray", wraplength=800).grid(row=4, column=0, columnspan=3, sticky="w", padx=5, pady=(0, 5))
+        import_buttons = ttk.Frame(frame)
+        import_buttons.grid(row=5, column=0, columnspan=3, pady=(4, 10))
+        ttk.Button(import_buttons, text="Import CSV", command=self._import_batch_csv, width=18).pack(side="left", padx=5)
+        ttk.Button(import_buttons, text="CSV Format Help", command=lambda: open_help(self.root, "BATCH_CSV.md"), width=18).pack(side="left", padx=5)
         preview_frame = ttk.LabelFrame(frame, text="Certificate List Preview", padding=6)
         preview_frame.grid(row=6, column=0, columnspan=3, sticky="nsew", padx=5, pady=5)
         frame.rowconfigure(6, weight=1)
@@ -773,6 +779,12 @@ class CertApp:
     def _on_exit(self) -> None:
         """Close the application."""
         self.root.destroy()
+
+    def _open_context_help(self) -> None:
+        """F1: open the manual at the topic for the selected tab."""
+        index = self.tabs.index(self.tabs.select())
+        manual, anchor = TAB_TOPICS[index] if index < len(TAB_TOPICS) else ("USER_GUIDE.md", "")
+        open_help(self.root, manual, anchor)
 
     def _on_view_logs(self) -> None:
         """Select the certificate-log tab."""

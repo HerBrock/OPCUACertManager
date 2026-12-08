@@ -30,6 +30,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `src/ui/menu_bar.py` | Files, Options, and Help menus. |
 | `src/ui/settings_dialog.py` | Global settings dialog (theme, language, default export format). |
 | `src/ui/dialogs.py` | Password dialogs and "open in file manager". |
+| `src/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
 | `src/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
 | `src/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `src/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
@@ -38,6 +39,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `src/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `src/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
 | `src/utils/paths.py` | Per-user data folder and migration of files from older versions. |
+| `src/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. Maps each main-window tab to its F1 topic. |
 | `src/utils/i18n.py` | `Translator` that reads `src/locales/<code>.json`, with English as fallback. |
 | `src/utils/cert_export.py` | All serialization: certificates (PEM/DER), private keys (optionally encrypted), PKCS#12, loading and conversion. |
 
@@ -119,6 +121,10 @@ CertApp._start_batch_generation()                       worker thread
 | `src/locales/<code>.json` | Application | Nested translation keys; every locale must have the same keys as `en.json`. |
 
 Some file and field names are in Spanish for compatibility with existing projects. Renaming them requires a migration step and is tracked in the [roadmap](ROADMAP.md).
+
+## In-app help
+
+The manual in `docs/` is the only copy of the user documentation: the help window reads `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md` at run time, so the repository and the application never disagree. A packaged executable must include the `docs/` folder; `help_docs.docs_dir()` already looks for it inside a PyInstaller bundle.
 
 ## Threading
 

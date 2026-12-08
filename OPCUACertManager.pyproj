@@ -35,6 +35,7 @@
     <Compile Include="src\core\server_cert.py" />
     <Compile Include="src\ui\__init__.py" />
     <Compile Include="src\ui\dialogs.py" />
+    <Compile Include="src\ui\help_window.py" />
     <Compile Include="src\ui\main_window.py" />
     <Compile Include="src\ui\menu_bar.py" />
     <Compile Include="src\ui\settings_dialog.py" />
@@ -42,6 +43,7 @@
     <Compile Include="src\utils\__init__.py" />
     <Compile Include="src\utils\cert_export.py" />
     <Compile Include="src\utils\config.py" />
+    <Compile Include="src\utils\help_docs.py" />
     <Compile Include="src\utils\i18n.py" />
     <Compile Include="src\utils\paths.py" />
     <Compile Include="tests\__init__.py" />
@@ -49,6 +51,7 @@
     <Compile Include="tests\test_batch_generator.py" />
     <Compile Include="tests\test_ca.py" />
     <Compile Include="tests\test_certificates.py" />
+    <Compile Include="tests\test_help.py" />
     <Compile Include="tests\test_interop.py" />
     <Compile Include="tests\test_project_manager.py" />
     <Compile Include="tests\test_ui_smoke.py" />
@@ -71,6 +74,7 @@
     <Content Include="docs\batch_certificates_example.csv" />
     <Content Include="docs\images\current-server-tab-dark.png" />
     <Content Include="docs\images\current-server-tab-light.png" />
+    <Content Include="docs\images\help-window.png" />
     <Content Include="pyproject.toml" />
     <Content Include="requirements-dev.txt" />
     <Content Include="requirements.txt" />
