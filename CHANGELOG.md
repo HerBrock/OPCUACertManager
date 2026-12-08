@@ -29,7 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Global settings and the recent-projects list moved to the per-user data folder; files from 0.2.x are migrated automatically. The default language follows the operating system.
 - `cert_export.py` is the single serialization module; server and client certificates share `application_cert.py`.
 - Batch CSV rows must contain exactly one `URI:` entry. The sample CSV now has two servers and two clients with realistic ApplicationUris; the Ewon row uses the Flexy's required client ApplicationUri `urn:HMS:IOServer:Client:C0`.
-- Regenerated the README and every document in `docs/`; the User Guide gained a "Getting help" section and explains every button.
+- README rewritten as a short landing page for non-specialists, with technical details in a collapsible section.
+- Regenerated every document in `docs/`; the User Guide gained a "Getting help" section and explains every button.
 - The version has one source of truth, `src/__version__.py`, read by `pyproject.toml`; `tools/bump_version.py` prepares a release. The version changes only at release time.
 
 ### Removed

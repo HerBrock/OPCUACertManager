@@ -135,6 +135,7 @@ Run on Windows before every release:
 - [ ] Import `docs/batch_certificates_example.csv` (two servers and two clients go to their own folders), plus a CSV saved by Excel with one invalid row; generate; check files, summary, and log.
 - [ ] Switch theme and language, restart, and check every tab and dialog.
 - [ ] Export the certificate log and open it in Excel.
+- [ ] On a real Ewon Flexy, confirm the fixed ApplicationUris documented in the User Guide (`urn:localhost:ewon:ewontags` for the server, `urn:HMS:IOServer:Client:C0` for the client) and a Basic256Sha256 Sign & Encrypt connection.
 - [ ] Install the CA and a server certificate in Kepware or Ignition and connect with UaExpert using a generated client certificate.
 
 ## Best practices adopted
