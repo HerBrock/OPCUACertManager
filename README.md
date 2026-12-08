@@ -1,36 +1,29 @@
 # OPC UA Certificate Manager
 
-**Version:** 0.2.0  
-**Description:** Professional X.509 certificate manager for OPC UA environments.
+A desktop application for creating the X.509 certificates that OPC UA servers and clients need, signed by your own project Certificate Authority (CA).
 
-OPC UA Certificate Manager is a Python desktop application for generating and managing X.509 certificates for industrial OPC UA environments such as Kepware, Ignition, and Ewon.
+It targets industrial OPC UA products such as Kepware KEPServerEX, Inductive Automation Ignition, and HMS Ewon, and is written in Python with a Tkinter interface.
 
-## v0.2.0 features
+**Version:** 0.2.0 (alpha) · **License:** [GNU AGPL-3.0](LICENSE.txt)
 
-- Dark and light themes configured through **Options → Global Settings**.
-- English and Spanish UI translations using extensible JSON files in `src/locales/`.
-- PEM and DER certificate export.
-- Certificate filename extensions `.pem`, `.cer`, and `.crt`.
-- Enhanced semicolon-delimited batch CSV files with per-row certificate parameters.
-- Batch validation that warns about invalid rows and skips them safely.
-- Output-path display with Browse controls and project-level persistence.
-- Certificate history logging for CA, server, client, and batch operations.
-- Immutable CA per project.
+## Features
 
-## Security model
-
-The application must load a valid project CA before creating server or client certificates. Private keys are always saved as unencrypted PEM files with a `_key.pem` suffix; protect these files with operating-system permissions and never commit them to GitHub.
-
-DER and PEM refer to the public certificate encoding. The private key remains PEM because this is the application's stable and documented key-storage format. In production, consider encrypted private-key storage and an appropriate key-management process.
+- **Projects.** Each project is a folder with its own CA, certificates, settings, and an append-only certificate log.
+- **One CA per project.** The CA is created once and can never be replaced, so every certificate in a project chains to the same root.
+- **Server and client certificates** signed by the project CA, with Subject Alternative Names (`URI:`, `DNS:`, `IP:`), RSA 2048 or 4096-bit keys, and configurable validity.
+- **PEM or DER output** with `.pem`, `.cer`, or `.crt` filenames.
+- **Batch generation** from a semicolon-separated CSV file, with per-row validation.
+- **Certificate log** viewer with CSV export.
+- **English and Spanish** user interface, and light or dark theme.
 
 ## Requirements
 
-- Python 3.14 or later.
-- `cryptography>=41.0.0`.
-- Windows, Linux, or another platform supported by Tkinter.
-- Visual Studio 2026 is recommended for development but is not required at runtime.
+- Python 3.14 or later, with Tkinter (included in the python.org installers for Windows and macOS; on Linux install `python3-tk`).
+- [`cryptography`](https://cryptography.io/) 41.0 or later.
 
 ## Installation
+
+Windows (PowerShell):
 
 ```powershell
 git clone https://github.com/HerBrock/OPCUACertManager.git
@@ -40,163 +33,76 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-On Linux, activate the environment with `source .venv/bin/activate`.
-
-## Run the application
-
-Use the project entry point configured in the repository. If the repository starts the start screen directly, run:
+Linux and macOS:
 
 ```bash
-python -m src.ui.start_screen
+git clone https://github.com/HerBrock/OPCUACertManager.git
+cd OPCUACertManager
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-If a separate application launcher exists, use that launcher instead. The `src/core/` modules contain business logic and should not be coupled to Tkinter.
+## Running the application
 
-## Project workflow
+Run from the repository root:
 
-1. Start the application.
-2. Create a project or open an existing valid project.
-3. Create the project CA. The CA is immutable after creation.
-4. Create server or client certificates.
-5. Select the output path with **Browse...** when the default path is not appropriate.
-6. Review the certificate log after each operation.
-7. Copy certificates to the required OPC UA product while protecting the associated private keys.
+```bash
+python -m src
+```
 
-Default project folders are:
+The start screen lets you create a project or open an existing one. To open a project directly, run `python -m src.ui.main_window` and use **Files → Open Project**.
+
+## Quick start
+
+1. Click **Create New Project**, enter a name, and choose a parent folder.
+2. Fill in the CA dialog (Common Name, Organization, and a two-letter Country code are required) and click **Create CA**.
+3. Open the **Server Certificate** or **Client Certificate** tab, enter the Common Name and the SAN entries, and click **Create**.
+4. Copy the certificate and its `_key.pem` file to your OPC UA product, and import `ca_cert.pem` into the product's trusted issuers list.
+
+The [User Guide](docs/USER_GUIDE.md) explains each screen, the batch CSV format, and product-specific tips.
+
+## Project layout on disk
 
 ```text
-<project>/certs/ca
-<project>/certs/server
-<project>/certs/client
+<project>/
+├── config_proyecto.json        # Project settings (output folders, default subject values)
+├── registro_certificados.csv   # Certificate log (append-only)
+└── certs/
+    ├── ca/        ca_cert.pem, ca_key.pem
+    ├── server/    <name>.pem|.cer|.crt and <name>_key.pem
+    └── client/    <name>.pem|.cer|.crt and <name>_key.pem
 ```
 
-## Global settings
+## Security
 
-Open **Options → Global Settings** to configure:
-
-- **Theme:** `light` or `dark`.
-- **Language:** English or Spanish. Additional languages can be added by placing another JSON file in `src/locales/`.
-- **Default export format:** PEM or DER.
-
-Global settings are stored in the root `config.json`. Certificate output folders are project settings and are stored in the project's `config_proyecto.json`.
-
-## Certificate export
-
-The certificate encoding and filename extension are independent choices:
-
-| Selection | Encoding | Typical use |
-|---|---|---|
-| PEM `.pem` | Base64 text with PEM markers | Default and easiest to inspect manually |
-| DER `.cer` | Binary ASN.1 | Products requiring binary X.509 |
-| PEM `.cer` | Base64 text | Products that expect `.cer` but accept PEM |
-| DER `.crt` | Binary ASN.1 | Products that expect `.crt` but require DER |
-| PEM `.crt` | Base64 text | Products that expect `.crt` but accept PEM |
-
-When integrating with Kepware, Ignition, Ewon, or another product, check whether it expects PEM or DER rather than relying only on the extension.
-
-## Batch CSV format
-
-The batch importer uses semicolon (`;`) as the delimiter. There is one certificate per data row. The header must use these columns:
-
-```csv
-cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-```
-
-Example:
-
-```csv
-cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-Kepware_Server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;DNS:kepware-server.local,IP:192.168.1.100,URI:urn:example:kepware;365;2048
-Ignition_Client;AR;Buenos Aires;Coronel Suarez;MyCompany;ignition-client;DNS:ignition-client.local;730;4096
-```
-
-### Required values
-
-- `cert_name`: Output certificate base name. It must not contain path separators.
-- `Country`: Country code, normally two letters such as `AR` or `ES`.
-- `State/Province`: State or province.
-- `Locality`: City or locality.
-- `Organization`: Organization name.
-- `CN`: Common Name.
-- `SAN`: Optional. Use comma-separated values with `DNS:`, `IP:`, or `URI:` prefixes.
-- `Validity days`: Positive integer.
-- `key size`: `2048` or `4096`.
-
-Rows with missing or invalid required values are not generated. The application shows a warning containing the row number and validation reason, then processes only valid rows. Every successfully created certificate is written to the project certificate log.
-
-## Project structure
-
-```text
-OPCUACertManager/
-├── src/
-│   ├── __version__.py
-│   ├── core/                 # Certificate and project business logic
-│   │   ├── ca.py
-│   │   ├── client_cert.py
-│   │   ├── server_cert.py
-│   │   ├── batch_generator.py
-│   │   └── project_manager.py
-│   ├── ui/                   # Tkinter presentation layer
-│   │   ├── start_screen.py
-│   │   ├── main_window.py
-│   │   ├── menu_bar.py
-│   │   └── settings_dialog.py
-│   ├── utils/                # Configuration, translations, and export helpers
-│   │   ├── config.py
-│   │   ├── cert_export.py
-│   │   ├── i18n.py
-│   │   └── logger.py
-│   └── locales/
-│       ├── en.json
-│       └── es.json
-├── tests/
-├── docs/
-├── CHANGELOG.md
-├── pyproject.toml
-├── requirements.txt
-└── README.md
-```
-
-## Development
-
-Run the test suite from the repository root:
-
-```bash
-pytest tests/ -v
-```
-
-Recommended checks:
-
-```bash
-ruff check src/ tests/
-python -m compileall src tests
-```
-
-Keep business logic in `src/core/` and presentation logic in `src/ui/`. New public functions require English docstrings and type hints. Use `pathlib.Path`, validate user input, and confirm before overwriting existing certificate files.
-
-## Versioning and Git
-
-The repository uses Semantic Versioning. For v0.2.0:
-
-```bash
-git pull --ff-only
-git checkout -b feature/v0.2.0
-git add src/ docs/ README.md CHANGELOG.md pyproject.toml
-git commit -m "feat: implement v0.2.0 certificate manager features"
-git push -u origin feature/v0.2.0
-git tag -a v0.2.0 -m "Version 0.2.0"
-git push origin v0.2.0
-```
-
-Never stage private keys, generated certificates, project secrets, or local configuration containing sensitive data.
+- Private keys (`*_key.pem`) are written **unencrypted**. On Linux and macOS they are created with owner-only permissions (`0600`). On Windows, keep projects in a folder that only you can read.
+- `ca_key.pem` can sign certificates that every product trusting your CA will accept. Back it up offline and never share it.
+- Never commit project folders or private keys to Git. The repository's `.gitignore` excludes `*_key.pem`.
 
 ## Documentation
 
-- [User guide](docs/USER_GUIDE.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Development guide](docs/DEVELOPMENT.md)
-- [Changelog](CHANGELOG.md)
+| Document | Contents |
+|---|---|
+| [User Guide](docs/USER_GUIDE.md) | Using the application, batch CSV format, troubleshooting |
+| [Architecture](docs/ARCHITECTURE.md) | Modules, data flow, file formats, design rules |
+| [Development Guide](docs/DEVELOPMENT.md) | Setting up, testing, coding style, releasing |
+| [Roadmap](docs/ROADMAP.md) | Planned fixes, features, and best practices |
+| [UI Improvements](docs/UI_IMPROVEMENTS.md) | Proposed visual and usability changes |
+| [Changelog](CHANGELOG.md) | Release history |
+
+## Contributing
+
+Run the tests before opening a pull request:
+
+```bash
+pip install pytest ruff
+ruff check src tests
+python -m pytest
+```
+
+See the [Development Guide](docs/DEVELOPMENT.md) for details.
 
 ## License
 
-GPT3 License. See [LICENSE.txt](LICENSE.txt).
+This project is licensed under the GNU Affero General Public License v3.0. See [LICENSE.txt](LICENSE.txt).

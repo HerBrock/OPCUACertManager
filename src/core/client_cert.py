@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
 from cryptography import x509
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import ExtendedKeyUsageOID
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 from src.core.server_cert import (
-    VALID_CERT_EXTENSIONS,
     _build_san_entries,
     _certificate_extension,
     _format_name,
@@ -18,9 +19,8 @@ from src.core.server_cert import (
     _validate_key_size,
     _validate_positive_days,
     _write_private_key,
-    build_server_certificate,
-    generate_server_key,
     load_ca_from_disk,
+    validate_certificate_name,
 )
 
 ExportFormat = Literal["PEM", "DER"]
@@ -47,13 +47,13 @@ def build_client_certificate(
     """Build an OPC UA client certificate signed by the supplied CA."""
     _validate_positive_days(validity_days)
     subject = x509.Name([
-        x509.NameAttribute(x509.NameOID.COUNTRY_NAME, country_name),
-        x509.NameAttribute(x509.NameOID.STATE_OR_PROVINCE_NAME, state_name),
-        x509.NameAttribute(x509.NameOID.LOCALITY_NAME, locality_name),
-        x509.NameAttribute(x509.NameOID.ORGANIZATION_NAME, organization_name),
-        x509.NameAttribute(x509.NameOID.COMMON_NAME, common_name),
+        x509.NameAttribute(NameOID.COUNTRY_NAME, country_name),
+        x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, state_name),
+        x509.NameAttribute(NameOID.LOCALITY_NAME, locality_name),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, organization_name),
+        x509.NameAttribute(NameOID.COMMON_NAME, common_name),
     ])
-    now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+    now = datetime.now(timezone.utc)
     builder = (
         x509.CertificateBuilder()
         .subject_name(subject)
@@ -61,7 +61,7 @@ def build_client_certificate(
         .public_key(client_private_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now)
-        .not_valid_after(now + __import__("datetime").timedelta(days=validity_days))
+        .not_valid_after(now + timedelta(days=validity_days))
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
         .add_extension(
             x509.KeyUsage(
@@ -85,7 +85,7 @@ def build_client_certificate(
     san_entries = _build_san_entries(san_list)
     if san_entries:
         builder = builder.add_extension(x509.SubjectAlternativeName(san_entries), critical=False)
-    return builder.sign(ca_private_key, __import__("cryptography.hazmat.primitives.hashes", fromlist=["hashes"]).SHA256())
+    return builder.sign(ca_private_key, hashes.SHA256())
 
 
 def create_client_certificate(
@@ -108,8 +108,7 @@ def create_client_certificate(
     try:
         _validate_key_size(key_size)
         _validate_positive_days(validity_days)
-        if not certificate_name or Path(certificate_name).name != certificate_name:
-            raise ValueError("certificate_name must be a simple filename without path separators.")
+        validate_certificate_name(certificate_name)
 
         ca_private_key, ca_cert = load_ca_from_disk(ca_folder)
         client_private_key = generate_client_key(key_size)

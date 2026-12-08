@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Batch generation wrote every row to the same `server_cert.pem` or `client_cert.pem`, so only the last certificate survived. Each row now uses its `cert_name`, honours the default export format, and never overwrites existing files.
+- `create_ca()` silently replaced an existing CA; it now refuses, so the CA is immutable in the core layer as well as in the UI.
+- Batch CSV files saved by Excel (UTF-8 with byte-order mark) were rejected.
+- `has_valid_ca()` ignored the configured `ca_folder`.
+- `cert_export.export_private_key()` raised `TypeError`.
+- Garbled language names ("Español", "Français", "Português") in the settings dialog.
+- The settings dialog sent `export_format` instead of `default_export_format`, and the "language changed" message appeared on every save.
+- `requirements.txt` was empty.
+- `docs/batch_certificates_example.csv` used the obsolete comma format.
+
+### Added
+
+- Batch validation of unsafe or duplicate `cert_name`, SAN syntax, IP addresses, two-letter country codes, and the CSV header.
+- The UI asks before overwriting a server or client certificate and lists failed batch rows with the reason.
+- `python -m src` starts the application.
+- Test suite (80 pytest tests) and a GitHub Actions workflow running ruff and pytest on Linux and Windows.
+- `docs/ROADMAP.md` and `docs/UI_IMPROVEMENTS.md`.
+
+### Changed
+
+- Rewrote `README.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, and `docs/DEVELOPMENT.md` to match the current application.
+- License metadata in `pyproject.toml` and the About dialog now match `LICENSE.txt` (GNU AGPL-3.0).
+- Removed the broken `opcuacertmanager` console script from `pyproject.toml` until the package is renamed.
+
+### Security
+
+- Private keys are written with owner-only permissions (`0600`) on Linux and macOS.
+- `proyectos_recientes.json` (which contained local folder paths) is no longer tracked in Git.
+
 ## [0.2.0] - 2026-09-10
 
 ### Added

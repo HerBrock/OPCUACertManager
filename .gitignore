@@ -52,3 +52,6 @@ htmlcov/
 # Visual Studio local files
 .vs/
 /docs/Comandos.txt
+
+# Per-user application state (recent projects list)
+proyectos_recientes.json

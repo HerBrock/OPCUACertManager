@@ -12,6 +12,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
+from src.core.ca import restrict_key_permissions
+
 ExportFormat = Literal["PEM", "DER"]
 VALID_KEY_SIZES = (2048, 4096)
 VALID_CERT_EXTENSIONS = (".pem", ".cer", ".crt")
@@ -155,6 +157,23 @@ def _write_private_key(key: rsa.RSAPrivateKey, path: Path) -> None:
             encryption_algorithm=serialization.NoEncryption(),
         )
     )
+    restrict_key_permissions(path)
+
+
+def validate_certificate_name(certificate_name: str) -> None:
+    """Reject names that are empty or could escape the output folder."""
+    name = (certificate_name or "").strip()
+    if (
+        not name
+        or name in {".", ".."}
+        or "/" in name
+        or "\\" in name
+        or ".." in name
+        or Path(name).name != name
+    ):
+        raise ValueError(
+            "certificate_name must be a simple filename without path separators or '..'."
+        )
 
 
 def _certificate_extension(export_format: ExportFormat, cert_extension: str | None) -> str:
@@ -191,8 +210,7 @@ def create_server_certificate(
     try:
         _validate_key_size(key_size)
         _validate_positive_days(validity_days)
-        if not certificate_name or Path(certificate_name).name != certificate_name:
-            raise ValueError("certificate_name must be a simple filename without path separators.")
+        validate_certificate_name(certificate_name)
 
         ca_private_key, ca_cert = load_ca_from_disk(ca_folder)
         server_private_key = generate_server_key(key_size)
@@ -219,7 +237,6 @@ def create_server_certificate(
 
         cert_path.write_bytes(_serialize_certificate(cert, export_format))
         _write_private_key(server_private_key, key_path)
-        now = datetime.now(timezone.utc)
         subject = _format_name(cert.subject)
         issuer = _format_name(cert.issuer)
         return {

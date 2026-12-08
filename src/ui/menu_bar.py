@@ -196,7 +196,7 @@ class MenuBar:
             "OPC UA Certificate Manager\n\n"
             f"Version: {__version__}\n\n"
             "A professional X.509 certificate manager for OPC UA environments.\n\n"
-            "License: MIT",
+            "License: GNU AGPL-3.0",
             parent=self.root,
         )
 

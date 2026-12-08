@@ -17,11 +17,9 @@ This module provides functions to:
 
 import csv
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-
 
 # ============================================================
 # Constants and Defaults
@@ -191,9 +189,23 @@ def is_valid_project(project_folder: str | Path) -> bool:
     return True
 
 
+def get_ca_folder(project_folder: str | Path) -> Path:
+    """
+    Return the CA folder of a project.
+
+    Uses ``ca_folder`` from ``config_proyecto.json``. Relative paths are
+    resolved against the project folder; absolute paths are used as-is.
+    """
+    project_path = Path(project_folder)
+    ca_folder = Path(load_project_config(project_path).get("ca_folder") or "certs/ca")
+    return ca_folder if ca_folder.is_absolute() else project_path / ca_folder
+
+
 def has_valid_ca(project_folder: str | Path) -> bool:
     """
-    Check if a project has a valid CA (both ca_key.pem and ca_cert.pem exist).
+    Check if a project has a CA (both ca_key.pem and ca_cert.pem exist).
+
+    The CA folder is read from the project configuration (``ca_folder``).
 
     Parameters:
         project_folder: Path to the project folder.
@@ -201,13 +213,8 @@ def has_valid_ca(project_folder: str | Path) -> bool:
     Returns:
         True if CA files exist, False otherwise.
     """
-    project_path = Path(project_folder)
-    ca_folder = project_path / "certs" / "ca"
-    
-    ca_key = ca_folder / "ca_key.pem"
-    ca_cert = ca_folder / "ca_cert.pem"
-    
-    return ca_key.exists() and ca_cert.exists()
+    ca_folder = get_ca_folder(project_folder)
+    return (ca_folder / "ca_key.pem").is_file() and (ca_folder / "ca_cert.pem").is_file()
 
 
 # ============================================================

@@ -11,7 +11,6 @@ from src.core.project_manager import (
     add_recent_project,
     clean_invalid_recent_projects,
     create_project_structure,
-    has_valid_ca,
     is_valid_project,
     load_recent_projects,
 )
