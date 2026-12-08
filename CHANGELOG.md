@@ -5,9 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-08
 
-### Fixed
+### Added
+
+- OPC UA Part 6 application certificate profile: KeyUsage digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment; Subject and Authority Key Identifiers; exactly one ApplicationUri (`URI:` SAN) required; server certificates carry serverAuth and clientAuth.
+- Certificate Revocation List published with the CA (`ca_crl.pem`, `ca_crl.crl`), revocation from the Certificate Log tab, and **Create CRL / Re-sign CRL** in the CA tab.
+- Optional password protection for the CA key (on by default) and for application keys; the CA password is asked once per session.
+- Optional PFX/PKCS#12 export with the CA chain.
+- Self-check after every certificate is written (chain, key pair, validity).
+- ApplicationUri field with **Suggest from CN**, **Open Folder** buttons, and a File column in the certificate log.
+- Interoperability tests that open an OPC UA `SignAndEncrypt` session with `asyncua` and check that a revoked client is rejected; `requirements-dev.txt`.
+
+### Changed
+
+- CA: `pathLenConstraint = 0` and key identifiers. All certificates start 5 minutes in the past; application certificates cannot outlive the CA.
+- Empty State and Locality are left out of the subject instead of being written as "Unknown".
+- Global settings and the recent-projects list moved to the per-user data folder; files from 0.2.x are migrated automatically. The default language follows the operating system.
+- `cert_export.py` is the single serialization module; server and client certificates share `application_cert.py`.
+- Batch CSV rows must contain exactly one `URI:` entry.
+
+### Removed
+
+- Unused `src/utils/logger.py`, the duplicate `.gitignore.txt`, and the tracked `config.json`.
+- `cert_export.export_cert_and_key()`, `get_format_from_extension()`, and `get_valid_extensions()` (unused).
+
+### Fixed (from the review of 0.2.0)
 
 - Batch generation wrote every row to the same `server_cert.pem` or `client_cert.pem`, so only the last certificate survived. Each row now uses its `cert_name`, honours the default export format, and never overwrites existing files.
 - `create_ca()` silently replaced an existing CA; it now refuses, so the CA is immutable in the core layer as well as in the UI.
@@ -19,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `requirements.txt` was empty.
 - `docs/batch_certificates_example.csv` used the obsolete comma format.
 
-### Added
+### Added (from the review of 0.2.0)
 
 - Batch validation of unsafe or duplicate `cert_name`, SAN syntax, IP addresses, two-letter country codes, and the CSV header.
 - The UI asks before overwriting a server or client certificate and lists failed batch rows with the reason.
@@ -27,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test suite (80 pytest tests) and a GitHub Actions workflow running ruff and pytest on Linux and Windows.
 - `docs/ROADMAP.md` and `docs/UI_IMPROVEMENTS.md`.
 
-### Changed
+### Changed (from the review of 0.2.0)
 
 - Rewrote `README.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, and `docs/DEVELOPMENT.md` to match the current application.
 - License metadata in `pyproject.toml` and the About dialog now match `LICENSE.txt` (GNU AGPL-3.0).
@@ -35,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `.pfx` files are written with owner-only permissions and ignored by Git.
 - Private keys are written with owner-only permissions (`0600`) on Linux and macOS.
 - `proyectos_recientes.json` (which contained local folder paths) is no longer tracked in Git.
 

@@ -4,14 +4,17 @@ A desktop application for creating the X.509 certificates that OPC UA servers an
 
 It targets industrial OPC UA products such as Kepware KEPServerEX, Inductive Automation Ignition, and HMS Ewon, and is written in Python with a Tkinter interface.
 
-**Version:** 0.2.0 (alpha) · **License:** [GNU AGPL-3.0](LICENSE.txt)
+**Version:** 0.3.0 (alpha) · **License:** [GNU AGPL-3.0](LICENSE.txt)
 
 ## Features
 
 - **Projects.** Each project is a folder with its own CA, certificates, settings, and an append-only certificate log.
 - **One CA per project.** The CA is created once and can never be replaced, so every certificate in a project chains to the same root.
-- **Server and client certificates** signed by the project CA, with Subject Alternative Names (`URI:`, `DNS:`, `IP:`), RSA 2048 or 4096-bit keys, and configurable validity.
+- **OPC UA application certificates** for servers and clients that follow the OPC UA Part 6 profile: ApplicationUri, host names and IP addresses in the Subject Alternative Name, the required key usages, and key identifiers. RSA 2048 or 4096-bit keys.
+- **Certificate Revocation List (CRL)** published with the CA, and revocation of any issued certificate from the certificate log.
+- **Password-protected private keys** (optional, recommended for the CA) and **PFX/PKCS#12** export for Windows-based products.
 - **PEM or DER output** with `.pem`, `.cer`, or `.crt` filenames.
+- **Self-check** of every issued certificate: chain, key pair, and validity are verified after the files are written.
 - **Batch generation** from a semicolon-separated CSV file, with per-row validation.
 - **Certificate log** viewer with CSV export.
 - **English and Spanish** user interface, and light or dark theme.
@@ -56,9 +59,9 @@ The start screen lets you create a project or open an existing one. To open a pr
 ## Quick start
 
 1. Click **Create New Project**, enter a name, and choose a parent folder.
-2. Fill in the CA dialog (Common Name, Organization, and a two-letter Country code are required) and click **Create CA**.
-3. Open the **Server Certificate** or **Client Certificate** tab, enter the Common Name and the SAN entries, and click **Create**.
-4. Copy the certificate and its `_key.pem` file to your OPC UA product, and import `ca_cert.pem` into the product's trusted issuers list.
+2. Fill in the CA dialog (Common Name, Organization, and a two-letter Country code are required), choose a CA password, and click **Create CA**.
+3. Open the **Server Certificate** or **Client Certificate** tab, enter the Common Name, the ApplicationUri configured in your OPC UA product, and its host names and IP addresses, then click **Create**.
+4. Install the certificate and its `_key.pem` (or the `.pfx`) in your OPC UA product, and add `ca_cert.pem` and `ca_crl.pem` to the trusted issuers of every application that must trust it.
 
 The [User Guide](docs/USER_GUIDE.md) explains each screen, the batch CSV format, and product-specific tips.
 
@@ -69,16 +72,19 @@ The [User Guide](docs/USER_GUIDE.md) explains each screen, the batch CSV format,
 ├── config_proyecto.json        # Project settings (output folders, default subject values)
 ├── registro_certificados.csv   # Certificate log (append-only)
 └── certs/
-    ├── ca/        ca_cert.pem, ca_key.pem
-    ├── server/    <name>.pem|.cer|.crt and <name>_key.pem
-    └── client/    <name>.pem|.cer|.crt and <name>_key.pem
+    ├── ca/        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
+    ├── server/    <name>.pem|.cer|.crt, <name>_key.pem, optional <name>.pfx
+    └── client/    <name>.pem|.cer|.crt, <name>_key.pem, optional <name>.pfx
 ```
+
+Global settings (`config.json`) and the recent-projects list are stored per user: `%APPDATA%\OPCUACertManager` on Windows, `~/Library/Application Support/OPCUACertManager` on macOS, and `~/.config/opcuacertmanager` on Linux. Files from version 0.2.x are copied there automatically the first time.
 
 ## Security
 
-- Private keys (`*_key.pem`) are written **unencrypted**. On Linux and macOS they are created with owner-only permissions (`0600`). On Windows, keep projects in a folder that only you can read.
-- `ca_key.pem` can sign certificates that every product trusting your CA will accept. Back it up offline and never share it.
-- Never commit project folders or private keys to Git. The repository's `.gitignore` excludes `*_key.pem`.
+- Protect `ca_key.pem` with a password: it can sign certificates that every product trusting your CA will accept. Back it up offline and never share it. A lost CA password cannot be recovered.
+- Application keys can also be password-protected. Products that cannot read encrypted PEM keys usually accept a password-protected `.pfx` instead.
+- On Linux and macOS, key and `.pfx` files are created with owner-only permissions (`0600`). On Windows, keep projects in a folder that only you can read.
+- Never commit project folders or private keys to Git. The repository's `.gitignore` excludes `*_key.pem` and `*.pfx`.
 
 ## Documentation
 
@@ -96,7 +102,7 @@ The [User Guide](docs/USER_GUIDE.md) explains each screen, the batch CSV format,
 Run the tests before opening a pull request:
 
 ```bash
-pip install pytest ruff
+pip install -r requirements-dev.txt
 ruff check src tests
 python -m pytest
 ```

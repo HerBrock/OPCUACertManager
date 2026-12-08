@@ -5,8 +5,8 @@ Plan for testing every feature, fixing the remaining defects, and bringing the p
 | Milestone | Theme | Status |
 |---|---|---|
 | 0.2.1 | Critical fixes and a test suite | Done |
-| 0.3.0 | OPC UA compliance and key security | Planned |
-| 0.4.0 | Packaging, code quality, and per-user data | Planned |
+| 0.3.0 | OPC UA compliance, key security, and repository cleanup | Done |
+| 0.4.0 | Packaging and code quality | Planned |
 | 0.5.0 | User interface and usability ([UI Improvements](UI_IMPROVEMENTS.md)) | Planned |
 | 1.0.0 | Certificate lifecycle and verified interoperability | Planned |
 
@@ -22,37 +22,36 @@ Plan for testing every feature, fixing the remaining defects, and bringing the p
 - [x] Added 80 pytest tests and a GitHub Actions workflow (ruff and pytest on Linux and Windows).
 - [x] Rewrote the README and the documents in `docs/`; aligned the license metadata with `LICENSE.txt` (AGPL-3.0).
 
-## 0.3.0: OPC UA compliance and key security
+## 0.3.0: OPC UA compliance, key security, and repository cleanup (done)
 
-Goal: certificates that strict OPC UA stacks (for example the OPC Foundation .NET stack, UaExpert, open62541) accept without warnings.
+Certificates now pass OpenSSL chain and CRL checks and open a `SignAndEncrypt` session with the `asyncua` OPC UA stack in CI.
 
-- [ ] Add SubjectKeyIdentifier to every certificate and AuthorityKeyIdentifier to issued certificates.
-- [ ] Application certificate KeyUsage: digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment, as required by OPC UA Part 6.
-- [ ] Require one `URI:` SAN (the ApplicationUri) for server and client certificates; validate it in the UI and CSV.
-- [ ] Offer a single "application" certificate type with both serverAuth and clientAuth, which many OPC UA products expect.
-- [ ] Generate and publish a CRL for the CA (`ca_crl.pem` and `.crl`), and refresh it when a certificate is revoked.
-- [ ] Set CA BasicConstraints `pathLen=0`.
-- [ ] Back-date `notBefore` by 5 minutes to tolerate clock drift on PLCs and HMIs.
-- [ ] Optional password-encrypted private keys, and mandatory encryption for `ca_key.pem`.
-- [ ] Export PFX/PKCS#12 (certificate, key, and CA chain) for Windows-based products.
-- [ ] Self-check after every issue: reload the files, verify the chain and key pair, and report problems.
+- [x] SubjectKeyIdentifier on every certificate and AuthorityKeyIdentifier on all of them.
+- [x] Application KeyUsage: digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (OPC UA Part 6).
+- [x] Exactly one `URI:` SAN (the ApplicationUri) required, with its own field in the UI and validation in the CSV.
+- [x] Server certificates carry serverAuth and clientAuth; client certificates clientAuth.
+- [x] CRL published with the CA (`ca_crl.pem`, `ca_crl.crl`); revocation from the certificate log; "Create CRL" for older projects.
+- [x] CA BasicConstraints `pathLen=0`.
+- [x] `notBefore` back-dated 5 minutes; application certificates cannot outlive the CA.
+- [x] Optional password-encrypted private keys; the CA option is on by default. CA password asked once per session.
+- [x] PFX/PKCS#12 export with the CA chain.
+- [x] Self-check after every issue (reload, chain, key pair, validity).
+- [x] Global settings and recent projects moved to the per-user data folder, with automatic migration; default language follows the system.
+- [x] Removed unused files (`src/utils/logger.py`, `.gitignore.txt`, tracked `config.json`); cleaned `.gitignore`, `.gitattributes`, and the Visual Studio project; added `requirements-dev.txt`.
 
-Tests to add: extension and KeyUsage assertions per profile, CRL parsing and signature, PFX round trip, password-protected key loading, `openssl verify -CAfile` on generated chains.
+Still open from this theme: making a CA password mandatory (today it can be unticked), and a dedicated "application" type for products that want one certificate for both roles (server certificates already cover this).
 
-## 0.4.0: Packaging, code quality, and per-user data
+## 0.4.0: Packaging and code quality
 
 - [ ] Rename the top-level package from `src` to `opcuacertmanager` and restore a working `opcuacertmanager` console command (`pip install .` currently cannot import `src`).
-- [ ] Move `config.json` and `proyectos_recientes.json` to the per-user data folder (`%APPDATA%\OPCUACertManager` on Windows, `~/.config/opcuacertmanager` elsewhere) and remove `config.json` from Git.
 - [ ] Migrate Spanish file and field names (`config_proyecto.json`, `registro_certificados.csv`, `nombre_certificado`, `sujeto`, ...) to English with automatic upgrade of existing projects.
 - [ ] Replace the result dictionaries with a typed `CertificateResult` dataclass.
-- [ ] Use `cert_export.py` as the single serialization module and remove the duplicated helpers.
 - [ ] Widen ruff rules (pycodestyle, bugbear, pyupgrade, simplify) and format with `ruff format`.
 - [ ] Add mypy (strict on `src/core`) and a coverage gate of 85 % on `src/core` and `src/utils`.
 - [ ] Add pre-commit hooks for ruff, mypy, and a check that blocks `*_key.pem` files.
-- [ ] Clean the Visual Studio project file (remove `__pycache__` and `docs/Comandos.txt` entries) and delete the duplicate `.gitignore.txt`.
 - [ ] Decide whether Python 3.11 to 3.13 can be supported; nothing in the code needs 3.14 today.
 - [ ] Build a Windows executable with PyInstaller in a release workflow and attach it to GitHub releases.
-- [ ] Use the `logging` module (file log in the user data folder) instead of only the on-screen activity log.
+- [ ] Add a file log in the user data folder with the `logging` module, in addition to the on-screen activity log.
 
 ## 0.5.0: User interface and usability
 
@@ -62,10 +61,16 @@ Implement the proposals in [UI Improvements](UI_IMPROVEMENTS.md): full translati
 
 - [ ] Certificate inventory: list every certificate in the project with status (valid, expiring, expired, revoked).
 - [ ] Expiry warnings when a project opens (for example 30 days before expiry).
-- [ ] Renew a certificate with the same subject and SAN, and revoke a certificate (updates the CRL and the log).
+- [ ] Renew a certificate with the same subject and SAN (and optionally revoke the old one).
 - [ ] Import an existing CA (certificate and key) into a new project.
 - [ ] Certificate signing requests: sign a CSR produced by an OPC UA product, so its private key never leaves the device.
-- [ ] Interoperability verified against Kepware, Ignition, Ewon, UaExpert, and an automated `asyncua` test (below).
+- [ ] Interoperability verified by hand against Kepware, Ignition, Ewon, and UaExpert.
+- [ ] Product profiles: presets per product (encoding, extension, PFX, ApplicationUri pattern, file names) so a certificate for Kepware or Ignition is one click.
+- [ ] "Deployment package": export a ZIP per application with its certificate, key or PFX, `ca_cert`, the CRL, and a short README of where each file goes.
+- [ ] Project dashboard on open: counts per status and certificates expiring soon.
+- [ ] Duplicate an existing certificate's settings into the form ("issue similar").
+- [ ] Remember the last values used per project (organization, country, validity, format).
+- [ ] In-app help: a "?" next to each field and a help page per tab.
 
 ## Test plan
 
@@ -76,7 +81,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | Unit | pytest | Every commit (CI) | Core functions in isolation |
 | Integration | pytest | Every commit (CI) | Project, CA, certificates, batch, and log working together on disk |
 | UI smoke | pytest + Tkinter (xvfb on Linux) | Every commit (CI) | Windows open without errors; main actions work with dialogs stubbed |
-| Interoperability | `openssl verify` in CI; `asyncua` server/client in CI; real products by hand | CI and each release | Certificates accepted by real OPC UA stacks |
+| Interoperability | `asyncua` server/client in CI; `openssl verify` and real products by hand | CI and each release | Certificates accepted by real OPC UA stacks |
 
 ### Feature coverage
 
@@ -84,9 +89,9 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 |---|---|---|---|---|---|
 | Create project, validate structure | x | x | | | Covered |
 | Recent projects list | x | | | | Covered |
-| Create CA, immutability | x | x | x | | Covered |
-| Server certificate (SAN, formats, sizes) | x | x | x | planned | Covered except interop |
-| Client certificate | x | x | | planned | Covered except interop |
+| Create CA, immutability, CA password | x | x | x | | Covered |
+| Server certificate (profile, SAN, formats, sizes) | x | x | x | x | Covered |
+| Client certificate | x | x | x | x | Covered |
 | Overwrite protection | x | | x | | Covered |
 | Batch CSV validation | x | | | | Covered |
 | Batch generation, logging, cancel | | x | | | Covered |
@@ -94,26 +99,23 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | Global settings and translations | x | | | | Covered; settings dialog UI planned |
 | Start screen and project dialogs | | | x | | Partly covered (build only) |
 | Theme switching | | | | | Planned |
-| `openssl verify` of every generated chain | | | | x | Planned (0.3.0) |
-| OPC UA secure session with generated certificates (`asyncua`, Basic256Sha256 and Aes128_Sha256_RsaOaep) | | | | x | Planned (0.3.0) |
-| CRL, PFX, encrypted keys | x | x | | x | Planned (0.3.0) |
-| Renew, revoke, expiry warnings, CSR signing | x | x | x | x | Planned (1.0.0) |
+| `openssl verify` of chains with the CRL | | | | manual | Checked for 0.3.0; automate in CI |
+| OPC UA secure session (`asyncua`, Basic256Sha256 SignAndEncrypt) and revoked-client rejection | | | | x | Covered |
+| CRL, revocation, PFX, encrypted keys | x | x | x | x | Covered |
+| Renew, expiry warnings, CSR signing, product profiles | x | x | x | x | Planned (1.0.0) |
 
-### Automated interoperability test (planned)
+### Automated interoperability test
 
-A pytest test, marked `interop` and run in CI:
-
-1. Create a project, CA, one server certificate, and one client certificate with the core API.
-2. Start an `asyncua` server with the server certificate, trusting the CA.
-3. Connect an `asyncua` client with the client certificate using `SignAndEncrypt`.
-4. Read a node, then assert that a client with a certificate from another CA is rejected.
+`tests/test_interop.py` (marker `interop`) creates a CA, a server certificate, and a client certificate with the core API; starts an `asyncua` server that trusts the CA and its CRL; connects an `asyncua` client with `Basic256Sha256` `SignAndEncrypt`; and reads a node. A second test revokes the client certificate and checks that the server rejects it. Next steps: add the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies and 4096-bit keys.
 
 ### Manual release checklist
 
 Run on Windows before every release:
 
 - [ ] Create a project, cancel the CA dialog, reopen the project, create the CA from the tab.
-- [ ] Create server and client certificates in PEM `.pem` and DER `.cer`; inspect them with `openssl x509 -text -noout`.
+- [ ] Create server and client certificates in PEM `.pem` and DER `.cer`, with and without key password and PFX; inspect them with `openssl x509 -text -noout` and `openssl verify -crl_check`.
+- [ ] Revoke a certificate from the log; check the CRL count in the CA tab.
+- [ ] Open a project created with 0.2.x: settings are migrated and **Create CRL** publishes a CRL.
 - [ ] Create the same certificate twice: the overwrite question appears, and "No" keeps the old file.
 - [ ] Import `docs/batch_certificates_example.csv`, plus a CSV saved by Excel with one invalid row; generate; check files, summary, and log.
 - [ ] Switch theme and language, restart, and check every tab and dialog.

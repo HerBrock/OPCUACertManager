@@ -9,11 +9,14 @@ git clone https://github.com/HerBrock/OPCUACertManager.git
 cd OPCUACertManager
 python -m venv .venv
 # Windows: .venv\Scripts\Activate.ps1    Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-pip install pytest pytest-cov ruff
+pip install -r requirements-dev.txt
 ```
 
-Run the application from the repository root with `python -m src`. Visual Studio users can open `OPCUACertManager.slnx`; the Python project's startup file is `src/ui/main_window.py` with the repository root as the working directory.
+`requirements.txt` lists what the application needs; `requirements-dev.txt` adds pytest, coverage, ruff, and the `asyncua` OPC UA stack used by the interoperability tests.
+
+Run the application from the repository root with `python -m src`. Visual Studio users can open `OPCUACertManager.slnx`; the startup file is `src/__main__.py` with the repository root as the working directory. When you add or remove a file, update the item lists in `OPCUACertManager.pyproj`.
+
+Settings and the recent-projects list live in the per-user data folder, not in the repository. Set `OPCUACERTMANAGER_HOME` to a temporary folder to start with clean settings.
 
 ## Repository layout
 
@@ -39,16 +42,18 @@ python -m pytest --cov=src --cov-report=term-missing
 
 | File | Covers |
 |---|---|
-| `tests/test_ca.py` | CA creation, extensions, immutability, key permissions |
-| `tests/test_certificates.py` | Server and client certificates: signature chain, EKU, SAN, PEM/DER, names, overwrite |
-| `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, file naming, logging, cancel |
+| `tests/test_ca.py` | CA profile, immutability, passwords, CRL, revocation, key permissions |
+| `tests/test_certificates.py` | OPC UA profile (KeyUsage, EKU, SKI/AKI, URI), SAN validation, PEM/DER, encrypted keys, PFX, overwrite |
+| `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, file naming, logging, cancel, encrypted CA |
 | `tests/test_project_manager.py` | Project structure, configuration, log, recent projects |
-| `tests/test_utils.py` | Global config, translations (same keys in every locale), export helpers |
-| `tests/test_ui_smoke.py` | Builds the Tkinter windows; skipped when no display is available |
+| `tests/test_utils.py` | Settings, user data folder and migration, translations, export helpers |
+| `tests/test_ui_smoke.py` | Builds the windows, creates and revokes certificates with dialogs stubbed; skipped without a display |
+| `tests/test_interop.py` | Opens a real OPC UA `SignAndEncrypt` session with `asyncua` using generated certificates, and checks that a revoked client is rejected; skipped if `asyncua` is not installed |
 
 Rules for tests:
 
 - Write files only under pytest's `tmp_path`. The autouse fixture in `tests/conftest.py` redirects `config.json` and `proyectos_recientes.json` to a temporary folder so tests never touch your real settings.
+- Run only the fast tests with `python -m pytest -m "not interop"`.
 - Use the `project`, `ca_folder`, `ca_cert`, and `write_csv` fixtures instead of building projects by hand.
 - On Linux without a desktop, run the UI tests with `xvfb-run -a python -m pytest`.
 - Every bug fix needs a test that fails before the fix.
@@ -97,5 +102,5 @@ Versions follow [Semantic Versioning](https://semver.org/). While the major vers
 ## Debugging
 
 - Start the application under the debugger in Visual Studio or VS Code (module `src`).
-- `src/utils/logger.py` provides `setup_logger(name, log_level, log_file)` for console and file logging.
 - To check a generated certificate: `openssl x509 -in cert.pem -text -noout` (add `-inform DER` for DER files).
+- To check the chain and the CRL: `openssl verify -CAfile ca_cert.pem -crl_check -CRLfile ca_crl.pem cert.pem`.

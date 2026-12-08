@@ -1,6 +1,6 @@
 # UI Improvements
 
-Proposed visual and usability changes for milestone 0.5.0 of the [roadmap](ROADMAP.md). The screenshots show version 0.2.x on Linux; on Windows the fonts differ but the layout issues are the same.
+Proposed visual and usability changes for milestone 0.5.0 of the [roadmap](ROADMAP.md). The screenshots show version 0.3.0 on Linux; on Windows the fonts differ but the layout issues are the same.
 
 | Light theme | Dark theme |
 |---|---|
@@ -8,18 +8,18 @@ Proposed visual and usability changes for milestone 0.5.0 of the [roadmap](ROADM
 
 ## Problems in the current interface
 
-| # | Problem | Where |
-|---|---|---|
-| 1 | The dark theme is incomplete: the SAN box and the Activity Log stay white, so the white log text is invisible; read-only combo boxes show grey text on grey; the tab strip, menus, and the Clear Log button keep light colours. | `main_window.py`, `start_screen.py` |
-| 2 | About 35 labels in the main window and almost every label in the start screen are hard-coded in English, so the Spanish setting only translates menus and a few messages. | `src/ui/` |
-| 3 | The extension selector sits at the far right, far from the format selector it belongs to. | Server and Client tabs |
-| 4 | Subject fields (Country, State, Locality, Organization) are repeated on every tab although they rarely change within a project. | Server, Client, CA tabs |
-| 5 | Errors appear only in modal message boxes after clicking Create; fields are not checked as you type. | All forms |
-| 6 | The SAN box gives no hint of the expected `URI:` / `DNS:` / `IP:` syntax, and nothing says that the ApplicationUri is required by OPC UA. | Server and Client tabs |
-| 7 | 4096-bit key generation freezes the window for a few seconds with no feedback. | Server and Client tabs |
-| 8 | The tab title text is small and uses a fixed font (`Segoe UI`) that does not exist outside Windows. | All tabs |
-| 9 | After creating a certificate there is no quick way to open its folder or copy its path. | Server, Client, Batch tabs |
-| 10 | Theme and language changes need a restart, and the main window has no project or CA summary. | Main window |
+| # | Problem | Where | Status |
+|---|---|---|---|
+| 1 | The dark theme is incomplete: the SAN box and the Activity Log stay white, so the white log text is invisible; read-only combo boxes show grey text on grey; the tab strip, menus, and the Clear Log button keep light colours. | `main_window.py`, `start_screen.py` | Open |
+| 2 | About 35 labels in the main window and almost every label in the start screen are hard-coded in English, so the Spanish setting only translates menus and a few messages. | `src/ui/` | Open |
+| 3 | The extension selector sits at the far right, far from the format selector it belongs to. | Server and Client tabs | Fixed in 0.3.0 |
+| 4 | Subject fields (Country, State, Locality, Organization) are repeated on every tab although they rarely change within a project. | Server, Client, CA tabs | Open |
+| 5 | Errors appear only in modal message boxes after clicking Create; fields are not checked as you type. | All forms | Open |
+| 6 | The SAN box gives no hint of the expected `URI:` / `DNS:` / `IP:` syntax, and nothing says that the ApplicationUri is required by OPC UA. | Server and Client tabs | Partly fixed in 0.3.0 (separate ApplicationUri field with suggestion and a hint) |
+| 7 | 4096-bit key generation freezes the window for a few seconds with no feedback. | Server and Client tabs | Open |
+| 8 | The tab title text is small and uses a fixed font (`Segoe UI`) that does not exist outside Windows. | All tabs | Partly fixed in 0.3.0 (main window headings) |
+| 9 | After creating a certificate there is no quick way to open its folder or copy its path. | Server, Client, Batch tabs | Fixed in 0.3.0 (Open Folder buttons) |
+| 10 | Theme and language changes need a restart, and the main window has no project or CA summary. | Main window | Open |
 
 ## Proposals
 
