@@ -7,8 +7,9 @@ Plan for testing every feature, fixing the remaining defects, and bringing the p
 | 0.2.1 | Critical fixes and a test suite | Done |
 | 0.3.0 | OPC UA compliance, key security, and repository cleanup | Done |
 | 0.4.0 | Packaging and code quality | Planned |
-| 0.5.0 | User interface and usability ([UI Modernization Plan](UI_MODERNIZATION_PLAN.md)) | Planned |
-| 1.0.0 | Certificate lifecycle and verified interoperability | Planned |
+| 0.5.0 | User interface, brand, and in-app help ([UI Modernization Plan](UI_MODERNIZATION_PLAN.md)) | Planned |
+| 0.6.0 | Every OPC UA certificate type | Planned |
+| 1.0.0 | Certificate lifecycle, verified interoperability, and the Windows `.exe` | Planned |
 
 ## 0.2.1: Critical fixes and a test suite (done)
 
@@ -51,20 +52,33 @@ Still open from this theme: making a CA password mandatory (today it can be unti
 - [ ] Add mypy (strict on `src/core`) and a coverage gate of 85 % on `src/core` and `src/utils`.
 - [ ] Add pre-commit hooks for ruff, mypy, and a check that blocks `*_key.pem` files.
 - [ ] Decide whether Python 3.11 to 3.13 can be supported; nothing in the code needs 3.14 today.
-- [ ] Build a Windows executable with PyInstaller in a release workflow and attach it to GitHub releases.
 - [ ] Add a file log in the user data folder with the `logging` module, in addition to the on-screen activity log.
 
 ## 0.5.0: User interface and usability
 
-Implement the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md) in phases: theme, full translation, in-app help, forms with inline validation, non-blocking generation, sidebar navigation, and the certificate inventory.
+Implement the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md) in phases, for Windows 10 and 11: logo and violet and dark blue brand, sv-ttk theme following Windows, full translation, in-app help with a searchable documentation browser, forms with inline validation, non-blocking generation, sidebar navigation, and the certificate inventory.
 
-## 1.0.0: Certificate lifecycle and verified interoperability
+## 0.6.0: Every OPC UA certificate type
+
+The application must cover all certificates an OPC UA installation needs, not only RSA application certificates.
+
+- [ ] ECC application certificates for the OPC UA 1.05 ECC security policies (`nistP256`, `nistP384`, `brainpoolP256r1`, `brainpoolP384r1`), with ECC CAs.
+- [ ] RSA 3072-bit keys, and SHA-384/SHA-512 signatures where a profile needs them.
+- [ ] A combined "application" type (client and server in one certificate) as a named choice.
+- [ ] User identity certificates for the `X509IdentityToken` (user authentication by certificate).
+- [ ] HTTPS certificates for OPC UA over HTTPS and for Global Discovery Server web endpoints.
+- [ ] Intermediate (sub-)CAs: a root CA kept offline that signs one issuing CA per site or plant.
+- [ ] Sign certificate signing requests (CSR) created by devices, so their private keys never leave them (moved here from 1.0.0).
+- [ ] Each type documented with when to use it, which products need it, and an interoperability test.
+
+## 1.0.0: Certificate lifecycle, verified interoperability, and the Windows `.exe`
+
+- [ ] Build a Windows executable with PyInstaller in a release workflow and attach it to GitHub releases (after the application is polished, verified, and documented).
 
 - [ ] Certificate inventory: list every certificate in the project with status (valid, expiring, expired, revoked).
 - [ ] Expiry warnings when a project opens (for example 30 days before expiry).
 - [ ] Renew a certificate with the same subject and SAN (and optionally revoke the old one).
 - [ ] Import an existing CA (certificate and key) into a new project.
-- [ ] Certificate signing requests: sign a CSR produced by an OPC UA product, so its private key never leaves the device.
 - [ ] Interoperability verified by hand against Kepware, Ignition, Ewon, and UaExpert.
 - [ ] Product profiles: presets per product (encoding, extension, PFX, ApplicationUri pattern, file names) so a certificate for Kepware or Ignition is one click.
 - [ ] "Deployment package": export a ZIP per application with its certificate, key or PFX, `ca_cert`, the CRL, and a short README of where each file goes.
@@ -102,7 +116,8 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | `openssl verify` of chains with the CRL | | | | manual | Checked for 0.3.0; automate in CI |
 | OPC UA secure session (`asyncua`, Basic256Sha256 SignAndEncrypt) and revoked-client rejection | | | | x | Covered |
 | CRL, revocation, PFX, encrypted keys | x | x | x | x | Covered |
-| Renew, expiry warnings, CSR signing, product profiles | x | x | x | x | Planned (1.0.0) |
+| ECC, user, HTTPS, intermediate CA certificates, CSR signing | x | x | x | x | Planned (0.6.0) |
+| Renew, expiry warnings, product profiles | x | x | x | x | Planned (1.0.0) |
 
 ### Automated interoperability test
 

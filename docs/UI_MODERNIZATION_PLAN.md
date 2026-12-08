@@ -8,11 +8,11 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 
 ## Goals
 
-1. **Looks current** on Windows 10 and 11: native-looking controls, readable fonts, a complete light and dark theme, and a theme that follows the system by default.
+1. **Looks current** on Windows 10 and 11: native-looking controls, readable fonts, its own logo and violet and dark blue brand, a complete light and dark theme, and a theme that follows Windows by default.
 2. **Fewer steps for common work**: the project and CA status always visible, subject fields filled from project defaults, and one click to open or copy what was created.
 3. **Errors before clicking Create**: fields are checked as you type.
 4. **Fully translated** into English and Spanish, with no restart needed.
-5. **Self-explanatory**: a "?" next to every field and a help page per screen, inside the application.
+5. **Self-explanatory**: a "?" next to every field and a searchable documentation browser inside the application.
 6. **Never freezes**: key generation runs in the background with progress.
 
 ## Problems in the current interface
@@ -33,18 +33,31 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 
 ## Decisions
 
-**Decided (2026-12-08):** the toolkit is Tkinter with the `sv-ttk` theme. The other rows are recommendations until confirmed.
+Confirmed by the project owner on 2026-12-08.
 
-
-| Decision | Options | Recommendation or choice |
+| Decision | Choice | Notes |
 |---|---|---|
-| Toolkit | (a) Keep Tkinter with a modern ttk theme ([`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme), MIT, Windows 11 look); (b) [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) (MIT, rounded modern widgets, its own widget set); (c) [PySide6 / Qt](https://doc.qt.io/qtforpython-6/) (LGPL, most capable, a full rewrite of `src/ui`, larger executable) | **Chosen:** (a) Tkinter + sv-ttk: no rewrite, small executable, the existing UI tests keep working, and the result looks like a Windows 11 application. |
-| Target systems | Windows only, or Windows plus Linux and macOS | Windows first; keep Linux working because CI runs there. |
-| Default theme | System, light, or dark | Follow the system. |
-| Navigation | Tabs (today) or a left sidebar | Left sidebar (see the layout below). |
-| Branding | Application icon, accent colour, logo on the start screen | A neutral icon and one accent colour unless a brand is provided. |
-| Distribution | Run from Python, or a Windows `.exe` | `.exe` built with PyInstaller (roadmap 0.4.0), so the theme files are bundled. |
-| Help format | Tooltips only, help pages inside the app, or both | Both: a "?" tooltip per field and a help panel per screen, written in the locale files. |
+| Toolkit | Tkinter with the [`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme) theme (MIT) | No rewrite of `src/ui`, a small executable, the UI tests keep working, and a Windows 11 look. CustomTkinter and PySide6 were considered and rejected because they need a full rewrite. |
+| Target system | Windows 10 and 11 | Linux keeps working because CI runs there, but it is not designed or checked by hand. |
+| Default theme | Follow the Windows theme | Light and dark can be forced in Global Settings. |
+| Navigation | Left sidebar | Replaces the tabs (see the layout below). |
+| Branding | A new logo and brand in violet and dark blue | See [Brand](#brand). |
+| Distribution | Windows `.exe`, later | First the application is polished, verified, and documented; the `.exe` comes with 1.0.0. |
+| Help | Both field help and a documentation browser | See [In-app help](#in-app-help). |
+
+## Brand
+
+The logo and colours are designed in phase 1, before the theme is applied, so every later screenshot already uses them.
+
+| Role | Colour | Use |
+|---|---|---|
+| Primary (violet) | `#6D28D9` | Accent buttons, selected sidebar item, focus outline, links. |
+| Primary light | `#A78BFA` | Accent in the dark theme, where `#6D28D9` is too dark on the background. |
+| Brand dark blue | `#1E1B4B` | Header bar, logo background, start screen. |
+| Deep blue | `#172554` | Sidebar in the dark theme. |
+| Status | green `#15803D`, amber `#B45309`, red `#B91C1C` | Valid, expiring, expired or revoked; always with an icon or text. |
+
+Logo concept: a shield or certificate seal, drawn as a simple geometric shape that stays readable at 16 × 16 pixels (taskbar, window title), with the letters "UA" or a padlock inside, in violet on dark blue. Deliverables: an SVG source in `assets/brand/`, a Windows `.ico` with 16, 24, 32, 48, and 256-pixel images, and PNG versions for the start screen and the README. Text contrast against both blues must be at least 4.5:1.
 
 ## Target layout
 
@@ -77,10 +90,18 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 
 ## In-app help
 
-- **Field help.** A "?" icon next to every field shows a tooltip on hover or focus: what the field is, an example, and the rule (for example "ApplicationUri: must match the URI configured in the product. Example: `urn:kepware-server.local:Kepware.KEPServerEX.V6`").
-- **Screen help.** The "?" in the header opens a side panel with the help page of the current screen: what it is for, the steps, and common errors. The pages are short versions of the [User Guide](USER_GUIDE.md) and the [Batch CSV reference](BATCH_CSV.md).
-- **Where the text lives.** Help texts are keys in `src/locales/en.json` and `es.json` (`help.<screen>.<field>`), so they are translated with the rest of the interface and a test checks that every field has a help key in every language.
-- **Batch.** A **Save sample CSV...** button writes `batch_certificates_example.csv` so users always start from a valid file.
+Help has two levels, both translated and both available without internet access.
+
+- **Field help.** A "?" icon next to every field shows a tooltip on hover or keyboard focus: what the field is, an example, and the rule. For example: "ApplicationUri: must match the URI configured in the product. Example: `urn:kepware-server.local:Kepware.KEPServerEX.V6`". F1 on a focused field opens the matching help topic.
+- **Documentation browser.** The "?" button in the header (and **Help → Documentation**) opens a help window instead of the README:
+  - a contents tree on the left (Getting started, Concepts, each screen, Batch CSV, Installing in products, Troubleshooting, Security);
+  - a search box that finds topics by title and text as you type;
+  - the topic on the right, with headings, tables, examples, and links to other topics;
+  - it opens on the topic of the current screen, and **Back** and **Forward** buttons;
+  - a "Copy example" button on code samples such as the CSV header.
+- **One source for the documentation.** The topics are Markdown files in the application (`src/help/en/*.md`, `src/help/es/*.md`), generated from or shared with `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md`, so the repository documentation and the in-app help never disagree. A small renderer shows the Markdown subset used (headings, lists, tables, code, links) in a Tk `Text` widget, so no browser or extra package is needed.
+- **Tooltip texts** are keys in `src/locales/en.json` and `es.json` (`help.<screen>.<field>`). A test checks that every field has a tooltip and every topic exists in both languages.
+- **Batch.** A **Save sample CSV...** button writes `batch_certificates_example.csv`, so users always start from a valid file.
 
 ## Phases
 
@@ -88,9 +109,9 @@ Each phase is a separate pull request into `Develop`, keeps the application work
 
 | Phase | Content | Fixes | Size |
 |---|---|---|---|
-| 1. Theme | `src/ui/theme.py` with the chosen theme, light/dark/system, applied to ttk and classic Tk widgets (`Text`, `Menu`, `Listbox`); platform fonts; window icon and title `OPC UA Certificate Manager — <project>`. | 1, 8 | Small |
+| 1. Brand and theme | Logo, icon, and palette ([Brand](#brand)); `src/ui/theme.py` with sv-ttk and the brand accent, light/dark/system, applied to ttk and classic Tk widgets (`Text`, `Menu`, `Listbox`); platform fonts; window icon and title `OPC UA Certificate Manager — <project>`. | 1, 8 | Small |
 | 2. Translation | Every visible string in `src/locales/*.json`; language and theme switch without restart (the window is rebuilt). A test fails when a label is not translated. | 2, 10 (part) | Medium |
-| 3. In-app help | Field tooltips, help side panel, Save sample CSV. | 11 | Medium |
+| 3. In-app help | Field tooltips, the documentation browser with search, F1, Save sample CSV. | 11 | Medium |
 | 4. Forms | Sections with project defaults, separate host name and IP lists, inline validation, Create disabled until the form is valid, Enter to create. | 4, 5, 6 | Medium |
 | 5. Feedback | Certificate creation in a worker thread with a progress indicator; status bar with Open folder and Copy path. | 7 | Small |
 | 6. Navigation | Header bar, left sidebar, Overview page. | 10 | Medium |

@@ -95,7 +95,7 @@ Global settings (`config.json`) and the recent-projects list are stored per user
 | [Architecture](docs/ARCHITECTURE.md) | Modules, data flow, file formats, design rules |
 | [Development Guide](docs/DEVELOPMENT.md) | Setting up, testing, coding style, releasing |
 | [Roadmap](docs/ROADMAP.md) | Planned fixes, features, and best practices |
-| [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md) | Phased plan for a modern, translated interface with in-app help |
+| [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md) | Decisions, brand, in-app help, and phases for the new Windows interface |
 | [Changelog](CHANGELOG.md) | Release history |
 
 ## Contributing
