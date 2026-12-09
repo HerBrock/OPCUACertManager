@@ -1,42 +1,68 @@
 """
-Batch Certificate Generator Module.
+Batch certificate generation.
 
-This module provides functionality to generate multiple certificates in batch mode.
+Reads a semicolon-delimited CSV file, validates every row, and creates one
+server or client certificate per valid row, signed by the project CA.
 
-Features:
-- Import certificate list from CSV with enhanced format (v0.2.0).
-- Generate certificates in a loop.
-- Track progress and results.
-- Handle errors gracefully.
-- Validate CSV rows before processing.
+CSV format (see ``docs/batch_certificates_example.csv``)::
 
-CSV Format (v0.2.0):
-    cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-    Kepware_Server;US;California;Los Angeles;MyCompany;kepware-server.local;DNS:kepware,IP:192.168.1.100;365;2048
-    Ignition_Client;ES;Madrid;Madrid;MyCompany;ignition-client;DNS:ignition;730;4096
+    cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
+    Kepware_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100;365;2048
+
+``Type`` is optional (column or value): rows without it use the type chosen
+in the application. Each row's ``cert_name`` becomes the output filename
+(``<cert_name><extension>`` and ``<cert_name>_key.pem``). Existing files are
+never overwritten by a batch run: such rows are reported as failures.
 """
 
+from __future__ import annotations
+
 import csv
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import List, Optional, Callable, Dict, Any
 
-from src.core.ca import create_ca
-from src.core.server_cert import create_server_certificate
+from cryptography import x509
+
+from src.core.application_cert import parse_san_entry, validate_certificate_name
+from src.core.ca import VALID_KEY_SIZES
 from src.core.client_cert import create_client_certificate
 from src.core.project_manager import log_certificate
+from src.core.server_cert import create_server_certificate
+
+CSV_DELIMITER = ";"
+
+CSV_COLUMNS = [
+    "cert_name",
+    "Type",
+    "Country",
+    "State/Province",
+    "Locality",
+    "Organization",
+    "CN",
+    "SAN",
+    "Validity days",
+    "key size",
+]
+
+OPTIONAL_COLUMNS = ["Type"]
+REQUIRED_COLUMNS = [column for column in CSV_COLUMNS if column not in OPTIONAL_COLUMNS]
+# SAN is checked separately: it must hold exactly one URI.
+REQUIRED_VALUES = [column for column in REQUIRED_COLUMNS if column != "SAN"]
 
 
 class CertType(Enum):
     """Certificate type enumeration."""
+
     SERVER = "server"
     CLIENT = "client"
 
 
 @dataclass
 class BatchCertificate:
-    """Represents a certificate to be generated in batch mode."""
+    """A certificate to be generated in batch mode."""
+
     nombre_certificado: str
     tipo: CertType
     country: str = "ES"
@@ -44,7 +70,7 @@ class BatchCertificate:
     locality: str = "Madrid"
     organization: str = "MiEmpresa"
     common_name: str = ""
-    san_list: Optional[List[str]] = None
+    san_list: list[str] | None = None
     validity_days: int = 365
     key_size: int = 2048
 
@@ -52,16 +78,18 @@ class BatchCertificate:
 @dataclass
 class BatchResult:
     """Result of a single certificate generation."""
+
     nombre_certificado: str
     tipo: str
     success: bool
-    ruta_completa: Optional[str]
-    error: Optional[str] = None
+    ruta_completa: str | None
+    error: str | None = None
 
 
 @dataclass
 class BatchProgress:
     """Progress information for batch generation."""
+
     total: int
     current: int
     successes: int
@@ -73,24 +101,172 @@ class BatchProgress:
 
 @dataclass
 class ValidationError:
-    """Represents a validation error for a CSV row."""
+    """Validation errors found in one CSV row."""
+
     row_number: int
     cert_name: str
-    errors: List[str]
+    errors: list[str]
+
+
+def parse_san_field(san_field: str) -> list[str] | None:
+    """Split a comma-separated SAN field into a list (None when empty)."""
+    entries = [entry.strip() for entry in (san_field or "").split(",") if entry.strip()]
+    return entries or None
+
+
+def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError | None:
+    """
+    Validate a single CSV row.
+
+    Args:
+        row: Row values keyed by CSV column name.
+        row_number: Line number in the CSV file (the header is line 1).
+
+    Returns:
+        A ValidationError when the row is invalid, otherwise None.
+    """
+    errors: list[str] = []
+
+    def value(column: str) -> str:
+        return (row.get(column) or "").strip()
+
+    cert_name = value("cert_name")
+
+    for column in REQUIRED_VALUES:
+        if not value(column):
+            errors.append(f"Missing required field: {column}")
+
+    if cert_name:
+        try:
+            validate_certificate_name(cert_name)
+        except ValueError as error:
+            errors.append(str(error))
+
+    cert_type = value("Type").lower()
+    if cert_type and cert_type not in {item.value for item in CertType}:
+        errors.append("Type must be 'server' or 'client' (or empty)")
+
+    country = value("Country")
+    if country and len(country) != 2:
+        errors.append("Country must be a two-letter code (for example AR or ES)")
+
+    key_size = value("key size")
+    if key_size:
+        try:
+            if int(key_size) not in VALID_KEY_SIZES:
+                errors.append("Key size must be 2048 or 4096")
+        except ValueError:
+            errors.append("Key size must be a number")
+
+    validity = value("Validity days")
+    if validity:
+        try:
+            if int(validity) <= 0:
+                errors.append("Validity days must be greater than 0")
+        except ValueError:
+            errors.append("Validity days must be a number")
+
+    uri_count = 0
+    for entry in parse_san_field(value("SAN")) or []:
+        try:
+            if isinstance(parse_san_entry(entry), x509.UniformResourceIdentifier):
+                uri_count += 1
+        except ValueError as error:
+            errors.append(str(error))
+    if uri_count != 1:
+        errors.append(
+            "SAN must contain exactly one URI: entry with the OPC UA ApplicationUri "
+            f"(found {uri_count})"
+        )
+
+    if errors:
+        return ValidationError(
+            row_number=row_number,
+            cert_name=cert_name or f"Row {row_number}",
+            errors=errors,
+        )
+    return None
+
+
+def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationError]]:
+    """
+    Read and validate a batch CSV file.
+
+    The file is read as UTF-8 and a byte-order mark (as written by Excel) is
+    accepted. Rows that repeat an earlier ``cert_name`` are rejected so that a
+    batch never writes two certificates to the same file.
+
+    Args:
+        csv_path: Path to the CSV file.
+
+    Returns:
+        Tuple of (valid certificate dicts, validation errors).
+    """
+    certificates: list[dict] = []
+    validation_errors: list[ValidationError] = []
+    seen_names: dict[str, int] = {}
+
+    with open(Path(csv_path), encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file, delimiter=CSV_DELIMITER)
+        header = [name.strip() for name in (reader.fieldnames or [])]
+        missing = [column for column in REQUIRED_COLUMNS if column not in header]
+        if missing:
+            raise ValueError(
+                "The CSV header is missing column(s): "
+                + ", ".join(missing)
+                + f". Expected: {CSV_DELIMITER.join(CSV_COLUMNS)}"
+            )
+        reader.fieldnames = header
+
+        for row_number, row in enumerate(reader, start=2):
+            if not any((value or "").strip() for value in row.values() if isinstance(value, str)):
+                continue  # Ignore blank lines.
+
+            error = validate_row(row, row_number)
+            cert_name = (row.get("cert_name") or "").strip()
+            key = cert_name.lower()
+            if error is None and key in seen_names:
+                error = ValidationError(
+                    row_number=row_number,
+                    cert_name=cert_name,
+                    errors=[f"Duplicate cert_name (already used in row {seen_names[key]})"],
+                )
+            if error:
+                validation_errors.append(error)
+                continue
+
+            seen_names[key] = row_number
+            certificates.append(
+                {
+                    "nombre_certificado": cert_name,
+                    "country": row["Country"].strip(),
+                    "state": row["State/Province"].strip(),
+                    "locality": row["Locality"].strip(),
+                    "organization": row["Organization"].strip(),
+                    "common_name": row["CN"].strip(),
+                    "san_list": parse_san_field(row.get("SAN") or ""),
+                    "validity_days": int(row["Validity days"].strip()),
+                    "key_size": int(row["key size"].strip()),
+                    "cert_type": (row.get("Type") or "").strip().lower() or None,
+                }
+            )
+
+    return certificates, validation_errors
+
+
+def import_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationError]]:
+    """Backward-compatible alias of :func:`read_batch_csv`."""
+    return read_batch_csv(csv_path)
 
 
 class BatchGenerator:
-    """
-    Batch certificate generator.
-
-    Generates multiple certificates based on a list of certificate definitions.
-    """
+    """Generate many server or client certificates from a list or a CSV file."""
 
     def __init__(
         self,
         project_path: str | Path,
-        ca_folder: str,
-        output_folder: str,
+        ca_folder: str | Path,
+        output_folder: str | Path,
         cert_type: CertType,
         country: str = "ES",
         state: str = "Madrid",
@@ -98,21 +274,36 @@ class BatchGenerator:
         organization: str = "MiEmpresa",
         validity_days: int = 365,
         key_size: int = 2048,
-    ):
+        export_format: str = "PEM",
+        cert_extension: str | None = None,
+        ca_password: str | None = None,
+        key_password: str | None = None,
+        create_pfx: bool = False,
+        pfx_password: str | None = None,
+        folders: dict[CertType, str | Path] | None = None,
+    ) -> None:
         """
-        Initialize batch generator.
+        Initialize the batch generator.
 
-        Parameters:
-            project_path: Path to the project folder.
-            ca_folder: Path to CA folder (for signing).
-            output_folder: Folder where certificates will be saved.
-            cert_type: Type of certificates to generate (server or client).
-            country: Country for certificate subject.
-            state: State/Province for certificate subject.
-            locality: Locality for certificate subject.
-            organization: Organization for certificate subject.
-            validity_days: Validity period in days.
-            key_size: RSA key size (2048 or 4096).
+        Args:
+            project_path: Project folder (used for the certificate log).
+            ca_folder: Folder containing ``ca_key.pem`` and ``ca_cert.pem``.
+            output_folder: Folder where certificates of ``cert_type`` are written.
+            cert_type: Type used for rows that do not set their own ``Type``.
+            country: Default country for :meth:`load_from_list`.
+            state: Default state or province for :meth:`load_from_list`.
+            locality: Default locality for :meth:`load_from_list`.
+            organization: Default organization for :meth:`load_from_list`.
+            validity_days: Default validity for :meth:`load_from_list`.
+            key_size: Default RSA key size for :meth:`load_from_list`.
+            export_format: Certificate encoding, ``"PEM"`` or ``"DER"``.
+            cert_extension: Certificate filename extension (.pem, .cer, .crt).
+            ca_password: Password of the CA key, if it is encrypted.
+            key_password: Encrypt every generated private key with this password.
+            create_pfx: Also write a ``.pfx`` bundle for every certificate.
+            pfx_password: Password for the ``.pfx`` bundles.
+            folders: Output folder per type, for CSV rows whose ``Type`` differs
+                from ``cert_type``. ``output_folder`` always wins for ``cert_type``.
         """
         self.project_path = Path(project_path)
         self.ca_folder = ca_folder
@@ -124,426 +315,199 @@ class BatchGenerator:
         self.organization = organization
         self.validity_days = validity_days
         self.key_size = key_size
+        self.export_format = export_format
+        self.cert_extension = cert_extension
+        self.ca_password = ca_password
+        self.key_password = key_password
+        self.create_pfx = create_pfx
+        self.pfx_password = pfx_password
+        self.folders: dict[CertType, str | Path] = dict(folders or {})
 
-        self.certificates: List[BatchCertificate] = []
-        self.results: List[BatchResult] = []
-        self.validation_errors: List[ValidationError] = []
-        self.progress = BatchProgress(
-            total=0,
-            current=0,
-            successes=0,
-            failures=0,
-            skipped=0,
-            cancelled=False,
-            current_message="",
-        )
+        self.certificates: list[BatchCertificate] = []
+        self.results: list[BatchResult] = []
+        self.validation_errors: list[ValidationError] = []
+        self.progress = BatchProgress(0, 0, 0, 0, 0, False, "")
+        self.progress_callback: Callable[[BatchProgress], None] | None = None
 
-        # Callback for progress updates
-        self.progress_callback: Optional[Callable[[BatchProgress], None]] = None
-
-    def set_progress_callback(self, callback: Callable[[BatchProgress], None]):
-        """
-        Set callback function for progress updates.
-
-        Parameters:
-            callback: Function that receives BatchProgress object.
-        """
+    def set_progress_callback(self, callback: Callable[[BatchProgress], None]) -> None:
+        """Register a function that receives progress updates."""
         self.progress_callback = callback
 
-    def _update_progress(self, message: str):
-        """Update progress and notify callback."""
+    def _update_progress(self, message: str) -> None:
+        """Update the progress message and notify the callback."""
         self.progress.current_message = message
         if self.progress_callback:
             self.progress_callback(self.progress)
 
-    def validate_row(self, row: Dict[str, str], row_number: int) -> Optional[ValidationError]:
-        """
-        Validate a single CSV row.
+    def _reset_progress(self) -> None:
+        """Reset counters for a new list of certificates."""
+        self.progress = BatchProgress(len(self.certificates), 0, 0, 0, 0, False, "")
 
-        Parameters:
-            row: Dictionary with row data.
-            row_number: Row number in CSV file.
+    def validate_row(self, row: dict[str, str], row_number: int) -> ValidationError | None:
+        """Validate a single CSV row (see :func:`validate_row`)."""
+        return validate_row(row, row_number)
+
+    def load_from_csv(self, csv_path: str | Path) -> tuple[int, list[ValidationError]]:
+        """
+        Load and validate certificates from a CSV file.
 
         Returns:
-            ValidationError if validation fails, None otherwise.
+            Tuple of (number of valid certificates, validation errors).
         """
-        errors = []
-        cert_name = row.get("cert_name", "").strip()
-
-        # Check required fields
-        required_fields = ["cert_name", "Country", "State/Province", "Locality", "Organization", "CN", "Validity days", "key size"]
-        for field in required_fields:
-            value = row.get(field, "").strip()
-            if not value:
-                errors.append(f"Missing required field: {field}")
-
-        # Validate key size
-        key_size_str = row.get("key size", "").strip()
-        if key_size_str:
-            try:
-                key_size = int(key_size_str)
-                if key_size not in [2048, 4096]:
-                    errors.append("Key size must be 2048 or 4096")
-            except ValueError:
-                errors.append("Key size must be a number")
-
-        # Validate validity days
-        validity_str = row.get("Validity days", "").strip()
-        if validity_str:
-            try:
-                validity = int(validity_str)
-                if validity <= 0:
-                    errors.append("Validity days must be greater than 0")
-            except ValueError:
-                errors.append("Validity days must be a number")
-
-        if errors:
-            return ValidationError(
-                row_number=row_number,
-                cert_name=cert_name or f"Row {row_number}",
-                errors=errors,
-            )
-
-        return None
-
-    def load_from_csv(self, csv_path: str | Path) -> tuple[int, List[ValidationError]]:
-        """
-        Load certificate list from CSV file (v0.2.0 format).
-
-        Expected CSV format:
-            cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-            Kepware_Server;US;California;Los Angeles;MyCompany;kepware-server.local;DNS:kepware,IP:192.168.1.100;365;2048
-
-        Parameters:
-            csv_path: Path to CSV file.
-
-        Returns:
-            Tuple of (number of valid certificates loaded, list of validation errors).
-        """
-        csv_path = Path(csv_path)
-        self.certificates = []
-        self.validation_errors = []
-
-        with open(csv_path, "r", encoding="utf-8") as f:
-            # Use semicolon as delimiter
-            reader = csv.DictReader(f, delimiter=";")
-
-            for row_number, row in enumerate(reader, start=2):  # Start at 2 (header is row 1)
-                # Validate row
-                validation_error = self.validate_row(row, row_number)
-
-                if validation_error:
-                    self.validation_errors.append(validation_error)
-                    continue
-
-                # Parse SAN field
-                san_str = row.get("SAN", "").strip()
-                san_list = None
-                if san_str:
-                    # SAN can be comma-separated or one per line
-                    san_list = [s.strip() for s in san_str.split(",") if s.strip()]
-
-                # Create certificate entry
-                cert = BatchCertificate(
-                    nombre_certificado=row.get("cert_name", "").strip(),
-                    tipo=self.cert_type,
-                    country=row.get("Country", "").strip(),
-                    state=row.get("State/Province", "").strip(),
-                    locality=row.get("Locality", "").strip(),
-                    organization=row.get("Organization", "").strip(),
-                    common_name=row.get("CN", "").strip(),
-                    san_list=san_list,
-                    validity_days=int(row.get("Validity days", "365").strip()),
-                    key_size=int(row.get("key size", "2048").strip()),
-                )
-                self.certificates.append(cert)
-
-        # Update progress
-        self.progress.total = len(self.certificates)
-        self.progress.current = 0
-        self.progress.successes = 0
-        self.progress.failures = 0
-        self.progress.skipped = 0
-        self.progress.cancelled = False
-
-        valid_count = len(self.certificates)
-        error_count = len(self.validation_errors)
-
-        self._update_progress(f"Loaded {valid_count} valid certificates from CSV ({error_count} invalid rows)")
-
+        rows, self.validation_errors = read_batch_csv(csv_path)
+        self.certificates = [
+            BatchCertificate(tipo=CertType(row.pop("cert_type") or self.cert_type.value), **row)
+            for row in rows
+        ]
+        self._reset_progress()
+        self._update_progress(
+            f"Loaded {len(self.certificates)} valid certificates from CSV "
+            f"({len(self.validation_errors)} invalid rows)"
+        )
         return len(self.certificates), self.validation_errors
 
     def get_validation_summary(self) -> str:
-        """
-        Get summary of validation errors.
-
-        Returns:
-            Human-readable summary of validation errors.
-        """
+        """Return a human-readable summary of the validation errors."""
         if not self.validation_errors:
             return "All rows are valid."
-
-        summary_lines = [f"Found {len(self.validation_errors)} invalid row(s):"]
+        lines = [f"Found {len(self.validation_errors)} invalid row(s):"]
         for error in self.validation_errors:
-            summary_lines.append(f"  Row {error.row_number} ({error.cert_name}):")
-            for err in error.errors:
-                summary_lines.append(f"    - {err}")
+            lines.append(f"  Row {error.row_number} ({error.cert_name}):")
+            lines.extend(f"    - {message}" for message in error.errors)
+        return "\n".join(lines)
 
-        return "\n".join(summary_lines)
-
-    def load_from_list(self, cert_list: List[dict]) -> int:
+    def load_from_list(self, cert_list: list[dict]) -> int:
         """
-        Load certificate list from a list of dictionaries.
+        Load certificates from dictionaries.
 
-        Parameters:
-            cert_list: List of dicts with certificate data.
+        Missing subject values fall back to the defaults given to the constructor.
 
         Returns:
             Number of certificates loaded.
         """
-        self.certificates = []
-
-        for item in cert_list:
-            cert = BatchCertificate(
-                nombre_certificado=item.get("nombre_certificado", "").strip(),
-                tipo=self.cert_type,
-                country=item.get("country", "ES"),
-                state=item.get("state", "Madrid"),
-                locality=item.get("locality", "Madrid"),
-                organization=item.get("organization", "MiEmpresa"),
+        self.certificates = [
+            BatchCertificate(
+                nombre_certificado=str(item.get("nombre_certificado", "")).strip(),
+                tipo=CertType(item.get("cert_type") or self.cert_type.value),
+                country=item.get("country", self.country),
+                state=item.get("state", self.state),
+                locality=item.get("locality", self.locality),
+                organization=item.get("organization", self.organization),
                 common_name=item.get("common_name", ""),
                 san_list=item.get("san_list"),
-                validity_days=item.get("validity_days", 365),
-                key_size=item.get("key_size", 2048),
+                validity_days=item.get("validity_days", self.validity_days),
+                key_size=item.get("key_size", self.key_size),
             )
-            self.certificates.append(cert)
-
-        # Update progress
-        self.progress.total = len(self.certificates)
-        self.progress.current = 0
-        self.progress.successes = 0
-        self.progress.failures = 0
-        self.progress.skipped = 0
-        self.progress.cancelled = False
-
+            for item in cert_list
+        ]
+        self._reset_progress()
         self._update_progress(f"Loaded {len(self.certificates)} certificates")
-
         return len(self.certificates)
 
-    def generate_all(self) -> List[BatchResult]:
-        """
-        Generate all certificates in the list.
-
-        Returns:
-            List of BatchResult objects.
-        """
+    def generate_all(self) -> list[BatchResult]:
+        """Generate every loaded certificate and return the results."""
         self.results = []
-        self.progress.current = 0
-        self.progress.successes = 0
-        self.progress.failures = 0
-        self.progress.skipped = 0
-        self.progress.cancelled = False
+        self._reset_progress()
 
         for cert in self.certificates:
-            # Check if cancelled
             if self.progress.cancelled:
+                self.progress.skipped = len(self.certificates) - self.progress.current
                 break
 
-            # Generate certificate
             result = self._generate_certificate(cert)
             self.results.append(result)
-
-            # Update progress
             self.progress.current += 1
             if result.success:
                 self.progress.successes += 1
             else:
                 self.progress.failures += 1
+            status = "OK" if result.success else f"FAILED ({result.error})"
+            self._update_progress(f"Generated {cert.nombre_certificado}: {status}")
 
-            self._update_progress(
-                f"Generated {cert.nombre_certificado}: {'✓' if result.success else '✗'}"
-            )
-
-        final_message = (
+        self._update_progress(
             f"Batch completed: {self.progress.successes} successes, "
-            f"{self.progress.failures} failures"
+            f"{self.progress.failures} failures, {self.progress.skipped} skipped"
         )
-        self._update_progress(final_message)
-
         return self.results
 
     def _generate_certificate(self, cert: BatchCertificate) -> BatchResult:
-        """
-        Generate a single certificate.
-
-        Parameters:
-            cert: Certificate definition.
-
-        Returns:
-            BatchResult object.
-        """
+        """Generate, save, and log a single certificate."""
+        tipo = cert.tipo.value
         try:
-            if self.cert_type == CertType.SERVER:
-                result = create_server_certificate(
-                    server_folder=self.output_folder,
-                    ca_folder=str(self.ca_folder),
-                    key_size=cert.key_size,
-                    country_name=cert.country,
-                    state_name=cert.state,
-                    locality_name=cert.locality,
-                    organization_name=cert.organization,
-                    common_name=cert.common_name,
-                    san_list=cert.san_list,
-                    validity_days=cert.validity_days,
-                )
+            validate_certificate_name(cert.nombre_certificado)
+            common_args = {
+                "ca_folder": str(self.ca_folder),
+                "key_size": cert.key_size,
+                "country_name": cert.country,
+                "state_name": cert.state,
+                "locality_name": cert.locality,
+                "organization_name": cert.organization,
+                "common_name": cert.common_name,
+                "san_list": cert.san_list,
+                "validity_days": cert.validity_days,
+                "export_format": self.export_format,
+                "cert_extension": self.cert_extension,
+                "certificate_name": cert.nombre_certificado,
+                "overwrite": False,
+                "ca_password": self.ca_password,
+                "key_password": self.key_password,
+                "create_pfx": self.create_pfx,
+                "pfx_password": self.pfx_password,
+            }
+            folder = self.folder_for(cert.tipo)
+            if cert.tipo == CertType.SERVER:
+                result = create_server_certificate(server_folder=folder, **common_args)
+            else:
+                result = create_client_certificate(client_folder=folder, **common_args)
+            cert_path = result.get("cert_path")
 
-                cert_path = result.get("server_cert_path")
-
-                if result["success"]:
-                    # Log to CSV
-                    log_certificate(
-                        project_folder=self.project_path,
-                        nombre_certificado=cert.nombre_certificado,
-                        tipo="server",
-                        ruta_completa=cert_path,
-                        fecha_expiracion=result["fecha_expiracion"],
-                        sujeto=result["sujeto"],
-                        emisor=result["emisor"],
-                        estado="created",
-                    )
-
-                return BatchResult(
+            if result["success"]:
+                log_certificate(
+                    project_folder=self.project_path,
                     nombre_certificado=cert.nombre_certificado,
-                    tipo="server",
-                    success=result["success"],
+                    tipo=tipo,
                     ruta_completa=cert_path,
-                    error=result.get("error"),
+                    fecha_expiracion=result["fecha_expiracion"],
+                    sujeto=result["sujeto"],
+                    emisor=result["emisor"],
+                    estado="created",
                 )
 
-            elif self.cert_type == CertType.CLIENT:
-                result = create_client_certificate(
-                    client_folder=self.output_folder,
-                    ca_folder=str(self.ca_folder),
-                    key_size=cert.key_size,
-                    country_name=cert.country,
-                    state_name=cert.state,
-                    locality_name=cert.locality,
-                    organization_name=cert.organization,
-                    common_name=cert.common_name,
-                    san_list=cert.san_list,
-                    validity_days=cert.validity_days,
-                )
-
-                cert_path = result.get("client_cert_path")
-
-                if result["success"]:
-                    # Log to CSV
-                    log_certificate(
-                        project_folder=self.project_path,
-                        nombre_certificado=cert.nombre_certificado,
-                        tipo="client",
-                        ruta_completa=cert_path,
-                        fecha_expiracion=result["fecha_expiracion"],
-                        sujeto=result["sujeto"],
-                        emisor=result["emisor"],
-                        estado="created",
-                    )
-
-                return BatchResult(
-                    nombre_certificado=cert.nombre_certificado,
-                    tipo="client",
-                    success=result["success"],
-                    ruta_completa=cert_path,
-                    error=result.get("error"),
-                )
-
-        except Exception as e:
             return BatchResult(
                 nombre_certificado=cert.nombre_certificado,
-                tipo=self.cert_type.value,
+                tipo=tipo,
+                success=result["success"],
+                ruta_completa=cert_path,
+                error=result.get("error"),
+            )
+        except Exception as error:  # noqa: BLE001 - report any failure per row
+            return BatchResult(
+                nombre_certificado=cert.nombre_certificado,
+                tipo=tipo,
                 success=False,
                 ruta_completa=None,
-                error=str(e),
+                error=str(error),
             )
 
-    def cancel(self):
-        """Cancel batch generation."""
+    def folder_for(self, cert_type: CertType) -> str | Path:
+        """Return the output folder for certificates of ``cert_type``."""
+        if cert_type == self.cert_type:
+            return self.output_folder
+        return self.folders.get(cert_type, self.output_folder)
+
+    def cancel(self) -> None:
+        """Stop the batch after the certificate currently being generated."""
         self.progress.cancelled = True
         self._update_progress("Batch generation cancelled by user")
 
     def get_summary(self) -> dict:
-        """
-        Get summary of batch generation.
-
-        Returns:
-            Dictionary with summary statistics.
-        """
+        """Return summary statistics for the last run."""
+        total = self.progress.total
         return {
-            "total": self.progress.total,
+            "total": total,
             "successes": self.progress.successes,
             "failures": self.progress.failures,
             "skipped": self.progress.skipped,
             "cancelled": self.progress.cancelled,
-            "success_rate": (
-                self.progress.successes / self.progress.total * 100
-                if self.progress.total > 0
-                else 0
-            ),
+            "success_rate": self.progress.successes / total * 100 if total else 0,
         }
-
-
-def import_batch_csv(csv_path: str | Path) -> tuple[List[dict], List[ValidationError]]:
-    """
-    Import batch certificate list from CSV file (v0.2.0 format).
-
-    Expected CSV format:
-        cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-
-    Parameters:
-        csv_path: Path to CSV file.
-
-    Returns:
-        Tuple of (list of valid certificate dicts, list of validation errors).
-    """
-    csv_path = Path(csv_path)
-    cert_list = []
-    validation_errors = []
-
-    with open(csv_path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f, delimiter=";")
-
-        for row_number, row in enumerate(reader, start=2):
-            # Basic validation
-            errors = []
-            cert_name = row.get("cert_name", "").strip()
-
-            required_fields = ["cert_name", "Country", "State/Province", "Locality", "Organization", "CN", "Validity days", "key size"]
-            for field in required_fields:
-                if not row.get(field, "").strip():
-                    errors.append(f"Missing: {field}")
-
-            if errors:
-                validation_errors.append(ValidationError(
-                    row_number=row_number,
-                    cert_name=cert_name or f"Row {row_number}",
-                    errors=errors,
-                ))
-                continue
-
-            # Parse SAN
-            san_str = row.get("SAN", "").strip()
-            san_list = [s.strip() for s in san_str.split(",") if s.strip()] if san_str else None
-
-            cert_list.append({
-                "nombre_certificado": cert_name,
-                "country": row.get("Country", "").strip(),
-                "state": row.get("State/Province", "").strip(),
-                "locality": row.get("Locality", "").strip(),
-                "organization": row.get("Organization", "").strip(),
-                "common_name": row.get("CN", "").strip(),
-                "san_list": san_list,
-                "validity_days": int(row.get("Validity days", "365").strip()),
-                "key_size": int(row.get("key size", "2048").strip()),
-            })
-
-    return cert_list, validation_errors

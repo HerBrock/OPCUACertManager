@@ -1,13 +1,12 @@
-"""Application menu bar for OPC UA Certificate Manager v0.2.0."""
+"""Application menu bar for OPC UA Certificate Manager."""
 
 from __future__ import annotations
 
 import tkinter as tk
-import webbrowser
-from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import Callable
 
+from src.ui.help_window import open_help
 from src.utils.config import load_config
 from src.utils.i18n import get_translator
 
@@ -23,6 +22,7 @@ class MenuBar:
         on_exit: Callable | None = None,
         on_view_logs: Callable | None = None,
         on_settings_changed: Callable[[dict], None] | None = None,
+        on_context_help: Callable[[], None] | None = None,
         project_loaded: bool = False,
     ) -> None:
         """Initialize the menu bar and callbacks."""
@@ -32,6 +32,7 @@ class MenuBar:
         self.on_exit = on_exit
         self.on_view_logs = on_view_logs
         self.on_settings_changed = on_settings_changed
+        self.on_context_help = on_context_help
         self.project_loaded = project_loaded
         self._create_menu()
 
@@ -91,8 +92,13 @@ class MenuBar:
         help_menu = tk.Menu(menubar, tearoff=False)
         menubar.add_cascade(label=self._t("menu.help", "Help"), menu=help_menu)
         help_menu.add_command(
-            label=self._t("menu.documentation", "Documentation"),
+            label=self._t("menu.user_manual", "User Manual"),
             command=self._on_documentation,
+            accelerator="F1",
+        )
+        help_menu.add_command(
+            label=self._t("menu.batch_csv_help", "Batch CSV Reference"),
+            command=self._on_batch_csv_help,
         )
         help_menu.add_command(
             label=self._t("menu.view_logs", "View Logs"),
@@ -108,6 +114,7 @@ class MenuBar:
         self.root.bind("<Control-n>", lambda _: self._on_new_project())
         self.root.bind("<Control-o>", lambda _: self._on_open_project() if self.project_loaded else None)
         self.root.bind("<Alt-F4>", lambda _: self._on_exit())
+        self.root.bind("<F1>", lambda _: self._on_help_key())
 
     def _populate_recent_projects(self, menu: tk.Menu) -> None:
         """Populate the recent-project submenu."""
@@ -171,16 +178,19 @@ class MenuBar:
         )
 
     def _on_documentation(self) -> None:
-        """Open README.md with the default system application."""
-        readme_path = Path(__file__).resolve().parents[2] / "README.md"
-        if readme_path.exists():
-            webbrowser.open(readme_path.as_uri())
+        """Open the user manual in the in-app help window."""
+        open_help(self.root)
+
+    def _on_batch_csv_help(self) -> None:
+        """Open the batch CSV reference in the in-app help window."""
+        open_help(self.root, "BATCH_CSV.md")
+
+    def _on_help_key(self) -> None:
+        """F1: open the help topic for the current screen, or the manual."""
+        if self.on_context_help:
+            self.on_context_help()
         else:
-            messagebox.showwarning(
-                "Documentation Not Found",
-                "README.md file not found.",
-                parent=self.root,
-            )
+            open_help(self.root)
 
     def _on_view_logs(self) -> None:
         """Invoke the certificate-log callback."""
@@ -196,7 +206,7 @@ class MenuBar:
             "OPC UA Certificate Manager\n\n"
             f"Version: {__version__}\n\n"
             "A professional X.509 certificate manager for OPC UA environments.\n\n"
-            "License: MIT",
+            "License: GNU AGPL-3.0",
             parent=self.root,
         )
 

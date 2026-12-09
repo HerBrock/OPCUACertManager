@@ -1,0 +1,58 @@
+"""Shared pytest fixtures for OPC UA Certificate Manager tests."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from cryptography import x509
+
+from src.core.ca import create_ca
+from src.core.project_manager import create_project_structure
+
+CSV_HEADER = "cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size"
+
+
+@pytest.fixture(autouse=True)
+def isolated_app_files(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep config.json and proyectos_recientes.json out of the repository during tests."""
+    app_dir = tmp_path_factory.mktemp("app_root")
+    monkeypatch.setattr(
+        "src.core.project_manager.get_recent_projects_path",
+        lambda: app_dir / "proyectos_recientes.json",
+    )
+    monkeypatch.setattr("src.utils.config.get_config_path", lambda: app_dir / "config.json")
+    return app_dir
+
+
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
+    """A freshly created, valid project without a CA."""
+    return create_project_structure(tmp_path / "project", "Test Project")
+
+
+@pytest.fixture
+def ca_folder(project: Path) -> Path:
+    """The project's CA folder with a 2048-bit CA already created."""
+    folder = project / "certs" / "ca"
+    result = create_ca(folder, common_name="Test CA", country_name="AR")
+    assert result["success"], result["error"]
+    return folder
+
+
+@pytest.fixture
+def ca_cert(ca_folder: Path) -> x509.Certificate:
+    """The CA certificate loaded from disk."""
+    return x509.load_pem_x509_certificate((ca_folder / "ca_cert.pem").read_bytes())
+
+
+@pytest.fixture
+def write_csv(tmp_path: Path):
+    """Write CSV rows (without header) to a file and return its path."""
+
+    def _write(*rows: str, header: str = CSV_HEADER, encoding: str = "utf-8", name: str = "batch.csv") -> Path:
+        path = tmp_path / name
+        path.write_text("\n".join([header, *rows]) + "\n", encoding=encoding)
+        return path
+
+    return _write

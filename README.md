@@ -1,36 +1,49 @@
 # OPC UA Certificate Manager
 
-**Version:** 0.2.0  
-**Description:** Professional X.509 certificate manager for OPC UA environments.
+**Secure identities for industrial machines, in a few clicks.**
 
-OPC UA Certificate Manager is a Python desktop application for generating and managing X.509 certificates for industrial OPC UA environments such as Kepware, Ignition, and Ewon.
+[![Tests](https://github.com/HerBrock/OPCUACertManager/actions/workflows/tests.yml/badge.svg)](https://github.com/HerBrock/OPCUACertManager/actions/workflows/tests.yml)
+![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
+![Windows](https://img.shields.io/badge/platform-Windows-0078D6)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE.txt)
 
-## v0.2.0 features
+## What is it?
 
-- Dark and light themes configured through **Options → Global Settings**.
-- English and Spanish UI translations using extensible JSON files in `src/locales/`.
-- PEM and DER certificate export.
-- Certificate filename extensions `.pem`, `.cer`, and `.crt`.
-- Enhanced semicolon-delimited batch CSV files with per-row certificate parameters.
-- Batch validation that warns about invalid rows and skips them safely.
-- Output-path display with Browse controls and project-level persistence.
-- Certificate history logging for CA, server, client, and batch operations.
-- Immutable CA per project.
+Factories run on machines, controllers, and software that exchange data over a network. **OPC UA** is the standard many of them use to talk to each other. To keep that conversation private and to make sure each side is who it claims to be, every machine and program needs a **digital certificate**: an electronic ID card, signed by an authority that the others trust.
 
-## Security model
+Creating those certificates by hand is slow and error-prone: it usually means command-line tools, long commands, and settings that are easy to get wrong. **OPC UA Certificate Manager** is a desktop application that does it for you. It creates your own trusted authority for a plant or project, and issues correct certificates for every server and client, one at a time or hundreds at once from a spreadsheet.
 
-The application must load a valid project CA before creating server or client certificates. Private keys are always saved as unencrypted PEM files with a `_key.pem` suffix; protect these files with operating-system permissions and never commit them to GitHub.
+## Who is it for?
 
-DER and PEM refer to the public certificate encoding. The private key remains PEM because this is the application's stable and documented key-storage format. In production, consider encrypted private-key storage and an appropriate key-management process.
+- **Automation and controls engineers** who commission OPC UA systems such as HMS Ewon, Kepware KEPServerEX, Inductive Automation Ignition, or UaExpert.
+- **System integrators and maintenance teams** who need to keep track of which certificates exist, when they expire, and which ones must be revoked.
+- **Anyone securing an OPC UA network** who wants a simple tool instead of a full PKI system.
 
-## Requirements
+## How it works
 
-- Python 3.14 or later.
-- `cryptography>=41.0.0`.
-- Windows, Linux, or another platform supported by Tkinter.
-- Visual Studio 2026 is recommended for development but is not required at runtime.
+```mermaid
+flowchart LR
+    A["1. Create a project<br/>with its own Certificate Authority"] --> B["2. Issue certificates<br/>for servers and clients"]
+    B --> C["3. Install them<br/>in each machine or program"]
+    C --> D["Encrypted, trusted<br/>OPC UA connections"]
+```
 
-## Installation
+1. **Create a project.** The application creates a Certificate Authority (CA) for it: the trusted signer of every certificate in the project.
+2. **Issue certificates.** Fill in a short form for one machine, or import a spreadsheet (CSV) to create many at once.
+3. **Install them** in your OPC UA products. The built-in manual explains where each file goes, with guides for common products.
+
+## Highlights
+
+- **Correct by design**: certificates follow the OPC UA standard (Part 6) and are verified after they are written.
+- **Batch generation** from a CSV file, with every row checked before anything is created.
+- **Revocation**: withdraw a certificate that was lost or exposed, and publish the updated revocation list.
+- **Certificate history**: a log of everything issued or revoked in each project, exportable to Excel.
+- **Protected keys**: optional password protection, and PFX files for Windows products.
+- **Built-in manual** in English and Spanish, with search and context help (F1).
+
+## Get started
+
+You need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
 
 ```powershell
 git clone https://github.com/HerBrock/OPCUACertManager.git
@@ -38,165 +51,75 @@ cd OPCUACertManager
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python -m src
 ```
 
-On Linux, activate the environment with `source .venv/bin/activate`.
-
-## Run the application
-
-Use the project entry point configured in the repository. If the repository starts the start screen directly, run:
-
-```bash
-python -m src.ui.start_screen
-```
-
-If a separate application launcher exists, use that launcher instead. The `src/core/` modules contain business logic and should not be coupled to Tkinter.
-
-## Project workflow
-
-1. Start the application.
-2. Create a project or open an existing valid project.
-3. Create the project CA. The CA is immutable after creation.
-4. Create server or client certificates.
-5. Select the output path with **Browse...** when the default path is not appropriate.
-6. Review the certificate log after each operation.
-7. Copy certificates to the required OPC UA product while protecting the associated private keys.
-
-Default project folders are:
-
-```text
-<project>/certs/ca
-<project>/certs/server
-<project>/certs/client
-```
-
-## Global settings
-
-Open **Options → Global Settings** to configure:
-
-- **Theme:** `light` or `dark`.
-- **Language:** English or Spanish. Additional languages can be added by placing another JSON file in `src/locales/`.
-- **Default export format:** PEM or DER.
-
-Global settings are stored in the root `config.json`. Certificate output folders are project settings and are stored in the project's `config_proyecto.json`.
-
-## Certificate export
-
-The certificate encoding and filename extension are independent choices:
-
-| Selection | Encoding | Typical use |
-|---|---|---|
-| PEM `.pem` | Base64 text with PEM markers | Default and easiest to inspect manually |
-| DER `.cer` | Binary ASN.1 | Products requiring binary X.509 |
-| PEM `.cer` | Base64 text | Products that expect `.cer` but accept PEM |
-| DER `.crt` | Binary ASN.1 | Products that expect `.crt` but require DER |
-| PEM `.crt` | Base64 text | Products that expect `.crt` but accept PEM |
-
-When integrating with Kepware, Ignition, Ewon, or another product, check whether it expects PEM or DER rather than relying only on the extension.
-
-## Batch CSV format
-
-The batch importer uses semicolon (`;`) as the delimiter. There is one certificate per data row. The header must use these columns:
-
-```csv
-cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-```
-
-Example:
-
-```csv
-cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size
-Kepware_Server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;DNS:kepware-server.local,IP:192.168.1.100,URI:urn:example:kepware;365;2048
-Ignition_Client;AR;Buenos Aires;Coronel Suarez;MyCompany;ignition-client;DNS:ignition-client.local;730;4096
-```
-
-### Required values
-
-- `cert_name`: Output certificate base name. It must not contain path separators.
-- `Country`: Country code, normally two letters such as `AR` or `ES`.
-- `State/Province`: State or province.
-- `Locality`: City or locality.
-- `Organization`: Organization name.
-- `CN`: Common Name.
-- `SAN`: Optional. Use comma-separated values with `DNS:`, `IP:`, or `URI:` prefixes.
-- `Validity days`: Positive integer.
-- `key size`: `2048` or `4096`.
-
-Rows with missing or invalid required values are not generated. The application shows a warning containing the row number and validation reason, then processes only valid rows. Every successfully created certificate is written to the project certificate log.
-
-## Project structure
-
-```text
-OPCUACertManager/
-├── src/
-│   ├── __version__.py
-│   ├── core/                 # Certificate and project business logic
-│   │   ├── ca.py
-│   │   ├── client_cert.py
-│   │   ├── server_cert.py
-│   │   ├── batch_generator.py
-│   │   └── project_manager.py
-│   ├── ui/                   # Tkinter presentation layer
-│   │   ├── start_screen.py
-│   │   ├── main_window.py
-│   │   ├── menu_bar.py
-│   │   └── settings_dialog.py
-│   ├── utils/                # Configuration, translations, and export helpers
-│   │   ├── config.py
-│   │   ├── cert_export.py
-│   │   ├── i18n.py
-│   │   └── logger.py
-│   └── locales/
-│       ├── en.json
-│       └── es.json
-├── tests/
-├── docs/
-├── CHANGELOG.md
-├── pyproject.toml
-├── requirements.txt
-└── README.md
-```
-
-## Development
-
-Run the test suite from the repository root:
-
-```bash
-pytest tests/ -v
-```
-
-Recommended checks:
-
-```bash
-ruff check src/ tests/
-python -m compileall src tests
-```
-
-Keep business logic in `src/core/` and presentation logic in `src/ui/`. New public functions require English docstrings and type hints. Use `pathlib.Path`, validate user input, and confirm before overwriting existing certificate files.
-
-## Versioning and Git
-
-The repository uses Semantic Versioning. For v0.2.0:
-
-```bash
-git pull --ff-only
-git checkout -b feature/v0.2.0
-git add src/ docs/ README.md CHANGELOG.md pyproject.toml
-git commit -m "feat: implement v0.2.0 certificate manager features"
-git push -u origin feature/v0.2.0
-git tag -a v0.2.0 -m "Version 0.2.0"
-git push origin v0.2.0
-```
-
-Never stage private keys, generated certificates, project secrets, or local configuration containing sensitive data.
+The start screen lets you create your first project. Press **F1** at any time to open the manual. A Windows installer is planned (see the [roadmap](docs/ROADMAP.md)).
 
 ## Documentation
 
-- [User guide](docs/USER_GUIDE.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Development guide](docs/DEVELOPMENT.md)
-- [Changelog](CHANGELOG.md)
+| Document | For |
+|---|---|
+| [User Guide](docs/USER_GUIDE.md) ([español](docs/es/USER_GUIDE.md)) | Using the application and installing certificates in OPC UA products |
+| [Batch CSV reference](docs/BATCH_CSV.md) ([español](docs/es/BATCH_CSV.md)) | Every column of the batch file, explained with the [sample CSV](docs/batch_certificates_example.csv) |
+| [Roadmap](docs/ROADMAP.md) | What is done and what comes next |
+| [Changelog](CHANGELOG.md) | Release history |
+
+<details>
+<summary><strong>Technical details</strong></summary>
+
+### Features
+
+- One Certificate Authority per project, created once and never replaced, so every certificate in a project chains to the same root.
+- OPC UA application certificates for servers and clients: exactly one ApplicationUri, host names and IP addresses in the Subject Alternative Name, KeyUsage digitalSignature, nonRepudiation, keyEncipherment and dataEncipherment, server and client Extended Key Usages, and key identifiers. RSA 2048 or 4096-bit keys, SHA-256 signatures.
+- Certificate Revocation List published with the CA, in PEM and DER.
+- PEM or DER output with `.pem`, `.cer`, `.crt`, or `.der` filenames; PFX/PKCS#12 export with the CA chain.
+- Self-check of every issued certificate: chain, key pair, and validity.
+- Batch generation of servers and clients from one semicolon-separated CSV file.
+- Tested against a real OPC UA stack: the test suite opens a `SignAndEncrypt` session with [asyncua](https://github.com/FreeOpcUa/opcua-asyncio) using generated certificates and checks that a revoked client is rejected.
+
+### Built with
+
+Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · ruff · GitHub Actions (Linux and Windows)
+
+### Project layout on disk
+
+```text
+<project>/
+├── config_proyecto.json        # Project settings
+├── registro_certificados.csv   # Certificate log (append-only)
+└── certs/
+    ├── ca/        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
+    ├── server/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
+    └── client/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
+```
+
+Global settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
+
+### Developer documentation
+
+- [Architecture](docs/ARCHITECTURE.md): modules, data flow, certificate profiles, design rules.
+- [Development Guide](docs/DEVELOPMENT.md): setup, tests, coding conventions, versioning, and releases.
+- [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md): decisions, brand, and phases for the new interface.
+
+</details>
+
+## Security
+
+Private keys are secrets. Protect the CA key with a password (the default), back it up offline, and never commit project folders or `*_key.pem` / `.pfx` files to Git. See [Security recommendations](docs/USER_GUIDE.md#security-recommendations).
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check src tests tools
+python -m pytest
+```
+
+See the [Development Guide](docs/DEVELOPMENT.md) for details.
 
 ## License
 
-GPT3 License. See [LICENSE.txt](LICENSE.txt).
+[GNU Affero General Public License v3.0](LICENSE.txt). Created by [HerBrock](https://github.com/HerBrock).

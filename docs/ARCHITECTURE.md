@@ -1,205 +1,140 @@
-# System Architecture
+# Architecture
 
-## Overview
+OPC UA Certificate Manager is a single-process desktop application with three layers. The user interface calls the core layer; the core layer never imports Tkinter, so it can be tested and reused without a display.
 
-OPCUACertManager follows a layered architecture to clearly separate business logic from the user interface:
-
-```
-┌─────────────────────────────────────┐
-│           UI Layer (tkinter)        │
-│  - main_window.py                   │
-│  - start_screen.py                  │
-│  - menu_bar.py                      │
-│  - (dialogs.py - future)            │
-│  - (widgets.py - future)            │
-└─────────────────────────────────────┘
-                  ↓
-┌─────────────────────────────────────┐
-│        Core Layer (Business Logic)  │
-│  - ca.py                            │
-│  - server_cert.py                   │
-│  - client_cert.py                   │
-│  - batch_generator.py               │
-│  - project_manager.py               │
-└─────────────────────────────────────┘
-                  ↓
-┌─────────────────────────────────────┐
-│         Utils Layer (Helpers)       │
-│  - config.py                        │
-│  - logger.py                        │
-│  - (i18n.py - future)               │
-└─────────────────────────────────────┘
+```text
+┌───────────────────────────────────────────────────────────────┐
+│ UI layer (src/ui, Tkinter/ttk)                                │
+│ start_screen · main_window · menu_bar · settings_dialog       │
+└───────────────┬───────────────────────────────────────────────┘
+                │ calls functions, reads result dictionaries
+┌───────────────▼───────────────────────────────────────────────┐
+│ Core layer (src/core)                                         │
+│ ca · application_cert · server_cert · client_cert ·           │
+│ batch_generator · project_manager                             │
+└───────────────┬───────────────────────────────────────────────┘
+                │
+┌───────────────▼───────────────────────────────────────────────┐
+│ Utilities (src/utils)                                         │
+│ config · paths · i18n · cert_export                           │
+└───────────────────────────────────────────────────────────────┘
 ```
 
-## Design Principles
+## Modules
 
-### 1. Separation of Responsibilities
+| Module | Responsibility |
+|---|---|
+| `src/__main__.py` | Entry point for `python -m src`. |
+| `src/ui/main_window.py` | `CertApp` main window (CA, server, client, batch, and log tabs) and `main()`. |
+| `src/ui/start_screen.py` | Start screen, new-project dialog, and CA dialog. |
+| `src/ui/menu_bar.py` | Files, Options, and Help menus. |
+| `src/ui/settings_dialog.py` | Global settings dialog (theme, language, default export format). |
+| `src/ui/dialogs.py` | Password dialogs and "open in file manager". |
+| `src/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
+| `src/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
+| `src/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
+| `src/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
+| `src/core/client_cert.py` | `create_client_certificate()`: application certificate with clientAuth. |
+| `src/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
+| `src/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
+| `src/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
+| `src/utils/paths.py` | Per-user data folder and migration of files from older versions. |
+| `src/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. Maps each main-window tab to its F1 topic. |
+| `src/utils/i18n.py` | `Translator` that reads `src/locales/<code>.json`, with English as fallback. |
+| `src/utils/cert_export.py` | All serialization: certificates (PEM/DER), private keys (optionally encrypted), PKCS#12, loading and conversion. |
 
-- **UI Layer**: Only handles displaying data and capturing user input.
-- **Core Layer**: Contains all business logic, including certificate generation and project management.
-- **Utils Layer**: Provides helper functions for configuration and logging.
+## Design rules
 
-**Important rule**: The UI must never depend on the Core Layer's implementation details. It only calls defined functions and processes their results.
+1. **Core without UI.** Nothing in `src/core` or `src/utils` imports Tkinter.
+2. **Results, not exceptions, at the UI boundary.** `create_ca()`, `create_server_certificate()`, and `create_client_certificate()` return a dictionary with `success`, the output paths (`cert_path`, `key_path`, `pfx_path`), `fecha_expiracion`, `sujeto`, `emisor`, `serial_number`, `warnings` (self-check), and `error`. The UI shows `error` when `success` is false.
+3. **Immutable CA.** `create_ca()` fails when `ca_key.pem` or `ca_cert.pem` exists (the `overwrite` argument exists only for tests and tools). The UI also disables CA creation once a CA exists.
+4. **No silent overwrites.** Certificate functions accept `overwrite`. The UI asks the user before passing `overwrite=True`; batch runs always pass `overwrite=False`.
+5. **Safe filenames.** `validate_certificate_name()` rejects names with path separators or `..` so files cannot be written outside the output folder.
+6. **Append-only log.** Every created certificate is appended to `registro_certificados.csv`; revocations and deletions are recorded as new rows with status `revoked` or `deleted`.
+7. **Verify what was written.** After writing, the files are read back and checked (signature, key pair, validity).
+8. **Secrets stay in memory.** The CA password is cached only in the running window and never written to disk.
 
-### 2. Immutability
+## Certificate profiles
 
-The CA is **immutable within each project**:
+| Certificate | Key usage | Extended key usage | Other |
+|---|---|---|---|
+| CA | digitalSignature, keyCertSign, cRLSign (critical) | none | BasicConstraints `CA:TRUE, pathlen:0` (critical), SKI, AKI, self-signed |
+| Server | digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical) | serverAuth, clientAuth | BasicConstraints `CA:FALSE` (critical), SKI, AKI, SAN with exactly one URI |
+| Client | digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical) | clientAuth | BasicConstraints `CA:FALSE` (critical), SKI, AKI, SAN with exactly one URI |
 
-- It is created only once when the project is initialized.
-- It cannot be modified or recreated.
-- Server and client certificates depend on this CA.
-- If another CA is required, a new project must be created.
+All certificates use RSA (2048 or 4096 bits) and SHA-256 signatures, start 5 minutes in the past to tolerate clock drift, and application certificates may not outlive the CA. Private keys are PKCS#8 PEM, encrypted with the best available algorithm when a password is given.
 
-**Implementation**:
+The CRL carries a CRL number and the CA's key identifier. Its `nextUpdate` is the CA's expiry date: this is an offline CA that re-publishes the list only when a certificate is revoked, so the list must not expire in between.
 
-- `project_manager.has_valid_ca()` verifies that a valid CA exists.
-- `main_window.py` blocks certificate tabs when no CA is available.
-- `start_screen.py` requires CA creation immediately after the project is created.
+## Data flow
 
-### 3. Traceability
+Creating a project:
 
-Every certificate is logged, and log entries are never removed:
-
-- `certificate_log.csv` is immutable and append-only.
-- If a physical certificate is deleted, it is marked as `deleted` in the log.
-- The log enables a complete audit trail of all operations.
-
-## Data Flow
-
-### Project Creation
-
-```
+```text
 StartScreen._create_new_project()
-    ↓
-project_manager.create_project_structure()
-    ↓
-CreateCADialog (modal)
-    ↓
-ca.create_ca()
-    ↓
-project_manager.log_certificate()
-    ↓
-MainWindow (with immutable CA)
+  → project_manager.create_project_structure()   folders, config_proyecto.json, empty log
+  → project_manager.add_recent_project()
+  → CreateCADialog → ca.create_ca() → project_manager.log_certificate()
+  → main_window.main(project_path)              opens CertApp
 ```
 
-### Certificate Generation
+Creating a server or client certificate:
 
-```
-MainWindow._create_server_certificate()
-    ↓
-Verify: project_manager.has_valid_ca()
-    ↓
-server_cert.create_server_certificate()
-    ↓
-project_manager.log_certificate()
-    ↓
-UI displays the result
+```text
+CertApp._create_application_certificate(kind)
+  → project_manager.has_valid_ca()               CA folder from config_proyecto.json
+  → CertApp._confirm_overwrite()                 asks only if the files exist
+  → CertApp._get_ca_password()                   only if ca_key.pem is encrypted; cached
+  → server_cert / client_cert.create_*()         → application_cert.create_application_certificate()
+        load CA, validate SAN, generate key, sign, write cert/key/pfx, self_check()
+  → project_manager.log_certificate()
 ```
 
-## Folder Structure
+Revoking a certificate:
 
-```
-OPCUACertManager/
-├── .gitignore
-├── .python-version          # Optional: for pyenv
-├── CHANGELOG.md
-├── LICENSE.txt
-├── pyproject.toml
-├── README.md
-├── requirements.txt
-├── recent_projects.json     # Auto-generated
-│
-├── src/
-│   ├── __init__.py
-│   ├── __version__.py
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── ca.py
-│   │   ├── server_cert.py
-│   │   ├── client_cert.py
-│   │   ├── batch_generator.py
-│   │   └── project_manager.py
-│   ├── ui/
-│   │   ├── __init__.py
-│   │   ├── start_screen.py
-│   │   ├── main_window.py
-│   │   ├── menu_bar.py
-│   │   ├── dialogs.py       # Future
-│   │   └── widgets.py       # Future
-│   └── utils/
-│       ├── __init__.py
-│       ├── config.py
-│       └── logger.py
-│
-├── tests/
-│   ├── __init__.py
-│   ├── test_core/
-│   └── test_ui/
-│
-└── docs/
-    ├── ARCHITECTURE.md
-    ├── USER_GUIDE.md
-    └── DEVELOPMENT.md
+```text
+CertApp._revoke_selected()
+  → ca.revoke_certificate()                      verify issuer, add serial, CRL number + 1, write CRL
+  → project_manager.log_certificate(..., "revoked")
 ```
 
-## Security
+Batch generation:
 
-### Private Keys
-
-- **NEVER** upload `*_key.pem` files to GitHub.
-- `.gitignore` automatically ignores all `*_key.pem` files.
-- Private keys are sensitive: anyone who obtains one may impersonate the corresponding CA, server, or client.
-
-### Input Validation
-
-- Paths are resolved with `Path().resolve()` to help prevent path traversal.
-- Required fields are validated before certificates are created.
-- User confirmation is required before existing files are overwritten.
-
-## Future Extensions
-
-### Internationalization (i18n)
-
-Planned structure for `src/utils/i18n.py`:
-
-```python
-TRANSLATIONS = {
-    "es": {
-        "menu_file": "Archivo",
-        "menu_options": "Opciones",
-        ...
-    },
-    "en": {
-        "menu_file": "File",
-        "menu_options": "Options",
-        ...
-    }
-}
-
-
-def _(key: str, lang: str = "es") -> str:
-    return TRANSLATIONS.get(lang, {}).get(key, key)
+```text
+CertApp._import_batch_csv()
+  → BatchGenerator.load_from_csv() → read_batch_csv()   validate every row, collect errors
+CertApp._start_batch_generation()                       worker thread
+  → BatchGenerator.generate_all()                       per row: Type → folder_for() → create_*_certificate()
+  → progress callback → root.after() → progress bar
 ```
 
-### Database
+## Files and formats
 
-The application currently uses CSV for logging. For enhanced traceability, a future database implementation could provide:
+| File | Location | Format |
+|---|---|---|
+| `config.json` | User data folder | Global settings: theme, language, default export format, default subject values. |
+| `proyectos_recientes.json` | User data folder | List of `{path, name, last_opened}`. |
+| `ca_crl.pem`, `ca_crl.crl` | CA folder | The CA's revocation list in PEM and DER. |
+| `config_proyecto.json` | Project folder | Project name, creation time, `ca_folder`, `server_folder`, `client_folder`, and default subject values. Relative folders are resolved against the project folder. |
+| `registro_certificados.csv` | Project folder | Comma-separated log with header `timestamp, nombre_certificado, tipo, ruta_completa, fecha_expiracion, sujeto, emisor, estado`. |
+| Batch CSV | Anywhere | Semicolon-separated, UTF-8; columns in [Batch CSV reference](BATCH_CSV.md). |
+| `src/locales/<code>.json` | Application | Nested translation keys; every locale must have the same keys as `en.json`. |
 
-- SQLite support for complex queries.
-- Indexes by date, type, and status.
-- Automatic backups.
+Some file and field names are in Spanish for compatibility with existing projects. Renaming them requires a migration step and is tracked in the [roadmap](ROADMAP.md).
 
-## Design Patterns Used
+## In-app help
 
-| Pattern | Location | Purpose |
-|---------|----------|---------|
-| **Factory** | `ca.create_ca()`, `server_cert.create_server_certificate()` | Encapsulates the creation of complex objects. |
-| **Strategy** | `batch_generator.generate_batch_certificates()` | Supports different certificate-generation strategies. |
-| **Observer** | `progress_callback` in the batch generator | Notifies the UI about generation progress. |
-| **Singleton** | `default_logger` in `logger.py` | Provides a single logger instance. |
+The manual in `docs/` is the only copy of the user documentation: the help window reads `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md` at run time (or their Spanish translations in `docs/es/` when the language is Spanish), so the repository and the application never disagree. Translated headings carry the English anchors in `<a id="..."></a>` lines. A packaged executable must include the `docs/` folder; `help_docs.docs_dir()` already looks for it inside a PyInstaller bundle.
+
+## Threading
+
+Tkinter runs on the main thread. Batch generation runs in a daemon worker thread and reports progress through `root.after()`. Single certificates are generated on the main thread, which briefly freezes the window for 4096-bit keys.
+
+The user data folder is `%APPDATA%\OPCUACertManager` (Windows), `~/Library/Application Support/OPCUACertManager` (macOS), or `$XDG_CONFIG_HOME/opcuacertmanager` (Linux). The environment variable `OPCUACERTMANAGER_HOME` overrides it.
 
 ## References
 
-- [Cryptography Library](https://cryptography.io/)
-- [X.509 Standard](https://www.itu.int/rec/T-REC-X.509)
-- [OPC UA Specification](https://reference.opcfoundation.org/)
+- [OPC UA Part 6: Mappings, application instance certificate](https://reference.opcfoundation.org/Core/Part6/)
+- [OPC UA Part 4: Services, certificate validation](https://reference.opcfoundation.org/Core/Part4/)
+- [cryptography X.509 documentation](https://cryptography.io/en/latest/x509/)
+- [RFC 5280: Internet X.509 PKI certificate and CRL profile](https://www.rfc-editor.org/rfc/rfc5280)

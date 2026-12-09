@@ -8,11 +8,11 @@ This module provides a dialog for configuring global application settings:
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox, ttk
 from typing import Callable, Optional
 
 from src.utils.config import load_config, save_config
-from src.utils.i18n import _, Translator, get_translator, set_language
+from src.utils.i18n import _, get_translator, set_language
 
 
 class SettingsDialog:
@@ -214,7 +214,7 @@ class SettingsDialog:
                 self.on_settings_changed({
                     "theme": self.theme_var.get(),
                     "language": lang_code,
-                    "export_format": format_code,
+                    "default_export_format": format_code,
                 })
             
             # Show success message
@@ -246,4 +246,4 @@ def show_settings_dialog(
         parent: Parent window.
         on_settings_changed: Callback when settings are saved.
     """
-    dialog = SettingsDialog(parent, on_settings_changed)
+    SettingsDialog(parent, on_settings_changed)

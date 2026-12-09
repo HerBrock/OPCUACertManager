@@ -1,54 +1,42 @@
-# Private keys (CRITICAL: Never commit these)
+# Private keys and certificate bundles: never commit these
 *_key.pem
+*.pfx
+*.p12
+
+# Per-user application files (stored in the user data folder since 0.3.0;
+# older versions wrote them into the repository)
+config.json
+proyectos_recientes.json
 
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
-.venv/
-.egg/
 *.egg-info/
-dist/
+.venv/
+env/
 build/
+dist/
 
-# IDE
+# Tests and tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editors and IDEs
+.vs/
 .vscode/
 .idea/
 *.swp
-*.swo
 *~
-*.sublime-project
-*.sublime-workspace
 
-# OS
+# Operating system
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# Logs and local configurations
+# Local notes
+/docs/Comandos.txt
 *.log
 .env
-config_local.json
-*.local.json
-
-# Test and coverage
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
-
-# Type checking
-.mypy_cache/
-.pytype/
-
-# Optional: Certificates (uncomment if you don't want to commit any certs)
-# certs/
-# *.pem
-# *.crt
-# *.der
-# Visual Studio local files
-.vs/
-/docs/Comandos.txt

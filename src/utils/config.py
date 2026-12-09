@@ -1,13 +1,15 @@
 """
-Configuration management utilities.
+Global application settings.
 
-This module handles global application configuration (config.json).
+Settings are stored in ``config.json`` in the per-user data folder
+(see :mod:`src.utils.paths`).
 """
 
 import json
 from pathlib import Path
 from typing import Any
 
+from src.utils.paths import user_file
 
 DEFAULT_CONFIG = {
     # Certificate defaults
@@ -32,14 +34,29 @@ DEFAULT_CONFIG = {
 }
 
 
+def detect_system_language(default: str = "en") -> str:
+    """Return the operating-system language if a translation exists for it."""
+    import locale
+
+    locales_dir = Path(__file__).resolve().parent.parent / "locales"
+    try:
+        name = locale.getlocale()[0] or ""
+    except ValueError:
+        name = ""
+    # Windows returns names such as "Spanish_Argentina"; POSIX returns "es_AR".
+    aliases = {"spanish": "es", "english": "en"}
+    code = aliases.get(name.split("_")[0].lower(), name.split("_")[0].lower()[:2])
+    return code if code and (locales_dir / f"{code}.json").is_file() else default
+
+
 def get_config_path() -> Path:
     """
     Get the path to the global config.json file.
 
     Returns:
-        Path to config.json in the application root.
+        Path to config.json in the per-user data folder.
     """
-    return Path(__file__).resolve().parent.parent.parent / "config.json"
+    return user_file("config.json")
 
 
 def load_config() -> dict[str, Any]:
@@ -54,7 +71,9 @@ def load_config() -> dict[str, Any]:
     config_path = get_config_path()
 
     if not config_path.exists():
-        return DEFAULT_CONFIG.copy()
+        config = DEFAULT_CONFIG.copy()
+        config["language"] = detect_system_language()
+        return config
 
     try:
         with open(config_path, "r", encoding="utf-8") as f:
@@ -80,6 +99,7 @@ def save_config(config: dict[str, Any]) -> None:
         config: Dictionary with configuration to save.
     """
     config_path = get_config_path()
+    config_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(config_path, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2, ensure_ascii=False)
