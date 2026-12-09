@@ -60,16 +60,6 @@ def text(key: str, language: str = DEFAULT_LANGUAGE) -> str:
     """Return a help-window text in ``language``, falling back to English."""
     return TEXTS.get(language, {}).get(key) or TEXTS[DEFAULT_LANGUAGE][key]
 
-# Help topic opened with F1 for each main-window tab, in tab order.
-TAB_TOPICS: list[tuple[str, str]] = [
-    ("USER_GUIDE.md", "ca-certificate-tab"),
-    ("USER_GUIDE.md", "issuing-a-server-or-client-certificate"),
-    ("USER_GUIDE.md", "issuing-a-server-or-client-certificate"),
-    ("USER_GUIDE.md", "issuing-certificates-in-batch"),
-    ("USER_GUIDE.md", "certificate-log-and-revocation"),
-]
-
-
 def docs_dir() -> Path:
     """Return the folder holding the manual (also inside a frozen executable)."""
     bundle = getattr(sys, "_MEIPASS", None)

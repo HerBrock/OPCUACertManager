@@ -9,6 +9,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
+from src.ui import theme
 from src.utils.cert_export import MIN_PASSWORD_LENGTH
 
 
@@ -33,7 +34,7 @@ class PasswordDialog:
             ttk.Label(frame, text="Confirm:").grid(row=2, column=0, sticky="w", pady=4)
             self.repeat = ttk.Entry(frame, show="•", width=32)
             self.repeat.grid(row=2, column=1, sticky="ew", pady=4)
-            ttk.Label(frame, text=f"At least {MIN_PASSWORD_LENGTH} characters.", foreground="gray").grid(row=3, column=0, columnspan=2, sticky="w")
+            ttk.Label(frame, text=f"At least {MIN_PASSWORD_LENGTH} characters.", style=theme.MUTED).grid(row=3, column=0, columnspan=2, sticky="w")
         buttons = ttk.Frame(frame)
         buttons.grid(row=4, column=0, columnspan=2, pady=(12, 0), sticky="e")
         ttk.Button(buttons, text="OK", command=self._ok, width=10).pack(side="left", padx=4)

@@ -19,16 +19,16 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 
 | # | Problem | Where | Status |
 |---|---|---|---|
-| 1 | The dark theme is incomplete: the SAN box and the Activity Log stay white, so the white log text is invisible; read-only combo boxes show grey text on grey; the tab strip, menus, and some buttons keep light colours. | `main_window.py`, `start_screen.py` | Open |
+| 1 | The dark theme is incomplete: the SAN box and the Activity Log stay white, so the white log text is invisible; read-only combo boxes show grey text on grey; the tab strip, menus, and some buttons keep light colours. | `main_window.py`, `start_screen.py` | Fixed in 0.4.0 (one theme module styles every widget; to be checked on Windows) |
 | 2 | About 35 labels in the main window and almost every label in the start screen are hard-coded in English, so the Spanish setting only translates menus and a few messages. | `src/ui/` | Open |
 | 3 | The extension selector sat far from the format selector it belongs to. | Server and Client tabs | Fixed in 0.3.0 |
 | 4 | Subject fields (Country, State, Locality, Organization) are repeated on every tab although they rarely change within a project. | Server, Client, CA tabs | Open |
 | 5 | Errors appear only in message boxes after clicking Create. | All forms | Open |
 | 6 | The SAN syntax was not explained and the ApplicationUri was not visibly required. | Server and Client tabs | Partly fixed in 0.3.0 (ApplicationUri field with suggestion) |
 | 7 | 4096-bit key generation freezes the window for a few seconds with no feedback. | Server and Client tabs | Open |
-| 8 | Headings used a font (`Segoe UI`) that does not exist outside Windows. | All tabs | Partly fixed in 0.3.0 |
+| 8 | Headings used a font (`Segoe UI`) that does not exist outside Windows. | All tabs | Fixed in 0.4.0 (platform fonts from the theme module) |
 | 9 | No quick way to open the folder of what was created. | Server, Client, Batch tabs | Fixed in 0.3.0 (Open Folder buttons) |
-| 10 | Theme and language changes need a restart, and the main window has no project or CA summary. | Main window | Open |
+| 10 | Theme and language changes need a restart, and the main window has no project or CA summary. | Main window | Partly fixed in 0.4.0 (theme applies live) |
 | 11 | There was no help inside the application; **Help → Documentation** opened the README. | All screens | Partly fixed in 0.3.0 (documentation browser with contents, search, and F1 per tab; field tooltips still open) |
 
 ## Decisions
@@ -39,7 +39,7 @@ Confirmed by the project owner on 2026-12-08.
 |---|---|---|
 | Toolkit | Tkinter with the [`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme) theme (MIT) | No rewrite of `src/ui`, a small executable, the UI tests keep working, and a Windows 11 look. CustomTkinter and PySide6 were considered and rejected because they need a full rewrite. |
 | Target system | Windows 10 and 11 | Linux keeps working because CI runs there, but it is not designed or checked by hand. |
-| Default theme | Follow the Windows theme | Light and dark can be forced in Global Settings. |
+| Default theme | Follow the Windows theme | Light and dark can be forced in Settings. |
 | Navigation | Left sidebar | Replaces the tabs (see the layout below). |
 | Branding | A new logo and brand in violet `#6D28D9` and cyan blue `#5DD4F0` | See [Brand](#brand). |
 | Distribution | Windows `.exe`, later | First the application is polished, verified, and documented; the `.exe` comes with 1.0.0. |
@@ -113,6 +113,7 @@ Each phase is a separate pull request into `Develop`, keeps the application work
 
 | Phase | Content | Fixes | Size |
 |---|---|---|---|
+| 0. Foundation | Done in 0.4.0: `theme.py` (palettes, fonts, named styles, light/dark/system), `widgets.py` (form builder, activity log, tables), `context.py` (shared state and events), one view per screen in `src/ui/views/`, a navigator that hides `ttk.Notebook` from the views, and one Settings dialog. | 1, 8, 10 (part) | Done |
 | 1. Brand and theme | Logo, icon, and palette ([Brand](#brand)); `src/ui/theme.py` with sv-ttk and the brand accent, light/dark/system, applied to ttk and classic Tk widgets (`Text`, `Menu`, `Listbox`); platform fonts; window icon and title `OPC UA Certificate Manager — <project>`. | 1, 8 | Small |
 | 2. Translation | Every visible string in `src/locales/*.json`; language and theme switch without restart (the window is rebuilt). A test fails when a label is not translated. | 2, 10 (part) | Medium |
 | 3. In-app help | The documentation browser with search and F1 per tab is done (0.3.0). Spanish help is done too. Remaining: field tooltips, F1 per field, Save sample CSV, and screenshots in the manual (added just before the 1.0.0 release, so they are taken once). | 11 | Medium |

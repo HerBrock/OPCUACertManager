@@ -79,14 +79,8 @@ class MenuBar:
         options_menu = tk.Menu(menubar, tearoff=False)
         menubar.add_cascade(label=self._t("menu.options", "Options"), menu=options_menu)
         options_menu.add_command(
-            label=self._t("menu.global_settings", "Global Settings..."),
-            command=self._on_global_settings,
-        )
-        options_menu.add_separator()
-        options_menu.add_command(
-            label=self._t("menu.preferences", "Preferences..."),
-            command=self._on_preferences,
-            state="disabled",
+            label=self._t("menu.settings", "Settings..."),
+            command=self._on_settings,
         )
 
         help_menu = tk.Menu(menubar, tearoff=False)
@@ -95,10 +89,6 @@ class MenuBar:
             label=self._t("menu.user_manual", "User Manual"),
             command=self._on_documentation,
             accelerator="F1",
-        )
-        help_menu.add_command(
-            label=self._t("menu.batch_csv_help", "Batch CSV Reference"),
-            command=self._on_batch_csv_help,
         )
         help_menu.add_command(
             label=self._t("menu.view_logs", "View Logs"),
@@ -158,7 +148,7 @@ class MenuBar:
         else:
             self.root.destroy()
 
-    def _on_global_settings(self) -> None:
+    def _on_settings(self) -> None:
         """Open the global settings dialog."""
         from src.ui.settings_dialog import show_settings_dialog
 
@@ -169,21 +159,9 @@ class MenuBar:
         if self.on_settings_changed:
             self.on_settings_changed(settings)
 
-    def _on_preferences(self) -> None:
-        """Keep the future Preferences entry intentionally disabled."""
-        messagebox.showinfo(
-            "Preferences",
-            "Project preferences are not implemented yet.",
-            parent=self.root,
-        )
-
     def _on_documentation(self) -> None:
         """Open the user manual in the in-app help window."""
         open_help(self.root)
-
-    def _on_batch_csv_help(self) -> None:
-        """Open the batch CSV reference in the in-app help window."""
-        open_help(self.root, "BATCH_CSV.md")
 
     def _on_help_key(self) -> None:
         """F1: open the help topic for the current screen, or the manual."""

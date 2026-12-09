@@ -94,12 +94,13 @@ Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · 
     └── client/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
 ```
 
-Global settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
+Settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
 
 ### Developer documentation
 
 - [Architecture](docs/ARCHITECTURE.md): modules, data flow, certificate profiles, design rules.
 - [Development Guide](docs/DEVELOPMENT.md): setup, tests, coding conventions, versioning, and releases.
+- [Testing](docs/TESTING.md): test layers, feature coverage, and the manual release checklist.
 - [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md): decisions, brand, and phases for the new interface.
 
 </details>

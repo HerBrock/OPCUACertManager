@@ -1,249 +1,97 @@
-"""
-Global Settings Dialog for OPC UA Certificate Manager.
+"""Settings dialog: theme, language, and default certificate export format."""
 
-This module provides a dialog for configuring global application settings:
-- Theme (Dark/Light mode)
-- Language (English/Spanish)
-- Default certificate export format
-"""
+from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, ttk
-from typing import Callable, Optional
 
+from src.ui import theme
 from src.utils.config import load_config, save_config
-from src.utils.i18n import _, get_translator, set_language
+from src.utils.i18n import get_translator, set_language
+
+EXPORT_FORMATS = ("PEM", "DER")
 
 
 class SettingsDialog:
-    """
-    Global settings dialog window.
-    
-    Allows users to configure:
-    - Application theme (Dark/Light mode)
-    - Language (English/Spanish, extensible)
-    - Default certificate export format
-    """
-    
-    def __init__(
-        self,
-        parent: tk.Tk | tk.Toplevel,
-        on_settings_changed: Optional[Callable] = None,
-    ) -> None:
-        """
-        Create and show the settings dialog.
-        
-        Args:
-            parent: Parent window.
-            on_settings_changed: Callback when settings are saved.
-        """
+    """The application's only settings window (Options → Settings...)."""
+
+    def __init__(self, parent: tk.Misc, on_settings_changed: Callable[[dict], None] | None = None) -> None:
         self.parent = parent
         self.on_settings_changed = on_settings_changed
         self.config = load_config()
-        self._ = get_translator()
-        
-        # Create dialog
+        self.translator = get_translator(self.config.get("language", "en"))
+        t = self.translator.get
+
         self.dialog = tk.Toplevel(parent)
-        self.dialog.title(_("settings.dialog.title", "Global Settings"))
-        self.dialog.geometry("500x400")
+        self.dialog.title(t("settings.dialog.title", "Settings"))
         self.dialog.resizable(False, False)
         self.dialog.transient(parent)
-        self.dialog.grab_set()
-        
-        # Center on parent
+
+        frame = ttk.Frame(self.dialog, padding=theme.PAD_LARGE)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=t("settings.dialog.title", "Settings"), style=theme.HEADING).pack(anchor="w", pady=(0, theme.PAD_LARGE))
+
+        # Appearance
+        self.theme_names = {mode: t(f"theme.{mode}", default) for mode, default in
+                            (("system", "Same as Windows"), ("light", "Light Mode"), ("dark", "Dark Mode"))}
+        current_theme = self.config.get("theme", theme.DEFAULT_MODE)
+        self.theme_var = tk.StringVar(value=self.theme_names.get(current_theme, self.theme_names["system"]))
+        self._combo(frame, t("settings.appearance", "Appearance"), t("settings.theme", "Theme") + ":",
+                    self.theme_var, tuple(self.theme_names.values()))
+
+        # Language
+        languages = self.translator.get_available_languages()
+        self.language_names = {item["code"]: f"{item['code']} - {item['name']}" for item in languages}
+        current_language = self.config.get("language", "en")
+        self.language_var = tk.StringVar(value=self.language_names.get(current_language, current_language))
+        self._combo(frame, t("settings.language", "Language"), t("settings.language_select", "Language:"),
+                    self.language_var, tuple(self.language_names.values()))
+
+        # Export
+        self.export_format_var = tk.StringVar(value=self.config.get("default_export_format", "PEM"))
+        self._combo(frame, t("settings.export", "Certificate Export"), t("settings.export_format", "Default Format:"),
+                    self.export_format_var, EXPORT_FORMATS)
+
+        buttons = ttk.Frame(frame)
+        buttons.pack(fill="x", pady=(theme.PAD_LARGE, 0))
+        ttk.Button(buttons, text=t("settings.save", "Save"), command=self._on_save, style=theme.ACCENT_BUTTON).pack(side="right", padx=theme.PAD_SMALL)
+        ttk.Button(buttons, text=t("settings.cancel", "Cancel"), command=self.dialog.destroy).pack(side="right", padx=theme.PAD_SMALL)
+        self.dialog.bind("<Escape>", lambda _event: self.dialog.destroy())
         self.dialog.update_idletasks()
-        x = parent.winfo_x() + (parent.winfo_width() - 500) // 2
-        y = parent.winfo_y() + (parent.winfo_height() - 400) // 2
-        self.dialog.geometry(f"+{x}+{y}")
-        
-        # Build UI
-        self._build_ui()
-    
-    def _build_ui(self) -> None:
-        """Build the settings dialog UI."""
-        main_frame = ttk.Frame(self.dialog, padding=20)
-        main_frame.pack(fill="both", expand=True)
-        
-        # Title
-        title_label = ttk.Label(
-            main_frame,
-            text=_("settings.dialog.title", "Global Settings"),
-            font=("Segoe UI", 14, "bold"),
-        )
-        title_label.pack(pady=(0, 20))
-        
-        # Appearance section
-        appearance_frame = ttk.LabelFrame(
-            main_frame,
-            text=_("settings.appearance", "Appearance"),
-            padding=10,
-        )
-        appearance_frame.pack(fill="x", pady=(0, 10))
-        
-        # Theme selection
-        ttk.Label(
-            appearance_frame,
-            text=_("settings.theme", "Theme:"),
-        ).grid(row=0, column=0, sticky="w", padx=5, pady=5)
-        
-        self.theme_var = tk.StringVar(
-            value=self.config.get("theme", "light")
-        )
-        theme_combo = ttk.Combobox(
-            appearance_frame,
-            textvariable=self.theme_var,
-            values=["light", "dark"],
-            state="readonly",
-            width=25,
-        )
-        theme_combo.grid(row=0, column=1, sticky="w", padx=5, pady=5)
-        
-        # Language section
-        language_frame = ttk.LabelFrame(
-            main_frame,
-            text=_("settings.language", "Language"),
-            padding=10,
-        )
-        language_frame.pack(fill="x", pady=(0, 10))
-        
-        # Language selection
-        ttk.Label(
-            language_frame,
-            text=_("settings.language.select", "Language:"),
-        ).grid(row=0, column=0, sticky="w", padx=5, pady=5)
-        
-        self.language_var = tk.StringVar(
-            value=self.config.get("language", "en")
-        )
-        
-        # Get available languages
-        translator = get_translator()
-        languages = translator.get_available_languages()
-        lang_values = [f"{lang['code']} - {lang['name']}" for lang in languages]
-        
-        language_combo = ttk.Combobox(
-            language_frame,
-            textvariable=self.language_var,
-            values=lang_values,
-            state="readonly",
-            width=25,
-        )
-        language_combo.grid(row=0, column=1, sticky="w", padx=5, pady=5)
-        
-        # Set current language as selected
-        current_lang = self.config.get("language", "en")
-        current_display = f"{current_lang} - {translator.get(f'lang.{current_lang}', current_lang.upper())}"
-        self.language_var.set(current_display)
-        
-        # Export section
-        export_frame = ttk.LabelFrame(
-            main_frame,
-            text=_("settings.export", "Certificate Export"),
-            padding=10,
-        )
-        export_frame.pack(fill="x", pady=(0, 10))
-        
-        # Export format selection
-        ttk.Label(
-            export_frame,
-            text=_("settings.export.format", "Default Format:"),
-        ).grid(row=0, column=0, sticky="w", padx=5, pady=5)
-        
-        self.export_format_var = tk.StringVar(
-            value=self.config.get("default_export_format", "PEM")
-        )
-        export_formats = [
-            "PEM (.pem)",
-            "DER (.cer)",
-            "PEM (.cer)",
-            "DER (.crt)",
-            "PEM (.crt)",
-        ]
-        export_combo = ttk.Combobox(
-            export_frame,
-            textvariable=self.export_format_var,
-            values=export_formats,
-            state="readonly",
-            width=25,
-        )
-        export_combo.grid(row=0, column=1, sticky="w", padx=5, pady=5)
-        
-        # Buttons
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(fill="x", pady=(20, 0))
-        
-        save_btn = ttk.Button(
-            button_frame,
-            text=_("settings.save", "Save"),
-            command=self._on_save,
-        )
-        save_btn.pack(side="right", padx=5)
-        
-        cancel_btn = ttk.Button(
-            button_frame,
-            text=_("settings.cancel", "Cancel"),
-            command=self.dialog.destroy,
-        )
-        cancel_btn.pack(side="right", padx=5)
-    
-    def _on_save(self) -> None:
-        """Handle save button click."""
-        # Validate and save settings
         try:
-            # Update config
-            self.config["theme"] = self.theme_var.get()
-            
-            # Extract language code from display string
-            lang_display = self.language_var.get()
-            lang_code = lang_display.split(" - ")[0] if " - " in lang_display else "en"
-            self.config["language"] = lang_code
-            
-            # Extract format from display string
-            format_display = self.export_format_var.get()
-            format_code = format_display.split(" ")[0]  # "PEM" or "DER"
-            self.config["default_export_format"] = format_code
-            
-            # Save to file
+            self.dialog.grab_set()
+        except tk.TclError:
+            pass  # the window is not viewable yet (for example in tests)
+
+    @staticmethod
+    def _combo(parent: ttk.Frame, section: str, label: str, variable: tk.StringVar, values: tuple[str, ...]) -> None:
+        box = ttk.LabelFrame(parent, text=section, padding=theme.PAD)
+        box.pack(fill="x", pady=(0, theme.PAD))
+        ttk.Label(box, text=label, width=18).grid(row=0, column=0, sticky="w", padx=theme.PAD_SMALL, pady=theme.PAD_SMALL)
+        ttk.Combobox(box, textvariable=variable, values=values, state="readonly", width=28).grid(row=0, column=1, sticky="w", padx=theme.PAD_SMALL)
+
+    def selected(self) -> dict[str, str]:
+        """Return the chosen settings as stored in config.json."""
+        theme_mode = next((mode for mode, name in self.theme_names.items() if name == self.theme_var.get()), theme.DEFAULT_MODE)
+        language = next((code for code, name in self.language_names.items() if name == self.language_var.get()), "en")
+        return {"theme": theme_mode, "language": language, "default_export_format": self.export_format_var.get()}
+
+    def _on_save(self) -> None:
+        t = self.translator.get
+        try:
+            settings = self.selected()
+            self.config.update(settings)
             save_config(self.config)
-            
-            # Apply language change
-            set_language(lang_code)
-            
-            # Notify callback
-            if self.on_settings_changed:
-                self.on_settings_changed({
-                    "theme": self.theme_var.get(),
-                    "language": lang_code,
-                    "default_export_format": format_code,
-                })
-            
-            # Show success message
-            messagebox.showinfo(
-                _("settings.saved", "Settings Saved"),
-                _("settings.saved.message", "Settings have been saved successfully.\n\nLanguage change will take effect on next restart."),
-                parent=self.dialog,
-            )
-            
-            # Close dialog
-            self.dialog.destroy()
-        
-        except Exception as e:
-            messagebox.showerror(
-                _("settings.error", "Error"),
-                f"{_('settings.error.save', 'Error saving settings:')}\n\n{str(e)}",
-                parent=self.dialog,
-            )
+            set_language(settings["language"])
+        except Exception as error:  # noqa: BLE001 - report any problem writing the file
+            messagebox.showerror(t("settings.error", "Error"), f"{t('settings.error_save', 'Error saving settings:')}\n\n{error}", parent=self.dialog)
+            return
+        self.dialog.destroy()
+        if self.on_settings_changed:
+            self.on_settings_changed(settings)
 
 
-def show_settings_dialog(
-    parent: tk.Tk | tk.Toplevel,
-    on_settings_changed: Optional[Callable] = None,
-) -> None:
-    """
-    Show the global settings dialog.
-    
-    Args:
-        parent: Parent window.
-        on_settings_changed: Callback when settings are saved.
-    """
-    SettingsDialog(parent, on_settings_changed)
+def show_settings_dialog(parent: tk.Misc, on_settings_changed: Callable[[dict], None] | None = None) -> SettingsDialog:
+    """Open the settings dialog."""
+    return SettingsDialog(parent, on_settings_changed)

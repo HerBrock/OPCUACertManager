@@ -41,19 +41,21 @@ def test_main_window_without_ca_disables_tabs(root, dialogs, project: Path) -> N
     app = CertApp(root, project)
     root.update()
     assert dialogs[0][0] == "showwarning"
-    assert app.tabs.tab(1, "state") == "disabled"
+    assert not app.navigator.is_enabled("server")
+    assert app.navigator.is_enabled("log")
 
 
 def test_main_window_creates_server_and_confirms_overwrite(root, dialogs, project: Path, ca_folder: Path) -> None:
     from src.ui.main_window import CertApp
 
     app = CertApp(root, project)
-    app.server_san.insert("1.0", "DNS:test.local\nIP:10.0.0.5")
-    app._create_server_certificate()
-    assert app.server_result.cget("text").startswith("Created:"), dialogs
+    server = app.views["server"]
+    server.san.insert("1.0", "DNS:test.local\nIP:10.0.0.5")
+    server.create()
+    assert server.result.cget("text").startswith("Created:"), dialogs
     assert not any(kind == "askyesno" for kind, _ in dialogs)
 
-    app._create_server_certificate()
+    server.create()
     assert any(kind == "askyesno" for kind, _ in dialogs)
 
 
@@ -62,33 +64,35 @@ def test_revoke_from_log_tab(root, dialogs, project: Path, ca_folder: Path) -> N
     from src.ui.main_window import CertApp
 
     app = CertApp(root, project)
-    app._create_client_certificate()
-    rows = app.log_tree.get_children()
-    app.log_tree.selection_set(rows[-1])
-    app._revoke_selected()
+    app.views["client"].create()
+    log = app.views["log"]
+    rows = log.tree.get_children()
+    log.tree.selection_set(rows[-1])
+    log.revoke_selected()
     assert len(list(load_crl(ca_folder))) == 1
-    statuses = [app.log_tree.item(row, "values")[3] for row in app.log_tree.get_children()]
+    statuses = [log.tree.item(row, "values")[3] for row in log.tree.get_children()]
     assert statuses[-1] == "revoked"
 
 
 def test_encrypted_ca_prompts_for_password(root, dialogs, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from src.core.ca import create_ca
     from src.core.project_manager import create_project_structure
-    from src.ui import main_window
+    from src.ui import dialogs, main_window
 
     project = create_project_structure(tmp_path / "secure", "Secure")
     create_ca(project / "certs" / "ca", key_password="ca-secret-1")
     asked: list[str] = []
-    monkeypatch.setattr(main_window, "ask_password", lambda *args: asked.append("ca") or "ca-secret-1")
+    monkeypatch.setattr(dialogs, "ask_password", lambda *args: asked.append("ca") or "ca-secret-1")
 
     app = main_window.CertApp(root, project)
-    app._create_server_certificate()
-    app.cert_forms["server"]["common_name"].delete(0, "end")
-    app.cert_forms["server"]["common_name"].insert(0, "second")
-    app._create_server_certificate()
+    server = app.views["server"]
+    server.create()
+    server.common_name.delete(0, "end")
+    server.common_name.insert(0, "second")
+    server.create()
 
     assert asked == ["ca"]  # asked once, then cached
-    assert app.server_result.cget("text").startswith("Created:")
+    assert server.result.cget("text").startswith("Created:")
 
 
 def test_start_screen_builds(root, dialogs) -> None:

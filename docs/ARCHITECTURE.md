@@ -5,7 +5,8 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 ```text
 ┌───────────────────────────────────────────────────────────────┐
 │ UI layer (src/ui, Tkinter/ttk)                                │
-│ start_screen · main_window · menu_bar · settings_dialog       │
+│ main_window · views/ · theme · widgets · context ·            │
+│ start_screen · menu_bar · settings_dialog · help_window       │
 └───────────────┬───────────────────────────────────────────────┘
                 │ calls functions, reads result dictionaries
 ┌───────────────▼───────────────────────────────────────────────┐
@@ -25,10 +26,14 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | Module | Responsibility |
 |---|---|
 | `src/__main__.py` | Entry point for `python -m src`. |
-| `src/ui/main_window.py` | `CertApp` main window (CA, server, client, batch, and log tabs) and `main()`. |
+| `src/ui/main_window.py` | `CertApp`: applies the theme, builds the views, and puts them in a `TabNavigator`; F1 help, settings, and `main()`. The navigator is the only code that knows the views sit in a `ttk.Notebook`, so a sidebar can replace it. |
+| `src/ui/views/` | One module per screen: `ca_view`, `certificate_view` (server and client), `batch_view`, `log_view`. Each `View` subclass has a `key`, a title, `requires_ca`, its F1 topic (`help_manual`, `help_anchor`), and builds itself in `self.frame`. |
+| `src/ui/context.py` | `AppContext`, shared by every view: project path and settings, translator, activity log, folder pickers, the CA password cache, and a small event bus (`CA_CREATED`, `CA_CHANGED`, `LOG_CHANGED`) so views do not call each other. |
+| `src/ui/theme.py` | The single place for colours, fonts, spacing, and named ttk styles (`Title.TLabel`, `Accent.TButton`, ...). `apply_theme()` handles light, dark, and "same as Windows" and recolours classic Tk widgets registered with `register_widget()`. |
+| `src/ui/widgets.py` | Reusable building blocks: `Form` (label + field rows, export format, folder picker), `ActivityLog`, and `make_table()`. |
 | `src/ui/start_screen.py` | Start screen, new-project dialog, and CA dialog. |
 | `src/ui/menu_bar.py` | Files, Options, and Help menus. |
-| `src/ui/settings_dialog.py` | Global settings dialog (theme, language, default export format). |
+| `src/ui/settings_dialog.py` | **Options → Settings** dialog (theme, language, default export format). |
 | `src/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `src/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
 | `src/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
@@ -39,7 +44,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `src/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `src/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
 | `src/utils/paths.py` | Per-user data folder and migration of files from older versions. |
-| `src/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. Maps each main-window tab to its F1 topic. |
+| `src/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. |
 | `src/utils/i18n.py` | `Translator` that reads `src/locales/<code>.json`, with English as fallback. |
 | `src/utils/cert_export.py` | All serialization: certificates (PEM/DER), private keys (optionally encrypted), PKCS#12, loading and conversion. |
 

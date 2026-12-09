@@ -15,7 +15,7 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 6. [Emitir un certificado de servidor o de cliente](#issuing-a-server-or-client-certificate)
 7. [Emitir certificados por lotes](#issuing-certificates-in-batch)
 8. [Registro de certificados y revocación](#certificate-log-and-revocation)
-9. [Menús y configuración global](#menus-and-global-settings)
+9. [Menús y configuración](#menus-and-settings)
 10. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
 11. [Archivos que escribe la aplicación](#files-the-application-writes)
 12. [Solución de problemas](#troubleshooting)
@@ -59,9 +59,9 @@ Este manual está incluido en la aplicación. Se abre con **F1**, con **Help →
 | Atrás y Adelante | Vuelven a los temas abiertos antes (también Alt+Izquierda y Alt+Derecha). |
 | Esc | Cierra la ventana de ayuda. |
 
-El manual se muestra en el idioma elegido en **Options → Global Settings**: inglés o español (`docs/es/`). Los demás idiomas muestran el manual en inglés.
+El manual se muestra en el idioma elegido en **Options → Settings**: inglés o español (`docs/es/`). Los demás idiomas muestran el manual en inglés.
 
-**Help → Batch CSV Reference** y el botón **CSV Format Help** de la pestaña Batch Certificates abren directamente la referencia del archivo de lote.
+El botón **CSV Format Help** de la pestaña Batch Certificates abre directamente la referencia del archivo de lote.
 
 <a id="creating-a-project-and-its-ca"></a>
 ## Crear un proyecto y su CA
@@ -140,7 +140,7 @@ El modo por lotes crea muchos certificados de servidor y de cliente en una sola 
 
 - El proyecto debe tener una CA. Si la clave de la CA está protegida con contraseña, tenerla a mano.
 - Preparar el archivo CSV. Conviene partir del ejemplo [`batch_certificates_example.csv`](../batch_certificates_example.csv), que crea dos servidores y dos clientes. Cada columna se explica en la [referencia del CSV por lotes](BATCH_CSV.md); el botón **CSV Format Help** de la pestaña la abre.
-- Revisar el formato de exportación en **Options → Global Settings**. Un lote escribe todos los certificados en ese formato (PEM `.pem` o DER `.cer`).
+- Revisar el formato de exportación en **Options → Settings**. Un lote escribe todos los certificados en ese formato (PEM `.pem` o DER `.cer`).
 - Obtener el ApplicationUri de cada aplicación desde su configuración. Un ApplicationUri incorrecto es la causa más común de que un producto rechace un certificado.
 
 <a id="step-by-step"></a>
@@ -166,7 +166,7 @@ Para una fila con `cert_name` `Ewon_Client`:
 
 | Archivo | Contenido |
 |---|---|
-| `Ewon_Client.pem` (o `.cer`) | El certificado, en el formato de exportación de Global Settings. |
+| `Ewon_Client.pem` (o `.cer`) | El certificado, en el formato de exportación de Settings. |
 | `Ewon_Client_key.pem` | La clave privada, PEM, **sin** contraseña. |
 
 El certificado tiene el mismo perfil que uno emitido desde las pestañas Server o Client: el sujeto de la fila, el SAN con el ApplicationUri, nombres de host y direcciones IP, y los usos de clave de servidor o de cliente.
@@ -179,7 +179,7 @@ El certificado tiene el mismo perfil que uno emitido desde las pestañas Server 
 | Archivos existentes | Pregunta antes de reemplazarlos | Nunca se reemplazan: la fila falla con "Output file already exists" |
 | Contraseña de la clave privada | Opcional | No disponible: las claves se escriben sin contraseña |
 | Archivo PFX | Opcional | No disponible |
-| Formato y extensión | Se eligen en el formulario | Los de Global Settings (PEM `.pem` o DER `.cer`) |
+| Formato y extensión | Se eligen en el formulario | Los de Settings (PEM `.pem` o DER `.cer`) |
 | Nombre del archivo | El Common Name | `cert_name` |
 
 Para proteger la clave de un certificado del lote, o para obtener su PFX, emitirlo de nuevo desde la pestaña Server o Client con los mismos valores; la pestaña pregunta antes de reemplazar los archivos.
@@ -258,8 +258,8 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 
 `registro_certificados.csv`, en la carpeta del proyecto, es un archivo separado por comas con las columnas `timestamp, nombre_certificado, tipo, ruta_completa, fecha_expiracion, sujeto, emisor, estado` (los nombres en español se mantienen por compatibilidad con proyectos anteriores). Se puede abrir, o abrir la copia exportada, en Excel o cualquier planilla. No editarlo a mano con la aplicación abierta; para dejar constancia de un cambio, hacerlo con la aplicación.
 
-<a id="menus-and-global-settings"></a>
-## Menús y configuración global
+<a id="menus-and-settings"></a>
+## Menús y configuración
 
 | Menú | Opción | Atajo | Acción |
 |---|---|---|---|
@@ -267,13 +267,18 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 | Files | Open Project... | Ctrl+O | Abrir otra carpeta de proyecto. |
 | Files | Recent Projects | | Abrir uno de los últimos 10 proyectos. |
 | Files | Exit | Alt+F4 | Cerrar la aplicación. |
-| Options | Global Settings... | | Tema, idioma y formato de exportación por defecto. |
+| Options | Settings... | | Tema, idioma y formato de exportación por defecto. |
 | Help | User Manual | F1 | Abrir este manual en la ventana de ayuda, en el tema de la pestaña actual. |
-| Help | Batch CSV Reference | | Abrir la referencia del CSV por lotes en la ventana de ayuda. |
 | Help | View Logs | | Ir a la pestaña Certificate Log. |
 | Help | About... | | Versión y licencia. |
 
-**Global Settings** se guarda en `config.json` en la carpeta de datos del usuario (`%APPDATA%\OPCUACertManager` en Windows). En el primer inicio, el idioma sigue al del sistema operativo. Los cambios de tema se aplican al instante; un cambio de idioma se aplica al reiniciar.
+**Settings** se guarda en `config.json` en la carpeta de datos del usuario (`%APPDATA%\OPCUACertManager` en Windows).
+
+| Opción | Valores | Notas |
+|---|---|---|
+| Tema | Igual que Windows, Modo Claro, Modo Oscuro | Por defecto: igual que Windows. Se aplica al guardar. |
+| Idioma | English, Español | En el primer inicio sigue al sistema operativo. Se aplica al reiniciar. |
+| Formato predeterminado | PEM (`.pem`), DER (`.cer`) | Lo usa la generación por lotes y es el valor por defecto de los formularios. |
 
 <a id="installing-certificates-in-opc-ua-products"></a>
 ## Instalar certificados en productos OPC UA
@@ -357,7 +362,7 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
     └── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
-├── config.json                 configuración global
+├── config.json                 configuración
 └── proyectos_recientes.json    proyectos recientes
 ```
 

@@ -9,7 +9,6 @@ import pytest
 
 from src.utils.help_docs import (
     MANUALS,
-    TAB_TOPICS,
     docs_dir,
     find_topic,
     load_manuals,
@@ -126,11 +125,12 @@ def test_real_manuals_load_and_every_internal_link_resolves(language):
                         assert (topic.folder / value).exists(), f"{topic.manual}: missing file {target}"
 
 
-def test_every_tab_has_a_help_topic():
+def test_every_view_has_a_help_topic():
+    from src.ui.views import BatchView, CAView, CertificateView, LogView
+
     topics = load_manuals()
-    assert len(TAB_TOPICS) == 5
-    for manual, anchor in TAB_TOPICS:
-        assert find_topic(topics, manual, anchor), anchor
+    for view in (CAView, CertificateView, BatchView, LogView):
+        assert find_topic(topics, view.help_manual, view.help_anchor), view.__name__
 
 
 @pytest.mark.parametrize("language", ["en", "es"])
@@ -247,7 +247,7 @@ def test_f1_opens_topic_of_current_tab(root, project, ca_folder, monkeypatch):
     from src.ui.help_window import _open_windows
 
     app = main_window.CertApp(root, project)
-    app.tabs.select(app.batch_tab)
-    app._open_context_help()
+    app.navigator.select("batch")
+    app.open_context_help()
     window = _open_windows[id(root.tk)]
     assert window.current.anchor == "issuing-certificates-in-batch"
