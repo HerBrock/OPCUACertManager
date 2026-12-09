@@ -7,7 +7,8 @@ every window. Windows and views use the named ttk styles below and register
 classic Tk widgets (``Text``, ``Listbox``, ``Canvas``) with
 :func:`register_widget`, so a theme change recolours everything at once.
 
-The brand colours are violet ``#6D28D9`` and cyan blue ``#5DD4F0``.
+Until the 0.5.0 redesign the themes are a plain, standard light and dark look;
+the brand colours (violet ``#6D28D9``, cyan blue ``#5DD4F0``) are not used yet.
 """
 
 from __future__ import annotations
@@ -47,9 +48,9 @@ class Palette:
     text: str
     muted: str
     border: str
-    accent: str  # brand violet, or its light variant on dark backgrounds
+    accent: str  # focus, links, checkmarks, progress (standard blue; brand colours come in 0.5.0)
     accent_text: str  # text on the accent colour
-    highlight: str  # brand cyan blue
+    highlight: str  # search matches
     highlight_text: str  # text on the highlight colour
     selection: str
     success: str
@@ -59,36 +60,36 @@ class Palette:
 
 LIGHT = Palette(
     name="light",
-    background="#F6F6F9",
+    background="#F3F3F3",
     surface="#FFFFFF",
-    text="#1F2328",
-    muted="#59636E",
-    border="#D0D7DE",
-    accent="#6D28D9",
+    text="#1B1B1B",
+    muted="#5F5F5F",
+    border="#C8C8C8",
+    accent="#0067C0",
     accent_text="#FFFFFF",
-    highlight="#5DD4F0",
-    highlight_text="#0F172A",
-    selection="#E4DAFB",
-    success="#15803D",
-    warning="#B45309",
-    error="#B91C1C",
+    highlight="#FFE066",
+    highlight_text="#1B1B1B",
+    selection="#CCE4F7",
+    success="#107C10",
+    warning="#9D5D00",
+    error="#C42B1C",
 )
 
 DARK = Palette(
     name="dark",
-    background="#0F172A",
-    surface="#1E293B",
-    text="#E6E6EA",
-    muted="#A0A6B2",
-    border="#334155",
-    accent="#A78BFA",
-    accent_text="#0F172A",
-    highlight="#5DD4F0",
-    highlight_text="#0F172A",
-    selection="#4C1D95",
-    success="#4ADE80",
-    warning="#FBBF24",
-    error="#F87171",
+    background="#202020",
+    surface="#2B2B2B",
+    text="#F0F0F0",
+    muted="#ABABAB",
+    border="#454545",
+    accent="#60CDFF",
+    accent_text="#1B1B1B",
+    highlight="#8A6D00",
+    highlight_text="#FFFFFF",
+    selection="#264F78",
+    success="#6CCB5F",
+    warning="#FCE100",
+    error="#FF99A4",
 )
 
 PALETTES = {"light": LIGHT, "dark": DARK}
@@ -190,9 +191,9 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     style.configure("TLabelframe.Label", background=p.background, foreground=p.text, font=_fonts["heading"])
     style.configure("TButton", background=p.surface, foreground=p.text, padding=(10, 4))
     style.map("TButton", background=[("pressed", p.selection), ("active", p.selection)])
-    style.configure(ACCENT_BUTTON, background=p.accent, foreground=p.accent_text, bordercolor=p.accent)
-    style.map(ACCENT_BUTTON, background=[("disabled", p.border), ("pressed", p.accent), ("active", p.accent)],
-              foreground=[("disabled", p.muted)])
+    # Main actions look like any other button for now; the 0.5.0 redesign gives them their own colour.
+    style.configure(ACCENT_BUTTON, background=p.surface, foreground=p.text, padding=(10, 4))
+    style.map(ACCENT_BUTTON, background=[("pressed", p.selection), ("active", p.selection)])
     style.configure("TCheckbutton", background=p.background, foreground=p.text)
     style.map("TCheckbutton", background=[("active", p.background)], indicatorcolor=[("selected", p.accent)])
     style.configure("TEntry", fieldbackground=p.surface, foreground=p.text)
@@ -201,7 +202,7 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
               selectbackground=[("readonly", p.surface)], selectforeground=[("readonly", p.text)])
     style.configure("TNotebook", background=p.background, bordercolor=p.border)
     style.configure("TNotebook.Tab", background=p.background, foreground=p.muted, padding=(12, 6))
-    style.map("TNotebook.Tab", background=[("selected", p.surface)], foreground=[("selected", p.accent), ("disabled", p.border)])
+    style.map("TNotebook.Tab", background=[("selected", p.surface)], foreground=[("selected", p.text), ("disabled", p.border)])
     style.configure("Treeview", background=p.surface, fieldbackground=p.surface, foreground=p.text, rowheight=int(body.metrics("linespace") * 1.5))
     style.map("Treeview", background=[("selected", p.selection)], foreground=[("selected", p.text)])
     style.configure("Treeview.Heading", background=p.background, foreground=p.text, font=small)

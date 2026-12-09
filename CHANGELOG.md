@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - One **Options → Settings** dialog replaces Preferences and Global Settings. The theme can be Same as Windows (new default), Light, or Dark, and applies as soon as it is saved.
 - **Help → Batch CSV Reference** removed; the **CSV Format Help** button in the Batch tab still opens it.
-- Interface code reorganized for the coming redesign: `src/ui/theme.py` (colours, fonts, named styles), `src/ui/widgets.py` (form builder, activity log, tables), `src/ui/context.py` (shared state and events), and one module per screen in `src/ui/views/`. The dark theme now also covers text boxes and the activity log, and fonts no longer assume Windows.
+- Interface code reorganized for the coming redesign: `src/ui/theme.py` (colours, fonts, named styles), `src/ui/widgets.py` (form builder, activity log, tables), `src/ui/context.py` (shared state and events), and one module per screen in `src/ui/views/`. Until the 0.5.0 redesign the light and dark themes are plain and neutral (no brand colours). The dark theme now also covers text boxes and the activity log, and fonts no longer assume Windows.
 - README note that this is a learning project and that suggestions are welcome.
 - `docs/ROADMAP.md` shortened and limited to OPC UA certificates (HTTPS certificates dropped); the test plan and release checklist moved to `docs/TESTING.md`.
 
