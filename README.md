@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark-128.png">
+    <img src="assets/brand/logo-128.png" width="96" height="96" alt="OPC UA Certificate Manager logo">
+  </picture>
+</p>
+
 # OPC UA Certificate Manager
 
 **Secure identities for industrial machines, in a few clicks.**

@@ -21,7 +21,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 
 ## 0.5.0: New interface
 
-Carry out the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md): logo and violet and cyan blue brand, sv-ttk theme, sidebar navigation, field help, inline validation, and non-blocking generation.
+Carry out the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md): apply the graphite and green brand, sv-ttk theme, sidebar navigation, field help, inline validation, and non-blocking generation.
 
 ## 0.6.0: Every OPC UA certificate type
 

@@ -8,7 +8,7 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 
 ## Goals
 
-1. **Looks current** on Windows 10 and 11: native-looking controls, readable fonts, its own logo and violet and cyan blue brand, a complete light and dark theme, and a theme that follows Windows by default.
+1. **Looks current** on Windows 10 and 11: native-looking controls, readable fonts, its own logo and graphite and green brand, a complete light and dark theme, and a theme that follows Windows by default.
 2. **Fewer steps for common work**: the project and CA status always visible, subject fields filled from project defaults, and one click to open or copy what was created.
 3. **Errors before clicking Create**: fields are checked as you type.
 4. **Fully translated** into English and Spanish, with no restart needed.
@@ -41,23 +41,31 @@ Confirmed by the project owner on 2026-12-08.
 | Target system | Windows 10 and 11 | Linux keeps working because CI runs there, but it is not designed or checked by hand. |
 | Default theme | Follow the Windows theme | Light and dark can be forced in Settings. |
 | Navigation | Left sidebar | Replaces the tabs (see the layout below). |
-| Branding | A new logo and brand in violet `#6D28D9` and cyan blue `#5DD4F0` | See [Brand](#brand). |
+| Branding | The "Interlock" logo and the graphite and green palette (chosen 2026-12-09; replaces the earlier violet and cyan blue idea) | See [Brand](#brand). |
 | Distribution | Windows `.exe`, later | First the application is polished, verified, and documented; the `.exe` comes with 1.0.0. |
 | Help | Both field help and a documentation browser | See [In-app help](#in-app-help). |
 
 ## Brand
 
-The logo and colours are designed in phase 1, before the theme is applied, so every later screenshot already uses them. The two brand colours were chosen by the project owner.
+The logo and palette were chosen by the project owner from several rounds of proposals. The files and usage rules are in [`assets/brand/`](../assets/brand/README.md); the colour constants are `BRAND_*` in `src/ui/theme.py`.
 
-| Role | Colour | Use |
-|---|---|---|
-| Brand violet | `#6D28D9` | Primary buttons, selected sidebar item, focus outline, links, and the header bar. White text on it has a contrast of 7.1:1. |
-| Brand cyan blue | `#5DD4F0` | Second accent: icons, highlights, progress bars, and the logo detail. It is a light colour, so text on it must be dark (`#0F172A`, 10.3:1), and it must not be used for text on a white background (1.7:1). |
-| Violet for dark theme | `#A78BFA` | Links and focus outline in the dark theme, where `#6D28D9` is too dark on the background. |
-| Neutral dark | `#0F172A` | Dark theme background and text on cyan. |
-| Status | green `#15803D`, amber `#B45309`, red `#B91C1C` | Valid, expiring, expired or revoked; always with an icon or text. |
+**Logo, "Interlock":** two rounded brackets that only fit into each other, a graphite one and a green one: a client and a server that trust each other. It contains no padlock, shield or check mark on purpose. The application icon is the same mark on a graphite tile, so it stays readable at 16 × 16 pixels on light and dark taskbars. It is already the window icon.
 
-Logo concept: a shield or certificate seal, drawn as a simple geometric shape that stays readable at 16 × 16 pixels (taskbar, window title), with a padlock or the letters "UA" inside, in violet with a cyan blue detail. Deliverables: an SVG source in `assets/brand/`, a Windows `.ico` with 16, 24, 32, 48, and 256-pixel images, and PNG versions for the start screen and the README. Every text and background pair must reach a contrast of at least 4.5:1; the theme module will have a test that checks it.
+**Palette "graphite and green":** neutral, Windows-like backgrounds with one accent. Graphite is the main accent (primary button, selected sidebar item, focus); green is used only in the logo and for positive states such as "valid" or "created", never as a button colour.
+
+| Role | Light theme | Dark theme | Contrast |
+|---|---|---|---|
+| Background | `#F4F5F6` | `#1E2125` | |
+| Surface (cards, fields) | `#FFFFFF` | `#2A2E33` | |
+| Text | `#1E2329` | `#EEF0F2` | 14.5:1 and 14.1:1 on the background |
+| Secondary text | `#5C636B` | `#A8AEB5` | 6.1:1 and 6.1:1 on the surface |
+| Border | `#C9CDD2` | `#444A51` | |
+| Accent (primary button, selection, focus) | `#334155` with white text | `#CBD5E1` with `#1E2329` text | 10.4:1 and 10.7:1 |
+| Selected item background | `#E2E8F0` | `#3A424C` | |
+| Brand green (logo, details) | `#22C55E` | `#22C55E` | Decoration only, never text on a light background |
+| Success text | `#15803D` | `#4ADE80` | 4.6:1 and 9.3:1 |
+
+Warning and error keep the standard colours of `src/ui/theme.py`. Every text and background pair must reach a contrast of at least 4.5:1; the theme module will have a test that checks it when the palette is applied in phase 1.
 
 ## Target layout
 

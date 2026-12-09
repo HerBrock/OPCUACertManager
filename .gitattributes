@@ -7,3 +7,4 @@
 *.cer binary
 *.crl binary
 *.pfx binary
+*.ico binary
