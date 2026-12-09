@@ -9,11 +9,14 @@ git clone https://github.com/HerBrock/OPCUACertManager.git
 cd OPCUACertManager
 python -m venv .venv
 # Windows: .venv\Scripts\Activate.ps1    Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-pip install pytest pytest-cov ruff
+pip install -r requirements-dev.txt
 ```
 
-Run the application from the repository root with `python -m src`. Visual Studio users can open `OPCUACertManager.slnx`; the Python project's startup file is `src/ui/main_window.py` with the repository root as the working directory.
+`requirements.txt` lists what the application needs; `requirements-dev.txt` adds pytest, coverage, ruff, and the `asyncua` OPC UA stack used by the interoperability tests.
+
+Run the application from the repository root with `python -m src`. Visual Studio users can open `OPCUACertManager.slnx`; the startup file is `src/__main__.py` with the repository root as the working directory. When you add or remove a file, update the item lists in `OPCUACertManager.pyproj`.
+
+Settings and the recent-projects list live in the per-user data folder, not in the repository. Set `OPCUACERTMANAGER_HOME` to a temporary folder to start with clean settings.
 
 ## Repository layout
 
@@ -21,10 +24,10 @@ Run the application from the repository root with `python -m src`. Visual Studio
 src/            application code (see docs/ARCHITECTURE.md)
   core/         certificate and project logic, no Tkinter
   ui/           Tkinter windows and dialogs
-  utils/        configuration, translations, export helpers, logging
+  utils/        configuration, user data folder, translations, export helpers
   locales/      en.json, es.json
 tests/          pytest suite
-docs/           user, architecture, development, roadmap, and UI documents
+docs/           user guide, batch CSV reference and sample, architecture, development, roadmap, UI plan
 .github/        GitHub Actions workflow (ruff + pytest on Linux and Windows)
 ```
 
@@ -39,16 +42,19 @@ python -m pytest --cov=src --cov-report=term-missing
 
 | File | Covers |
 |---|---|
-| `tests/test_ca.py` | CA creation, extensions, immutability, key permissions |
-| `tests/test_certificates.py` | Server and client certificates: signature chain, EKU, SAN, PEM/DER, names, overwrite |
-| `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, file naming, logging, cancel |
+| `tests/test_ca.py` | CA profile, immutability, passwords, CRL, revocation, key permissions |
+| `tests/test_certificates.py` | OPC UA profile (KeyUsage, EKU, SKI/AKI, URI), SAN validation, PEM/DER, encrypted keys, PFX, overwrite |
+| `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, `Type` column routing, the documented sample file, file naming, logging, cancel, encrypted CA |
 | `tests/test_project_manager.py` | Project structure, configuration, log, recent projects |
-| `tests/test_utils.py` | Global config, translations (same keys in every locale), export helpers |
-| `tests/test_ui_smoke.py` | Builds the Tkinter windows; skipped when no display is available |
+| `tests/test_utils.py` | Settings, user data folder and migration, translations, export helpers |
+| `tests/test_ui_smoke.py` | Builds the windows, creates and revokes certificates with dialogs stubbed; skipped without a display |
+| `tests/test_help.py` | Manual parsing and search, every internal link resolves, every tab has an F1 topic, every UI button is explained in the manual, and the help window |
+| `tests/test_interop.py` | Opens a real OPC UA `SignAndEncrypt` session with `asyncua` using generated certificates, and checks that a revoked client is rejected; skipped if `asyncua` is not installed |
 
 Rules for tests:
 
 - Write files only under pytest's `tmp_path`. The autouse fixture in `tests/conftest.py` redirects `config.json` and `proyectos_recientes.json` to a temporary folder so tests never touch your real settings.
+- Run only the fast tests with `python -m pytest -m "not interop"`.
 - Use the `project`, `ca_folder`, `ca_cert`, and `write_csv` fixtures instead of building projects by hand.
 - On Linux without a desktop, run the UI tests with `xvfb-run -a python -m pytest`.
 - Every bug fix needs a test that fails before the fix.
@@ -56,8 +62,8 @@ Rules for tests:
 ## Linting
 
 ```bash
-ruff check src tests          # rules: pyflakes (F), syntax errors (E9), import order (I)
-ruff check --fix src tests    # apply safe fixes
+ruff check src tests tools    # rules: pyflakes (F), syntax errors (E9), import order (I)
+ruff check --fix src tests tools  # apply safe fixes
 ```
 
 The rule set is defined in `pyproject.toml` and is intentionally small; the [roadmap](ROADMAP.md) plans to widen it step by step.
@@ -69,33 +75,48 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 - Keep Tkinter out of `src/core` and `src/utils`.
 - Core functions that the UI calls return a result dictionary instead of raising (see [Architecture](ARCHITECTURE.md#design-rules)). Lower-level helpers raise `ValueError` or `FileExistsError` with a clear message.
 - Validate user input in the core layer, not only in the UI.
+- The user manual is `docs/USER_GUIDE.md` (and `docs/BATCH_CSV.md`) with a Spanish translation in `docs/es/`; the help window shows the one that matches the language setting. Change both languages in the same pull request. Every `##` and `###` heading of a translation is preceded by `<a id="<english-anchor>"></a>` so links and F1 topics work in both; `test_spanish_manual_has_the_same_topics_and_anchors` checks it. The sample CSV block in both batch references must match `docs/batch_certificates_example.csv`. When you add or rename a button, explain it there: `test_user_guide_documents_every_button` fails otherwise. Keep to the Markdown the help window renders: headings, paragraphs, lists, tables, code blocks, images, `code`, **bold**, and links.
 - New user-visible text goes in both `src/locales/en.json` and `src/locales/es.json` under the same key.
 - Never overwrite a file without the caller asking for it.
+- When the batch CSV format changes, update `docs/batch_certificates_example.csv` and `docs/BATCH_CSV.md` together; `test_documented_example_mixes_servers_and_clients` imports the sample file.
 
 ## Git workflow
 
 1. Branch from `Develop`: `feature/<topic>` or `fix/<topic>`.
 2. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`.
-3. Open a pull request into `Develop`. The GitHub Actions workflow must pass.
-4. `Develop` is merged into `master` for each release.
+3. Add your change to `## [Unreleased]` in `CHANGELOG.md`, then open a pull request into `Develop`. The GitHub Actions workflow must pass.
+4. `Develop` is merged into `master` only for a release (see [Versioning and releases](#versioning-and-releases)).
 
 Never commit private keys, generated certificates, project folders, or personal files such as `proyectos_recientes.json`.
 
-## Releasing
+## Versioning and releases
 
-1. Update the version in `src/__version__.py`, `pyproject.toml` (`[project] version` and `[tool.commitizen] version`).
-2. Move the `Unreleased` entries in `CHANGELOG.md` under the new version and date.
-3. Merge `Develop` into `master`, then tag and push:
+The project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`) and a [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) `CHANGELOG.md`.
+
+| Rule | Details |
+|---|---|
+| One source of truth | The version lives only in `src/__version__.py`. `pyproject.toml` reads it at build time and the About dialog imports it. Never write it anywhere else. |
+| Commits do not change the version | Between releases the version stays at the last released number. Each pull request adds its user-visible changes under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, Fixed, Removed, Security). |
+| The version changes only at a release | A release is a merge of `Develop` into `master`, a version bump, and a Git tag `vX.Y.Z`. |
+| Which number to raise | PATCH for bug fixes only; MINOR for new features or changes in behaviour; MAJOR for incompatible changes once 1.0.0 is out. While the major version is 0, a MINOR release may also contain breaking changes, listed in the changelog. |
+| Milestones | Roadmap milestones are the planned MINOR versions (0.4.0, 0.5.0, ...). A milestone can ship in several releases if needed. |
+
+Release steps:
+
+1. On `Develop`, run `python tools/bump_version.py 0.3.0`. It writes the version to `src/__version__.py`, renames `## [Unreleased]` to `## [0.3.0] - <today>`, and opens a new empty Unreleased section. It refuses a version that is not greater than the current one, or an empty Unreleased section.
+2. Review the diff, commit it as `chore(release): 0.3.0`, and open a pull request from `Develop` into `master`.
+3. After it is merged, tag the merge commit on `master` and push the tag:
 
 ```bash
+git checkout master && git pull
 git tag -a v0.3.0 -m "Version 0.3.0"
 git push origin v0.3.0
 ```
 
-Versions follow [Semantic Versioning](https://semver.org/). While the major version is 0, minor versions may include breaking changes.
+4. Create a GitHub release from the tag with the changelog section as its notes. From 1.0.0 the release workflow will attach the Windows `.exe`.
 
 ## Debugging
 
 - Start the application under the debugger in Visual Studio or VS Code (module `src`).
-- `src/utils/logger.py` provides `setup_logger(name, log_level, log_file)` for console and file logging.
 - To check a generated certificate: `openssl x509 -in cert.pem -text -noout` (add `-inform DER` for DER files).
+- To check the chain and the CRL: `openssl verify -CAfile ca_cert.pem -crl_check -CRLfile ca_crl.pem cert.pem`.

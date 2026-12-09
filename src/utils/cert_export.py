@@ -1,154 +1,168 @@
 """
-Certificate export utilities for OPC UA Certificate Manager.
+Serialization of certificates, private keys, and PKCS#12 bundles.
 
-This module provides functions to export certificates in different formats:
-- PEM (Privacy Enhanced Mail) - Base64 encoded text
-- DER (Distinguished Encoding Rules) - Binary format
+This is the single place where the application turns cryptography objects
+into bytes on disk:
 
-Supported file extensions: .pem, .cer, .crt
+- Certificates: PEM (Base64 text) or DER (binary), with a ``.pem``, ``.cer``,
+  or ``.crt`` filename.
+- Private keys: PKCS#8 PEM, optionally encrypted with a password.
+- PKCS#12 (``.pfx``): certificate, private key, and CA chain in one file, for
+  products that import identities on Windows.
 """
 
+from __future__ import annotations
+
+import contextlib
+import os
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import pkcs12
 
 ExportFormat = Literal["PEM", "DER"]
+VALID_CERT_EXTENSIONS = (".pem", ".cer", ".crt", ".der")
+MIN_PASSWORD_LENGTH = 8
 
 
-def export_certificate(
-    cert: x509.Certificate,
-    output_path: str | Path,
-    export_format: ExportFormat = "PEM",
-) -> str:
-    """
-    Export a certificate to file in specified format.
-    
-    Args:
-        cert: X.509 certificate to export.
-        output_path: Output file path (extension will be adjusted if needed).
-        export_format: Export format ("PEM" or "DER").
-    
-    Returns:
-        Path to the exported file.
-    
-    Raises:
-        ValueError: If export_format is invalid.
-    """
-    output_path = Path(output_path)
-    
-    # Determine file extension based on format
+def serialize_certificate(cert: x509.Certificate, export_format: ExportFormat = "PEM") -> bytes:
+    """Return a certificate as PEM text or DER binary."""
     if export_format == "PEM":
-        # PEM format - text-based
-        data = cert.public_bytes(serialization.Encoding.PEM)
-        # Ensure correct extension for PEM
-        if output_path.suffix.lower() not in [".pem", ".cer", ".crt"]:
-            output_path = output_path.with_suffix(".pem")
-    
-    elif export_format == "DER":
-        # DER format - binary
-        data = cert.public_bytes(serialization.Encoding.DER)
-        # Ensure correct extension for DER
-        if output_path.suffix.lower() not in [".der", ".cer", ".crt"]:
-            output_path = output_path.with_suffix(".cer")
-    
-    else:
-        raise ValueError(f"Invalid export format: {export_format}. Use 'PEM' or 'DER'.")
-    
-    # Write to file
-    with open(output_path, "wb") as f:
-        f.write(data)
-    
-    return str(output_path)
+        return cert.public_bytes(serialization.Encoding.PEM)
+    if export_format == "DER":
+        return cert.public_bytes(serialization.Encoding.DER)
+    raise ValueError("export_format must be 'PEM' or 'DER'.")
 
 
-def export_private_key(
-    private_key: rsa.RSAPrivateKey,
-    output_path: str | Path,
-    export_format: ExportFormat = "PEM",
-) -> str:
+def resolve_certificate_extension(export_format: ExportFormat, cert_extension: str | None) -> str:
+    """Return a validated filename extension (default ``.pem`` for PEM, ``.cer`` for DER)."""
+    extension = (cert_extension or (".pem" if export_format == "PEM" else ".cer")).lower()
+    if not extension.startswith("."):
+        extension = f".{extension}"
+    if extension not in VALID_CERT_EXTENSIONS:
+        raise ValueError(f"cert_extension must be one of {VALID_CERT_EXTENSIONS}.")
+    return extension
+
+
+def validate_password(password: str | None) -> None:
+    """Reject passwords that are too short to protect a private key."""
+    if password is not None and len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Passwords must have at least {MIN_PASSWORD_LENGTH} characters.")
+
+
+def serialize_private_key(private_key: rsa.RSAPrivateKey, password: str | None = None) -> bytes:
+    """Return a private key as PKCS#8 PEM, encrypted when a password is given."""
+    validate_password(password)
+    encryption: serialization.KeySerializationEncryption = (
+        serialization.BestAvailableEncryption(password.encode("utf-8"))
+        if password
+        else serialization.NoEncryption()
+    )
+    return private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=encryption,
+    )
+
+
+def restrict_permissions(path: Path) -> None:
+    """Make a file readable and writable by its owner only (best effort, POSIX)."""
+    with contextlib.suppress(OSError):
+        os.chmod(path, 0o600)
+
+
+def write_private_key(private_key: rsa.RSAPrivateKey, path: str | Path, password: str | None = None) -> Path:
+    """Write a private key (see :func:`serialize_private_key`) with owner-only permissions."""
+    path = Path(path)
+    path.write_bytes(serialize_private_key(private_key, password))
+    restrict_permissions(path)
+    return path
+
+
+def load_private_key(path: str | Path, password: str | None = None) -> rsa.RSAPrivateKey:
     """
-    Export a private key to file in specified format.
-    
-    Args:
-        private_key: RSA private key to export.
-        output_path: Output file path.
-        export_format: Export format ("PEM" or "DER").
-    
-    Returns:
-        Path to the exported file.
-    
+    Load a PEM private key.
+
     Raises:
-        ValueError: If export_format is invalid.
+        PasswordRequiredError: The key is encrypted and no password was given.
+        ValueError: The password is wrong or the file is not a private key.
     """
-    output_path = Path(output_path)
-    
-    if export_format == "PEM":
-        data = private_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption(),
+    data = Path(path).read_bytes()
+    try:
+        key = serialization.load_pem_private_key(
+            data, password=password.encode("utf-8") if password else None
         )
-        if output_path.suffix.lower() != ".pem":
-            output_path = output_path.with_suffix(".pem")
-    
-    elif export_format == "DER":
-        data = private_key.private_bytes(
-            encoding=serialization.Encoding.DER,
-            format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption(),
-        )
-        if output_path.suffix.lower() != ".der":
-            output_path = output_path.with_suffix(".der")
-    
-    else:
-        raise ValueError(f"Invalid export format: {export_format}. Use 'PEM' or 'DER'.")
-    
-    # Write to file
-    with open(output_path, "wb") as f:
-        f.write(data)
-    
-    return str(output_path)
+    except TypeError as error:
+        if password:
+            raise ValueError(f"{Path(path).name} is not encrypted; leave the password empty.") from error
+        raise PasswordRequiredError(f"{Path(path).name} is protected by a password.") from error
+    except ValueError as error:
+        raise ValueError(f"Cannot open {Path(path).name}: wrong password or invalid key.") from error
+    if not isinstance(key, rsa.RSAPrivateKey):
+        raise ValueError(f"{Path(path).name} is not an RSA private key.")
+    return key
 
 
-def export_cert_and_key(
+def is_private_key_encrypted(path: str | Path) -> bool:
+    """Return True if the PEM private key at ``path`` is password-protected."""
+    return b"ENCRYPTED PRIVATE KEY" in Path(path).read_bytes()
+
+
+class PasswordRequiredError(ValueError):
+    """Raised when an encrypted private key is opened without a password."""
+
+
+def export_pfx(
     cert: x509.Certificate,
     private_key: rsa.RSAPrivateKey,
-    base_path: str | Path,
-    export_format: ExportFormat = "PEM",
-    cert_extension: str = ".pem",
-) -> dict[str, str]:
+    output_path: str | Path,
+    password: str | None,
+    ca_certs: Sequence[x509.Certificate] = (),
+    friendly_name: str | None = None,
+) -> Path:
     """
-    Export both certificate and private key to files.
-    
+    Write a PKCS#12 (.pfx) file with the certificate, its key, and the CA chain.
+
     Args:
-        cert: X.509 certificate to export.
-        private_key: RSA private key to export.
-        base_path: Base path for output files (without extension).
-        export_format: Export format for both files ("PEM" or "DER").
-        cert_extension: Extension for certificate file (e.g., ".pem", ".cer", ".crt").
-    
-    Returns:
-        Dictionary with keys:
-        - "cert_path": Path to exported certificate.
-        - "key_path": Path to exported private key.
+        cert: The certificate.
+        private_key: Its private key.
+        output_path: Destination file.
+        password: Password protecting the bundle. Most products require one.
+        ca_certs: Issuer certificates to include.
+        friendly_name: Display name shown by Windows certificate stores.
     """
-    base_path = Path(base_path)
-    
-    # Export certificate
-    cert_path = base_path.with_suffix(cert_extension)
-    export_certificate(cert, cert_path, export_format)
-    
-    # Export private key (always .pem for security, even if cert is DER)
-    key_path = base_path.with_name(f"{base_path.stem}_key.pem")
-    export_private_key(private_key, key_path, "PEM")  # Keys always PEM
-    
-    return {
-        "cert_path": str(cert_path),
-        "key_path": str(key_path),
-    }
+    validate_password(password)
+    encryption: serialization.KeySerializationEncryption = (
+        serialization.BestAvailableEncryption(password.encode("utf-8"))
+        if password
+        else serialization.NoEncryption()
+    )
+    data = pkcs12.serialize_key_and_certificates(
+        name=(friendly_name or "").encode("utf-8") or None,
+        key=private_key,
+        cert=cert,
+        cas=list(ca_certs) or None,
+        encryption_algorithm=encryption,
+    )
+    path = Path(output_path)
+    path.write_bytes(data)
+    restrict_permissions(path)
+    return path
+
+
+def load_certificate(path: str | Path) -> x509.Certificate:
+    """Load a certificate in PEM or DER encoding."""
+    data = Path(path).read_bytes()
+    if b"-----BEGIN CERTIFICATE-----" in data:
+        return x509.load_pem_x509_certificate(data)
+    try:
+        return x509.load_der_x509_certificate(data)
+    except ValueError as error:
+        raise ValueError(f"Cannot load certificate: {path}") from error
 
 
 def convert_certificate(
@@ -156,74 +170,10 @@ def convert_certificate(
     output_path: str | Path,
     output_format: ExportFormat,
 ) -> str:
-    """
-    Convert a certificate from one format to another.
-    
-    Args:
-        input_path: Input certificate file path.
-        output_path: Output certificate file path.
-        output_format: Desired output format ("PEM" or "DER").
-    
-    Returns:
-        Path to the converted certificate.
-    
-    Raises:
-        FileNotFoundError: If input file doesn't exist.
-        ValueError: If input format cannot be determined.
-    """
+    """Convert a certificate file between PEM and DER and return the output path."""
     input_path = Path(input_path)
-    
     if not input_path.exists():
         raise FileNotFoundError(f"Certificate file not found: {input_path}")
-    
-    # Load certificate (auto-detect format)
-    with open(input_path, "rb") as f:
-        cert_data = f.read()
-    
-    try:
-        # Try PEM first
-        cert = x509.load_pem_x509_certificate(cert_data)
-    except Exception:
-        try:
-            # Try DER
-            cert = x509.load_der_x509_certificate(cert_data)
-        except Exception:
-            raise ValueError(f"Cannot load certificate: {input_path}")
-    
-    # Export in requested format
-    return export_certificate(cert, output_path, output_format)
-
-
-def get_format_from_extension(extension: str) -> ExportFormat:
-    """
-    Determine export format from file extension.
-    
-    Args:
-        extension: File extension (e.g., ".pem", ".cer", ".der").
-    
-    Returns:
-        ExportFormat ("PEM" or "DER").
-    """
-    ext = extension.lower()
-    
-    if ext in [".pem"]:
-        return "PEM"
-    elif ext in [".der"]:
-        return "DER"
-    elif ext in [".cer", ".crt"]:
-        # .cer and .crt can be either PEM or DER
-        # Default to PEM for compatibility
-        return "PEM"
-    else:
-        # Default to PEM
-        return "PEM"
-
-
-def get_valid_extensions() -> list[str]:
-    """
-    Get list of valid certificate file extensions.
-    
-    Returns:
-        List of valid extensions.
-    """
-    return [".pem", ".cer", ".crt", ".der"]
+    output_path = Path(output_path)
+    output_path.write_bytes(serialize_certificate(load_certificate(input_path), output_format))
+    return str(output_path)

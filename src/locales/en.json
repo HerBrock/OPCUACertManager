@@ -15,6 +15,8 @@
     "language": "Language",
     "preferences": "Preferences...",
     "documentation": "Documentation",
+    "user_manual": "User Manual",
+    "batch_csv_help": "Batch CSV Reference",
     "view_logs": "View Logs",
     "about": "About..."
   },

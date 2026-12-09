@@ -9,7 +9,7 @@ import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
-from src.core.server_cert import load_ca_from_disk
+from src.core.ca import load_ca
 from src.utils import cert_export, config
 from src.utils.i18n import Translator
 
@@ -24,13 +24,41 @@ def _keys(data: dict, prefix: str = "") -> set[str]:
     return keys
 
 
-def test_config_defaults_and_round_trip() -> None:
-    assert config.load_config() == config.DEFAULT_CONFIG
+def test_config_defaults_and_round_trip(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "detect_system_language", lambda default="en": "es")
+    defaults = config.load_config()
+    assert defaults["language"] == "es"
+    assert {k: v for k, v in defaults.items() if k != "language"} == {
+        k: v for k, v in config.DEFAULT_CONFIG.items() if k != "language"
+    }
     settings = config.load_config()
     settings["theme"] = "dark"
     config.save_config(settings)
     assert config.get_theme() == "dark"
-    assert config.get_language() == config.DEFAULT_CONFIG["language"]
+    assert config.get_language() == "es"
+
+
+def test_detect_system_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    import locale
+
+    for value, expected in [("es_AR", "es"), ("Spanish_Argentina", "es"), ("de_DE", "en"), (None, "en")]:
+        monkeypatch.setattr(locale, "getlocale", lambda value=value: (value, "UTF-8"))
+        assert config.detect_system_language() == expected
+
+
+def test_user_files_and_legacy_migration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.utils import paths
+
+    home = tmp_path / "home"
+    monkeypatch.setenv("OPCUACERTMANAGER_HOME", str(home))
+    legacy = tmp_path / "legacy_config.json"
+    legacy.write_text('{"theme": "dark"}', encoding="utf-8")
+    monkeypatch.setitem(paths._LEGACY_LOCATIONS, "config.json", [legacy])
+
+    target = paths.user_file("config.json")
+    assert target == home / "config.json"
+    assert target.read_text(encoding="utf-8") == '{"theme": "dark"}'
+    assert paths.user_file("other.json") == home / "other.json"
 
 
 def test_corrupt_config_falls_back_to_defaults() -> None:
@@ -60,16 +88,31 @@ def test_language_names_are_readable() -> None:
 
 
 def test_cert_export_helpers(tmp_path: Path, ca_folder: Path) -> None:
-    key, cert = load_ca_from_disk(ca_folder)
-    paths = cert_export.export_cert_and_key(cert, key, tmp_path / "copy", "DER", ".cer")
-    x509.load_der_x509_certificate(Path(paths["cert_path"]).read_bytes())
-    serialization.load_pem_private_key(Path(paths["key_path"]).read_bytes(), password=None)
+    key, cert = load_ca(ca_folder)
+    der = tmp_path / "copy.cer"
+    der.write_bytes(cert_export.serialize_certificate(cert, "DER"))
+    assert x509.load_der_x509_certificate(der.read_bytes()) == cert
+    converted = cert_export.convert_certificate(der, tmp_path / "converted.pem", "PEM")
+    assert cert_export.load_certificate(converted) == cert
 
-    converted = cert_export.convert_certificate(paths["cert_path"], tmp_path / "converted.pem", "PEM")
-    assert x509.load_pem_x509_certificate(Path(converted).read_bytes()) == cert
+    key_path = cert_export.write_private_key(key, tmp_path / "k.pem", "a-long-password")
+    assert cert_export.is_private_key_encrypted(key_path)
+    with pytest.raises(ValueError, match="not encrypted"):
+        cert_export.load_private_key(ca_folder / "ca_key.pem", "a-long-password")
+    serialization.load_pem_private_key(key_path.read_bytes(), password=b"a-long-password")
 
 
-def test_cert_export_rejects_unknown_format(tmp_path: Path, ca_folder: Path) -> None:
-    _, cert = load_ca_from_disk(ca_folder)
+def test_cert_export_rejects_bad_input(tmp_path: Path, ca_folder: Path) -> None:
+    _, cert = load_ca(ca_folder)
     with pytest.raises(ValueError):
-        cert_export.export_certificate(cert, tmp_path / "x.pem", "P12")  # type: ignore[arg-type]
+        cert_export.serialize_certificate(cert, "P12")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        cert_export.resolve_certificate_extension("PEM", ".txt")
+    assert cert_export.resolve_certificate_extension("DER", "crt") == ".crt"
+    assert cert_export.resolve_certificate_extension("DER", ".der") == ".der"
+    with pytest.raises(FileNotFoundError):
+        cert_export.convert_certificate(tmp_path / "missing.pem", tmp_path / "out.pem", "DER")
+    garbage = tmp_path / "garbage.cer"
+    garbage.write_bytes(b"not a certificate")
+    with pytest.raises(ValueError):
+        cert_export.load_certificate(garbage)
