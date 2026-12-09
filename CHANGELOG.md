@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
 
 - OPC UA Part 6 application certificate profile: KeyUsage digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment; Subject and Authority Key Identifiers; exactly one ApplicationUri (`URI:` SAN) required; server certificates carry serverAuth and clientAuth.
