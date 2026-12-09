@@ -25,8 +25,10 @@ Carry out the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md): logo and violet
 
 ## 0.6.0: Every OPC UA certificate type
 
+The application only makes certificates for OPC UA; certificates for other uses are out of scope.
+
 - [ ] ECC certificates for the OPC UA ECC security policies.
-- [ ] User identity, HTTPS, and combined client and server certificates.
+- [ ] OPC UA user certificates (log in to a server with a certificate) and combined client and server certificates.
 - [ ] Intermediate CAs and signing of device certificate requests (CSR).
 
 ## 1.0.0: Lifecycle and release

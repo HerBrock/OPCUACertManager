@@ -32,7 +32,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | `openssl verify` of chains with the CRL | | | | manual | Checked for 0.3.0; automate in CI |
 | OPC UA secure session (`asyncua`, Basic256Sha256 SignAndEncrypt) and revoked-client rejection | | | | x | Covered |
 | CRL, revocation, PFX, encrypted keys | x | x | x | x | Covered |
-| ECC, user, HTTPS, intermediate CA certificates, CSR signing | x | x | x | x | Planned (0.6.0) |
+| ECC, user, intermediate CA certificates, CSR signing | x | x | x | x | Planned (0.6.0) |
 | Renew, expiry warnings, product profiles | x | x | x | x | Planned (1.0.0) |
 
 ### Automated interoperability test
