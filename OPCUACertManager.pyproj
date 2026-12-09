@@ -34,12 +34,21 @@
     <Compile Include="src\core\project_manager.py" />
     <Compile Include="src\core\server_cert.py" />
     <Compile Include="src\ui\__init__.py" />
+    <Compile Include="src\ui\context.py" />
     <Compile Include="src\ui\dialogs.py" />
     <Compile Include="src\ui\help_window.py" />
     <Compile Include="src\ui\main_window.py" />
     <Compile Include="src\ui\menu_bar.py" />
     <Compile Include="src\ui\settings_dialog.py" />
     <Compile Include="src\ui\start_screen.py" />
+    <Compile Include="src\ui\theme.py" />
+    <Compile Include="src\ui\widgets.py" />
+    <Compile Include="src\ui\views\__init__.py" />
+    <Compile Include="src\ui\views\base.py" />
+    <Compile Include="src\ui\views\batch_view.py" />
+    <Compile Include="src\ui\views\ca_view.py" />
+    <Compile Include="src\ui\views\certificate_view.py" />
+    <Compile Include="src\ui\views\log_view.py" />
     <Compile Include="src\utils\__init__.py" />
     <Compile Include="src\utils\cert_export.py" />
     <Compile Include="src\utils\config.py" />
@@ -69,6 +78,7 @@
     <Content Include="docs\BATCH_CSV.md" />
     <Content Include="docs\DEVELOPMENT.md" />
     <Content Include="docs\ROADMAP.md" />
+    <Content Include="docs\TESTING.md" />
     <Content Include="docs\UI_MODERNIZATION_PLAN.md" />
     <Content Include="docs\USER_GUIDE.md" />
     <Content Include="docs\batch_certificates_example.csv" />
@@ -91,6 +101,7 @@
     <Folder Include="src\core\" />
     <Folder Include="src\locales\" />
     <Folder Include="src\ui\" />
+    <Folder Include="src\ui\views\" />
     <Folder Include="src\utils\" />
     <Folder Include="tests\" />
     <Folder Include="tools\" />

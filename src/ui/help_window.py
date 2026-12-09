@@ -7,6 +7,7 @@ import tkinter.font as tkfont
 import webbrowser
 from tkinter import ttk
 
+from src.ui import theme
 from src.utils.config import load_config
 from src.utils.help_docs import (
     DEFAULT_LANGUAGE,
@@ -26,10 +27,6 @@ from src.utils.help_docs import (
     text,
 )
 
-PALETTES = {
-    "light": {"bg": "#ffffff", "fg": "#1f2328", "muted": "#59636e", "code_bg": "#f2f2f5", "link": "#6D28D9", "rule": "#d0d7de"},
-    "dark": {"bg": "#1e1e24", "fg": "#e6e6ea", "muted": "#a0a0aa", "code_bg": "#2b2b33", "link": "#A78BFA", "rule": "#44444f"},
-}
 IMAGE_MAX_WIDTH = 760
 
 
@@ -57,8 +54,8 @@ class HelpWindow:
         self.window.bind("<Alt-Right>", lambda _event: self.go_forward())
         self.window.bind("<Control-f>", lambda _event: self.search_entry.focus_set())
 
-        theme = config.get("theme", "light")
-        self.colors = PALETTES["dark" if theme == "dark" else "light"]
+        p = theme.PALETTES[theme.resolve_mode(config.get("theme", theme.DEFAULT_MODE))]
+        self.colors = {"bg": p.surface, "fg": p.text, "muted": p.muted, "code_bg": p.background, "link": p.accent, "rule": p.border}
         self._build()
         if not self.topics:
             self._show_missing()
@@ -77,7 +74,7 @@ class HelpWindow:
         self.search_entry.pack(side="left", padx=4)
         self.search_var.trace_add("write", lambda *_args: self._on_search())
         ttk.Button(toolbar, text=self._text("clear"), command=lambda: self.search_var.set("")).pack(side="left")
-        self.result_label = ttk.Label(toolbar, text="", foreground="gray")
+        self.result_label = ttk.Label(toolbar, text="", style=theme.MUTED)
         self.result_label.pack(side="left", padx=10)
 
         panes = ttk.PanedWindow(self.window, orient="horizontal")
@@ -343,7 +340,7 @@ class HelpWindow:
 
     def _highlight(self, query: str) -> None:
         t = self.text
-        t.tag_configure("match", background="#5DD4F0", foreground="#0F172A")
+        t.tag_configure("match", background=theme.palette().highlight, foreground=theme.palette().highlight_text)
         t.tag_remove("match", "1.0", "end")
         for word in query.split():
             start = "1.0"

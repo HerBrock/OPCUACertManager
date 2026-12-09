@@ -28,7 +28,7 @@ DEFAULT_CONFIG = {
     "key_size_client": 2048,
 
     # v0.2.0: Global settings
-    "theme": "light",  # "light" or "dark"
+    "theme": "system",  # "system", "light" or "dark"
     "language": "en",  # "en" or "es"
     "default_export_format": "PEM",  # "PEM" or "DER"
 }

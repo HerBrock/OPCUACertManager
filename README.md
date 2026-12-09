@@ -7,6 +7,9 @@
 ![Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE.txt)
 
+> [!NOTE]
+> This is a learning project. I use it to learn GitHub, Claude Code, VS Code, and Visual Studio while building a tool I need at work. Every suggestion is welcome: open an [issue](https://github.com/HerBrock/OPCUACertManager/issues) or a pull request.
+
 ## What is it?
 
 Factories run on machines, controllers, and software that exchange data over a network. **OPC UA** is the standard many of them use to talk to each other. To keep that conversation private and to make sure each side is who it claims to be, every machine and program needs a **digital certificate**: an electronic ID card, signed by an authority that the others trust.
@@ -94,12 +97,13 @@ Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · 
     └── client/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
 ```
 
-Global settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
+Settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
 
 ### Developer documentation
 
 - [Architecture](docs/ARCHITECTURE.md): modules, data flow, certificate profiles, design rules.
 - [Development Guide](docs/DEVELOPMENT.md): setup, tests, coding conventions, versioning, and releases.
+- [Testing](docs/TESTING.md): test layers, feature coverage, and the manual release checklist.
 - [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md): decisions, brand, and phases for the new interface.
 
 </details>

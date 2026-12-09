@@ -74,7 +74,7 @@ Verificar el ApplicationUri en cada producto antes de generar. [Instalar certifi
 
 - Las filas cuyo tipo es el **Default Type** se escriben en la **Output Folder** elegida en la pestaña Batch.
 - Las filas del otro tipo se escriben en la carpeta del proyecto para ese tipo: `certs\server` o `certs\client`.
-- Cada fila escribe `<cert_name><extensión>` y `<cert_name>_key.pem`. El formato (PEM o DER) y la extensión salen de **Options → Global Settings**.
+- Cada fila escribe `<cert_name><extensión>` y `<cert_name>_key.pem`. El formato (PEM o DER) y la extensión salen de **Options → Settings**.
 - Un lote nunca sobrescribe archivos. Si los archivos de `<cert_name>` ya existen en la carpeta de destino, esa fila falla y las demás siguen.
 - Cada certificado creado se agrega al registro de certificados del proyecto.
 

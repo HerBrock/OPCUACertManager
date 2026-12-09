@@ -11,18 +11,16 @@
     "open_project": "Open Project...",
     "recent_projects": "Recent Projects",
     "exit": "Exit",
-    "global_settings": "Global Settings...",
+    "settings": "Settings...",
     "language": "Language",
-    "preferences": "Preferences...",
     "documentation": "Documentation",
     "user_manual": "User Manual",
-    "batch_csv_help": "Batch CSV Reference",
     "view_logs": "View Logs",
     "about": "About..."
   },
   "settings": {
     "dialog": {
-      "title": "Global Settings"
+      "title": "Settings"
     },
     "appearance": "Appearance",
     "theme": "Theme",
@@ -38,6 +36,7 @@
     "error_save": "Error saving settings:"
   },
   "theme": {
+    "system": "Same as Windows",
     "light": "Light Mode",
     "dark": "Dark Mode"
   },

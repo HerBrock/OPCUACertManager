@@ -16,6 +16,7 @@ from src.core.project_manager import (
     load_recent_projects,
     log_certificate,
 )
+from src.ui import theme
 from src.ui.dialogs import ask_new_password
 from src.ui.help_window import open_help
 from src.utils.config import load_config
@@ -37,24 +38,8 @@ class StartScreen:
         self.root.after(50, self._load_recent_projects)
 
     def _configure_theme(self) -> None:
-        """Configure standard light or dark ttk colors from global settings."""
-        theme = load_config().get("theme", "light")
-        style = ttk.Style(self.root)
-        try:
-            style.theme_use("clam")
-        except tk.TclError:
-            pass
-
-        if theme == "dark":
-            style.configure("TFrame", background="#2b2b2b")
-            style.configure("TLabel", background="#2b2b2b", foreground="white")
-            style.configure("TButton", background="#3c3f41", foreground="white")
-            style.configure("TLabelFrame", background="#2b2b2b", foreground="white")
-            style.configure("TLabelFrame.Label", background="#2b2b2b", foreground="white")
-        else:
-            style.configure("TFrame", background="white")
-            style.configure("TLabel", background="white", foreground="black")
-            style.configure("TButton", background="#f0f0f0", foreground="black")
+        """Apply the theme chosen in the settings."""
+        theme.apply_theme(self.root, load_config().get("theme", theme.DEFAULT_MODE))
 
     def _build_ui(self) -> None:
         """Build the start-screen widgets."""
@@ -63,12 +48,12 @@ class StartScreen:
         ttk.Label(
             main_frame,
             text="OPC UA Certificate Manager",
-            font=("Segoe UI", 20, "bold"),
+            style=theme.TITLE,
         ).pack(pady=(0, 10))
         ttk.Label(
             main_frame,
             text="Select or create a project to continue",
-            font=("Segoe UI", 11),
+            style=theme.MUTED,
         ).pack(pady=(0, 25))
 
         button_frame = ttk.Frame(main_frame)
@@ -95,7 +80,7 @@ class StartScreen:
         ttk.Label(
             main_frame,
             text="Recent Projects",
-            font=("Segoe UI", 13, "bold"),
+            style=theme.HEADING,
         ).pack(anchor="w", pady=(0, 8))
         self.recent_frame = ttk.Frame(main_frame)
         self.recent_frame.pack(fill="both", expand=True)
@@ -105,7 +90,7 @@ class StartScreen:
             command=self._load_recent_projects,
             width=15,
         ).pack(pady=(10, 5))
-        self.status_label = ttk.Label(main_frame, text="", foreground="gray")
+        self.status_label = ttk.Label(main_frame, text="", style=theme.MUTED)
         self.status_label.pack()
 
     def _clear_recent_widgets(self) -> None:
@@ -125,8 +110,7 @@ class StartScreen:
             ttk.Label(
                 self.recent_frame,
                 text="No recent projects.",
-                foreground="gray",
-                font=("Segoe UI", 10, "italic"),
+                style=theme.MUTED,
             ).pack(pady=20)
             return
 
@@ -148,13 +132,13 @@ class StartScreen:
             last_opened = project.get("last_opened", "Unknown")
             project_frame = ttk.Frame(content_frame, padding=8)
             project_frame.pack(fill="x", pady=2)
-            ttk.Label(project_frame, text=project_name, font=("Segoe UI", 10, "bold")).grid(
+            ttk.Label(project_frame, text=project_name, style=theme.HEADING).grid(
                 row=0, column=0, sticky="w"
             )
-            ttk.Label(project_frame, text=project_path, foreground="gray").grid(
+            ttk.Label(project_frame, text=project_path, style=theme.MUTED).grid(
                 row=1, column=0, sticky="w"
             )
-            ttk.Label(project_frame, text=f"Last opened: {last_opened}", foreground="gray").grid(
+            ttk.Label(project_frame, text=f"Last opened: {last_opened}", style=theme.MUTED).grid(
                 row=2, column=0, sticky="w"
             )
             ttk.Button(
@@ -304,8 +288,8 @@ class CreateCADialog:
         """Build CA configuration controls."""
         main_frame = ttk.Frame(self.top, padding=20)
         main_frame.pack(fill="both", expand=True)
-        ttk.Label(main_frame, text="Configure Certificate Authority (CA)", font=("Segoe UI", 14, "bold")).pack(pady=(0, 10))
-        ttk.Label(main_frame, text="Fields marked with * are required. The CA cannot be changed later.", foreground="gray").pack(pady=(0, 15))
+        ttk.Label(main_frame, text="Configure Certificate Authority (CA)", style=theme.HEADING).pack(pady=(0, 10))
+        ttk.Label(main_frame, text="Fields marked with * are required. The CA cannot be changed later.", style=theme.MUTED).pack(pady=(0, 15))
         form_frame = ttk.Frame(main_frame)
         form_frame.pack(fill="both", expand=True)
         self.cn_entry = self._entry(form_frame, 0, "Common Name (CN) *")

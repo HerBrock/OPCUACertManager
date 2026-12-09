@@ -11,18 +11,16 @@
     "open_project": "Abrir Proyecto...",
     "recent_projects": "Proyectos Recientes",
     "exit": "Salir",
-    "global_settings": "Configuración Global...",
+    "settings": "Configuración...",
     "language": "Idioma",
-    "preferences": "Preferencias...",
     "documentation": "Documentación",
     "user_manual": "Manual de usuario",
-    "batch_csv_help": "Referencia del CSV por lotes",
     "view_logs": "Ver Logs",
     "about": "Acerca de..."
   },
   "settings": {
     "dialog": {
-      "title": "Configuración Global"
+      "title": "Configuración"
     },
     "appearance": "Apariencia",
     "theme": "Tema",
@@ -38,6 +36,7 @@
     "error_save": "Error al guardar la configuración:"
   },
   "theme": {
+    "system": "Igual que Windows",
     "light": "Modo Claro",
     "dark": "Modo Oscuro"
   },

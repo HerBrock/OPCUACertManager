@@ -23,11 +23,12 @@ Settings and the recent-projects list live in the per-user data folder, not in t
 ```text
 src/            application code (see docs/ARCHITECTURE.md)
   core/         certificate and project logic, no Tkinter
-  ui/           Tkinter windows and dialogs
+  ui/           Tkinter windows and dialogs; theme, widgets, context
+    views/      one module per main-window screen
   utils/        configuration, user data folder, translations, export helpers
   locales/      en.json, es.json
 tests/          pytest suite
-docs/           user guide, batch CSV reference and sample, architecture, development, roadmap, UI plan
+docs/           user guide, batch CSV reference and sample, architecture, development, testing, roadmap, UI plan
 .github/        GitHub Actions workflow (ruff + pytest on Linux and Windows)
 ```
 
@@ -66,7 +67,7 @@ ruff check src tests tools    # rules: pyflakes (F), syntax errors (E9), import 
 ruff check --fix src tests tools  # apply safe fixes
 ```
 
-The rule set is defined in `pyproject.toml` and is intentionally small; the [roadmap](ROADMAP.md) plans to widen it step by step.
+The rule set is defined in `pyproject.toml` and is intentionally small; the [roadmap](ROADMAP.md) plans to widen it.
 
 ## Coding conventions
 
@@ -76,6 +77,7 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 - Core functions that the UI calls return a result dictionary instead of raising (see [Architecture](ARCHITECTURE.md#design-rules)). Lower-level helpers raise `ValueError` or `FileExistsError` with a clear message.
 - Validate user input in the core layer, not only in the UI.
 - The user manual is `docs/USER_GUIDE.md` (and `docs/BATCH_CSV.md`) with a Spanish translation in `docs/es/`; the help window shows the one that matches the language setting. Change both languages in the same pull request. Every `##` and `###` heading of a translation is preceded by `<a id="<english-anchor>"></a>` so links and F1 topics work in both; `test_spanish_manual_has_the_same_topics_and_anchors` checks it. The sample CSV block in both batch references must match `docs/batch_certificates_example.csv`. When you add or rename a button, explain it there: `test_user_guide_documents_every_button` fails otherwise. Keep to the Markdown the help window renders: headings, paragraphs, lists, tables, code blocks, images, `code`, **bold**, and links.
+- In `src/ui`, take colours, fonts, and spacing from `theme.py` and use its named styles; never hard-code a colour or a font. Build forms with `widgets.Form`. To add a screen, subclass `views.base.View`, set `key`, `title_key`, `requires_ca`, and `help_anchor`, implement `build()`, and add it to the list of views in `CertApp.__init__()`; views talk to each other only through `AppContext` events.
 - New user-visible text goes in both `src/locales/en.json` and `src/locales/es.json` under the same key.
 - Never overwrite a file without the caller asking for it.
 - When the batch CSV format changes, update `docs/batch_certificates_example.csv` and `docs/BATCH_CSV.md` together; `test_documented_example_mixes_servers_and_clients` imports the sample file.
