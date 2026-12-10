@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -244,4 +245,5 @@ def test_menus_open_from_the_header_without_a_menu_bar(root, project: Path) -> N
     labels = [app.menus.help.entrycget(i, "label") for i in (0, 1)]
     assert labels == ["Help for This Screen", "User Manual"]
     assert str(app.menus.files.cget("background")) == theme.color("surface")
-    assert not theme.style_title_bar(root)  # only Windows has a title bar to recolour
+    # Only Windows lets the application recolour the title bar.
+    assert theme.style_title_bar(root) == (sys.platform == "win32")
