@@ -8,8 +8,7 @@ from functools import partial
 from tkinter import filedialog, messagebox
 
 from opcuacertmanager.ui.help_window import open_help
-from opcuacertmanager.utils.config import load_config
-from opcuacertmanager.utils.i18n import Translator, get_translator
+from opcuacertmanager.utils.i18n import tr
 
 
 class MenuBar:
@@ -37,68 +36,59 @@ class MenuBar:
         self.project_loaded = project_loaded
         self._create_menu()
 
-    @property
-    def translator(self) -> Translator:
-        """Return the current application translator."""
-        return get_translator(load_config().get("language", "en"))
-
-    def _t(self, key: str, fallback: str) -> str:
-        """Return a translated menu label with a safe fallback."""
-        return self.translator.get(key, fallback)
-
     def _create_menu(self) -> None:
         """Create the complete menu bar."""
         menubar = tk.Menu(self.root)
         self.root.configure(menu=menubar)
 
         files_menu = tk.Menu(menubar, tearoff=False)
-        menubar.add_cascade(label=self._t("menu.files", "Files"), menu=files_menu)
+        menubar.add_cascade(label=tr("menu.files"), menu=files_menu)
         files_menu.add_command(
-            label=self._t("menu.new_project", "New Project"),
+            label=tr("menu.new_project"),
             command=self._on_new_project,
             accelerator="Ctrl+N",
         )
         files_menu.add_command(
-            label=self._t("menu.open_project", "Open Project..."),
+            label=tr("menu.open_project"),
             command=self._on_open_project,
             accelerator="Ctrl+O",
             state="normal" if self.project_loaded else "disabled",
         )
         recent_menu = tk.Menu(files_menu, tearoff=False)
         files_menu.add_cascade(
-            label=self._t("menu.recent_projects", "Recent Projects"),
+            label=tr("menu.recent_projects"),
             menu=recent_menu,
         )
         self._populate_recent_projects(recent_menu)
         files_menu.add_separator()
         files_menu.add_command(
-            label=self._t("menu.exit", "Exit"),
+            label=tr("menu.exit"),
             command=self._on_exit,
             accelerator="Alt+F4",
         )
 
         options_menu = tk.Menu(menubar, tearoff=False)
-        menubar.add_cascade(label=self._t("menu.options", "Options"), menu=options_menu)
+        menubar.add_cascade(label=tr("menu.options"), menu=options_menu)
         options_menu.add_command(
-            label=self._t("menu.settings", "Settings..."),
+            label=tr("menu.settings"),
             command=self._on_settings,
         )
 
         help_menu = tk.Menu(menubar, tearoff=False)
-        menubar.add_cascade(label=self._t("menu.help", "Help"), menu=help_menu)
+        menubar.add_cascade(label=tr("menu.help"), menu=help_menu)
         help_menu.add_command(
-            label=self._t("menu.user_manual", "User Manual"),
+            label=tr("menu.user_manual"),
             command=self._on_documentation,
             accelerator="F1",
         )
         help_menu.add_command(
-            label=self._t("menu.view_logs", "View Logs"),
+            label=tr("menu.view_logs"),
             command=self._on_view_logs,
             state="normal" if self.project_loaded and self.on_view_logs else "disabled",
         )
         help_menu.add_separator()
         help_menu.add_command(
-            label=self._t("menu.about", "About..."),
+            label=tr("menu.about"),
             command=self._on_about,
         )
 
@@ -113,10 +103,10 @@ class MenuBar:
 
         recent = load_recent_projects()
         if not recent:
-            menu.add_command(label="No recent projects", state="disabled")
+            menu.add_command(label=tr("menu.no_recent"), state="disabled")
             return
         for project in recent[:10]:
-            name = project.get("name", "Unknown project")
+            name = project.get("name", tr("start.unknown_project"))
             path = project.get("path", "")
             display_name = name[:40] + "..." if len(name) > 40 else name
             menu.add_command(
@@ -138,7 +128,7 @@ class MenuBar:
         """Ask for a project folder and invoke the open-project callback."""
         if not self.on_open_project:
             return
-        folder = filedialog.askdirectory(title="Select Project Folder", parent=self.root)
+        folder = filedialog.askdirectory(title=tr("dialog.select_project"), parent=self.root)
         if folder:
             self.on_open_project(folder)
 
@@ -180,14 +170,7 @@ class MenuBar:
         """Display application and version information."""
         from opcuacertmanager import __version__
 
-        messagebox.showinfo(
-            "About OPC UA Certificate Manager",
-            "OPC UA Certificate Manager\n\n"
-            f"Version: {__version__}\n\n"
-            "A professional X.509 certificate manager for OPC UA environments.\n\n"
-            "License: GNU AGPL-3.0",
-            parent=self.root,
-        )
+        messagebox.showinfo(tr("about.title"), tr("about.message", version=__version__), parent=self.root)
 
     def update_project_state(self, project_loaded: bool) -> None:
         """Rebuild the menu after the project state changes."""
