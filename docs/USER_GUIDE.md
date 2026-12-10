@@ -34,7 +34,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 
 ## Starting the application
 
-From the repository folder, run `python -m src`. The start screen offers:
+From the repository folder, run `python -m opcuacertmanager`. The start screen offers:
 
 - **Create New Project**: asks for a name and a parent folder, creates the project, then asks you to create the CA.
 - **Open Existing Project**: opens a folder that contains a project.
@@ -195,7 +195,7 @@ The application keeps two logs:
 | Log | Where | Content | Kept |
 |---|---|---|---|
 | Activity Log | Panel at the bottom of the main window | Messages of this session: project loaded, certificates created, warnings, and errors (including failed batch rows). | Until you close the window or click **Clear Log**. |
-| Certificate Log | **Certificate Log** tab, file `registro_certificados.csv` in the project folder | One row for every certificate created or revoked in the project. | Permanently. It is the project's history. |
+| Certificate Log | **Certificate Log** tab, file `certificate_log.csv` in the project folder | One row for every certificate created or revoked in the project. | Permanently. It is the project's history. |
 
 ### The Certificate Log tab
 
@@ -235,7 +235,7 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 
 ### The log file
 
-`registro_certificados.csv` in the project folder is a comma-separated file with the columns `timestamp, nombre_certificado, tipo, ruta_completa, fecha_expiracion, sujeto, emisor, estado` (name, type, full path, expiry date, subject, issuer, status; the Spanish names are kept for compatibility with older projects). Open it or the exported copy in Excel or any spreadsheet. Do not edit it by hand while the application is open; to keep a record of a change, add it with the application.
+`certificate_log.csv` in the project folder is a comma-separated file with the columns `timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`. Projects made with version 0.3.x or earlier had Spanish file and column names (`config_proyecto.json`, `registro_certificados.csv`); they are renamed automatically the first time the project is opened, and no row is changed. Open it or the exported copy in Excel or any spreadsheet. Do not edit it by hand while the application is open; to keep a record of a change, add it with the application.
 
 ## Menus and settings
 
@@ -325,8 +325,8 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 
 ```text
 <project>\
-├── config_proyecto.json        project settings: folders and default subject values
-├── registro_certificados.csv   certificate log (append-only)
+├── project_config.json         project settings: folders and default subject values
+├── certificate_log.csv         certificate log (append-only)
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
@@ -334,7 +334,7 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
 ├── config.json                 settings
-└── proyectos_recientes.json    recent projects
+└── recent_projects.json        recent projects
 ```
 
 ## Troubleshooting

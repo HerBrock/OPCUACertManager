@@ -4,7 +4,7 @@ Usage::
 
     python tools/bump_version.py 0.3.0
 
-The script writes the new version to ``src/__version__.py`` (the single
+The script writes the new version to ``opcuacertmanager/__version__.py`` (the single
 source of truth), renames ``## [Unreleased]`` in ``CHANGELOG.md`` to
 ``## [0.3.0] - <today>``, and adds a new empty ``## [Unreleased]`` section.
 It does not commit or tag; see docs/DEVELOPMENT.md for the release steps.
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION_FILE = ROOT / "src" / "__version__.py"
+VERSION_FILE = ROOT / "opcuacertmanager" / "__version__.py"
 CHANGELOG_FILE = ROOT / "CHANGELOG.md"
 
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
@@ -36,7 +36,7 @@ def parse_version(text: str) -> tuple[int, int, int]:
 
 
 def read_version(version_file: Path = VERSION_FILE) -> str:
-    """Return the version written in ``src/__version__.py``."""
+    """Return the version written in ``opcuacertmanager/__version__.py``."""
     match = VERSION_LINE.search(version_file.read_text(encoding="utf-8"))
     if not match:
         raise ValueError(f"No __version__ line found in {version_file}")

@@ -2,14 +2,14 @@
 Global application settings.
 
 Settings are stored in ``config.json`` in the per-user data folder
-(see :mod:`src.utils.paths`).
+(see :mod:`opcuacertmanager.utils.paths`).
 """
 
 import json
 from pathlib import Path
 from typing import Any
 
-from src.utils.paths import user_file
+from opcuacertmanager.utils.paths import user_file
 
 DEFAULT_CONFIG = {
     # Certificate defaults

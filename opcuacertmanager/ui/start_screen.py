@@ -7,8 +7,8 @@ from collections.abc import Callable
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from src.core.ca import create_ca
-from src.core.project_manager import (
+from opcuacertmanager.core.ca import create_ca
+from opcuacertmanager.core.project_manager import (
     add_recent_project,
     clean_invalid_recent_projects,
     create_project_structure,
@@ -16,10 +16,10 @@ from src.core.project_manager import (
     load_recent_projects,
     log_certificate,
 )
-from src.ui import theme
-from src.ui.dialogs import ask_new_password
-from src.ui.help_window import open_help
-from src.utils.config import load_config
+from opcuacertmanager.ui import theme
+from opcuacertmanager.ui.dialogs import ask_new_password
+from opcuacertmanager.ui.help_window import open_help
+from opcuacertmanager.utils.config import load_config
 
 
 class StartScreen:
@@ -360,13 +360,13 @@ class CreateCADialog:
         self.ca_created = True
         log_certificate(
             project_folder=self.project_path,
-            nombre_certificado="ca_cert",
-            tipo="ca",
-            ruta_completa=result["ca_cert_path"],
-            fecha_expiracion=result["fecha_expiracion"],
-            sujeto=result["sujeto"],
-            emisor=result["emisor"],
-            estado="created",
+            certificate_name="ca_cert",
+            certificate_type="ca",
+            file_path=result["ca_cert_path"],
+            expires_at=result["expires_at"],
+            subject=result["subject"],
+            issuer=result["issuer"],
+            status="created",
         )
         messagebox.showinfo("CA Created", f"Certificate Authority created successfully:\n\n{result['ca_cert_path']}", parent=self.top)
         self.top.grab_release()

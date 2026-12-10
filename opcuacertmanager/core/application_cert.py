@@ -12,7 +12,7 @@ The profile follows OPC UA Part 6 (application instance certificate):
 - RSA 2048 or 4096 with SHA-256.
 
 Server and client certificates differ only in their default Extended Key
-Usage, see :mod:`src.core.server_cert` and :mod:`src.core.client_cert`.
+Usage, see :mod:`opcuacertmanager.core.server_cert` and :mod:`opcuacertmanager.core.client_cert`.
 """
 
 from __future__ import annotations
@@ -28,14 +28,14 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from src.core.ca import (
+from opcuacertmanager.core.ca import (
     CLOCK_SKEW_ALLOWANCE,
     VALID_KEY_SIZES,
     build_subject,
     generate_ca_key,
     load_ca,
 )
-from src.utils.cert_export import (
+from opcuacertmanager.utils.cert_export import (
     ExportFormat,
     export_pfx,
     load_certificate,
@@ -288,7 +288,7 @@ def create_application_certificate(
 
     Returns:
         ``success``, ``cert_path``, ``key_path``, ``pfx_path``,
-        ``fecha_expiracion``, ``sujeto``, ``emisor``, ``serial_number``,
+        ``expires_at``, ``subject``, ``issuer``, ``serial_number``,
         ``warnings`` (self-check problems), and ``error``.
     """
     if certificate_name is None:
@@ -341,9 +341,9 @@ def create_application_certificate(
             "cert_path": str(cert_path),
             "key_path": str(key_path),
             "pfx_path": str(pfx_path) if create_pfx else None,
-            "fecha_expiracion": cert.not_valid_after_utc.isoformat(),
-            "sujeto": format_name(cert.subject),
-            "emisor": format_name(cert.issuer),
+            "expires_at": cert.not_valid_after_utc.isoformat(),
+            "subject": format_name(cert.subject),
+            "issuer": format_name(cert.issuer),
             "serial_number": format(cert.serial_number, "x"),
             "warnings": self_check(cert_path, key_path, ca_cert, key_password),
             "error": None,
@@ -354,9 +354,9 @@ def create_application_certificate(
             "cert_path": None,
             "key_path": None,
             "pfx_path": None,
-            "fecha_expiracion": None,
-            "sujeto": None,
-            "emisor": None,
+            "expires_at": None,
+            "subject": None,
+            "issuer": None,
             "serial_number": None,
             "warnings": [],
             "error": str(error),

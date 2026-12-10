@@ -16,7 +16,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 - [x] One settings dialog (**Options → Settings**) with a theme that follows Windows by default.
 - [x] Simpler Help menu.
 - [x] Interface split into a theme, shared widgets, and one module per screen, so the redesign does not touch the certificate logic.
-- [ ] English names for the package and for project files, with automatic upgrade of existing projects.
+- [x] English names for the package and for project files, with automatic upgrade of existing projects.
 - [ ] Stricter linting, type checks, and a coverage gate.
 
 ## 0.5.0: New interface

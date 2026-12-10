@@ -9,8 +9,8 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from src.ui import theme
-from src.utils.cert_export import MIN_PASSWORD_LENGTH
+from opcuacertmanager.ui import theme
+from opcuacertmanager.utils.cert_export import MIN_PASSWORD_LENGTH
 
 
 class PasswordDialog:

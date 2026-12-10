@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from cryptography import x509
 
-from src.core.ca import (
+from opcuacertmanager.core.ca import (
     build_ca_certificate,
     ca_key_is_encrypted,
     create_ca,
@@ -21,8 +21,8 @@ from src.core.ca import (
     refresh_crl,
     revoke_certificate,
 )
-from src.core.server_cert import create_server_certificate
-from src.utils.cert_export import PasswordRequiredError, load_certificate
+from opcuacertmanager.core.server_cert import create_server_certificate
+from opcuacertmanager.utils.cert_export import PasswordRequiredError, load_certificate
 
 
 def test_create_ca_writes_self_signed_ca(tmp_path: Path) -> None:
@@ -32,7 +32,7 @@ def test_create_ca_writes_self_signed_ca(tmp_path: Path) -> None:
     cert = x509.load_pem_x509_certificate(Path(result["ca_cert_path"]).read_bytes())
     assert cert.subject == cert.issuer
     cert.verify_directly_issued_by(cert)
-    assert result["sujeto"].startswith("C=AR")
+    assert result["subject"].startswith("C=AR")
 
     constraints = cert.extensions.get_extension_for_class(x509.BasicConstraints)
     assert constraints.critical and constraints.value.ca and constraints.value.path_length == 0
@@ -48,7 +48,7 @@ def test_create_ca_writes_self_signed_ca(tmp_path: Path) -> None:
 def test_empty_optional_subject_parts_are_omitted(tmp_path: Path) -> None:
     result = create_ca(tmp_path / "ca", state_name="", locality_name="", common_name="CA")
     assert result["success"]
-    assert result["sujeto"] == "C=ES, O=MiEmpresa, CN=CA"
+    assert result["subject"] == "C=ES, O=MiEmpresa, CN=CA"
 
 
 def test_ca_creates_empty_crl(tmp_path: Path) -> None:
@@ -77,7 +77,7 @@ def test_overwrite_flag_replaces_ca(tmp_path: Path) -> None:
     create_ca(folder, common_name="First CA")
     result = create_ca(folder, common_name="Second CA", overwrite=True)
     assert result["success"]
-    assert "Second CA" in result["sujeto"]
+    assert "Second CA" in result["subject"]
 
 
 @pytest.mark.parametrize("key_size", [1024, 3072, 8192])

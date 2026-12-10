@@ -39,7 +39,7 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 <a id="starting-the-application"></a>
 ## Iniciar la aplicación
 
-Desde la carpeta del repositorio, ejecutar `python -m src`. La pantalla de inicio ofrece:
+Desde la carpeta del repositorio, ejecutar `python -m opcuacertmanager`. La pantalla de inicio ofrece:
 
 - **Create New Project**: pide un nombre y una carpeta, crea el proyecto y después pide crear la CA.
 - **Open Existing Project**: abre una carpeta que contiene un proyecto.
@@ -213,7 +213,7 @@ La aplicación lleva dos registros:
 | Registro | Dónde | Contenido | Se conserva |
 |---|---|---|---|
 | Activity Log | Panel inferior de la ventana principal | Mensajes de esta sesión: proyecto cargado, certificados creados, advertencias y errores (incluidas las filas de lote fallidas). | Hasta cerrar la ventana o hacer clic en **Clear Log**. |
-| Certificate Log | Pestaña **Certificate Log**, archivo `registro_certificados.csv` en la carpeta del proyecto | Una fila por cada certificado creado o revocado en el proyecto. | Siempre. Es el historial del proyecto. |
+| Certificate Log | Pestaña **Certificate Log**, archivo `certificate_log.csv` en la carpeta del proyecto | Una fila por cada certificado creado o revocado en el proyecto. | Siempre. Es el historial del proyecto. |
 
 <a id="the-certificate-log-tab"></a>
 ### La pestaña Certificate Log
@@ -256,7 +256,7 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 <a id="the-log-file"></a>
 ### El archivo de registro
 
-`registro_certificados.csv`, en la carpeta del proyecto, es un archivo separado por comas con las columnas `timestamp, nombre_certificado, tipo, ruta_completa, fecha_expiracion, sujeto, emisor, estado` (los nombres en español se mantienen por compatibilidad con proyectos anteriores). Se puede abrir, o abrir la copia exportada, en Excel o cualquier planilla. No editarlo a mano con la aplicación abierta; para dejar constancia de un cambio, hacerlo con la aplicación.
+`certificate_log.csv`, en la carpeta del proyecto, es un archivo separado por comas con las columnas `timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`. Los proyectos creados con la versión 0.3.x o anterior tenían nombres de archivo y de columna en español (`config_proyecto.json`, `registro_certificados.csv`); se renombran solos la primera vez que se abre el proyecto, sin cambiar ninguna fila. Se puede abrir, o abrir la copia exportada, en Excel o cualquier planilla. No editarlo a mano con la aplicación abierta; para dejar constancia de un cambio, hacerlo con la aplicación.
 
 <a id="menus-and-settings"></a>
 ## Menús y configuración
@@ -354,8 +354,8 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 
 ```text
 <proyecto>\
-├── config_proyecto.json        configuración del proyecto: carpetas y valores por defecto del sujeto
-├── registro_certificados.csv   registro de certificados (solo crece)
+├── project_config.json         configuración del proyecto: carpetas y valores por defecto del sujeto
+├── certificate_log.csv         registro de certificados (solo crece)
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
@@ -363,7 +363,7 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
 ├── config.json                 configuración
-└── proyectos_recientes.json    proyectos recientes
+└── recent_projects.json        proyectos recientes
 ```
 
 <a id="troubleshooting"></a>

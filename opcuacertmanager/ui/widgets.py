@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import scrolledtext, ttk
 
-from src.ui import theme
+from opcuacertmanager.ui import theme
 
 KEY_SIZES = ("2048", "4096")
 EXPORT_FORMATS = ("PEM", "DER")

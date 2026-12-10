@@ -5,14 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from src.core.application_cert import format_name
-from src.core.ca import CRL_PEM_FILE, revoke_certificate
-from src.core.project_manager import export_log_to_csv, get_certificate_log, log_certificate
-from src.ui import dialogs, theme
-from src.ui.context import CA_CHANGED, LOG_CHANGED
-from src.ui.views.base import View
-from src.ui.widgets import make_table
-from src.utils.cert_export import load_certificate
+from opcuacertmanager.core.application_cert import format_name
+from opcuacertmanager.core.ca import CRL_PEM_FILE, revoke_certificate
+from opcuacertmanager.core.project_manager import export_log_to_csv, get_certificate_log, log_certificate
+from opcuacertmanager.ui import dialogs, theme
+from opcuacertmanager.ui.context import CA_CHANGED, LOG_CHANGED
+from opcuacertmanager.ui.views.base import View
+from opcuacertmanager.ui.widgets import make_table
+from opcuacertmanager.utils.cert_export import load_certificate
 
 
 class LogView(View):
@@ -44,8 +44,8 @@ class LogView(View):
         self.tree.delete(*self.tree.get_children())
         for entry in get_certificate_log(self.context.project_path):
             self.tree.insert("", "end", values=(
-                entry.get("timestamp", "")[:19], entry.get("nombre_certificado", ""), entry.get("tipo", ""),
-                entry.get("estado", ""), entry.get("fecha_expiracion", "")[:10], entry.get("sujeto", ""), entry.get("ruta_completa", ""),
+                entry.get("timestamp", "")[:19], entry.get("certificate_name", ""), entry.get("certificate_type", ""),
+                entry.get("status", ""), entry.get("expires_at", "")[:10], entry.get("subject", ""), entry.get("file_path", ""),
             ))
 
     def selected(self) -> tuple[str, str, str] | None:

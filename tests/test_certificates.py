@@ -13,16 +13,16 @@ from cryptography import x509
 from cryptography.hazmat.primitives.serialization import pkcs12
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
-from src.core.application_cert import (
+from opcuacertmanager.core.application_cert import (
     build_san_entries,
     suggest_application_uri,
     validate_application_uri,
     validate_certificate_name,
 )
-from src.core.ca import create_ca
-from src.core.client_cert import create_client_certificate
-from src.core.server_cert import create_server_certificate
-from src.utils.cert_export import PasswordRequiredError, load_certificate, load_private_key
+from opcuacertmanager.core.ca import create_ca
+from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.server_cert import create_server_certificate
+from opcuacertmanager.utils.cert_export import PasswordRequiredError, load_certificate, load_private_key
 
 URI = "URI:urn:plant:app"
 

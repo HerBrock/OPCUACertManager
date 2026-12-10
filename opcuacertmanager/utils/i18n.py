@@ -4,13 +4,13 @@ Internationalization (i18n) module for OPC UA Certificate Manager.
 This module provides translation support for the application UI.
 
 Usage:
-    from src.utils.i18n import Translator
+    from opcuacertmanager.utils.i18n import Translator
     
     _ = Translator("en")
     title = _("app.title")
     
     # Or with dynamic language:
-    from src.utils.config import load_config
+    from opcuacertmanager.utils.config import load_config
     config = load_config()
     lang = config.get("language", "en")
     _ = Translator(lang)
@@ -169,7 +169,7 @@ def get_translator(lang_code: Optional[str] = None) -> Translator:
         # Auto-detect language from config
         if lang_code is None:
             try:
-                from src.utils.config import load_config
+                from opcuacertmanager.utils.config import load_config
                 config = load_config()
                 lang_code = config.get("language", "en")
             except Exception:
@@ -188,7 +188,7 @@ def _(key: str, default: Optional[str] = None) -> str:
     Shorthand function for translation.
     
     Usage:
-        from src.utils.i18n import _
+        from opcuacertmanager.utils.i18n import _
         
         title = _("app.title")
     

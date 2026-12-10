@@ -5,7 +5,7 @@ from __future__ import annotations
 import struct
 import xml.etree.ElementTree as ET
 
-from src.ui import theme
+from opcuacertmanager.ui import theme
 
 
 def test_brand_files_exist() -> None:

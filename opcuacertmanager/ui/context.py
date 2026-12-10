@@ -17,11 +17,11 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import Any
 
-from src.core.ca import ca_key_is_encrypted, load_ca
-from src.core.project_manager import get_ca_folder, has_valid_ca, save_project_config
-from src.ui import dialogs
-from src.utils.cert_export import PasswordRequiredError
-from src.utils.i18n import get_translator
+from opcuacertmanager.core.ca import ca_key_is_encrypted, load_ca
+from opcuacertmanager.core.project_manager import get_ca_folder, has_valid_ca, save_project_config
+from opcuacertmanager.ui import dialogs
+from opcuacertmanager.utils.cert_export import PasswordRequiredError
+from opcuacertmanager.utils.i18n import get_translator
 
 # Events
 CA_CREATED = "ca_created"

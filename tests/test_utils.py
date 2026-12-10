@@ -9,11 +9,11 @@ import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
-from src.core.ca import load_ca
-from src.utils import cert_export, config
-from src.utils.i18n import Translator
+from opcuacertmanager.core.ca import load_ca
+from opcuacertmanager.utils import cert_export, config
+from opcuacertmanager.utils.i18n import Translator
 
-LOCALES = Path(__file__).resolve().parent.parent / "src" / "locales"
+LOCALES = Path(__file__).resolve().parent.parent / "opcuacertmanager" / "locales"
 
 
 def _keys(data: dict, prefix: str = "") -> set[str]:
@@ -47,7 +47,7 @@ def test_detect_system_language(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_user_files_and_legacy_migration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.utils import paths
+    from opcuacertmanager.utils import paths
 
     home = tmp_path / "home"
     monkeypatch.setenv("OPCUACERTMANAGER_HOME", str(home))
@@ -59,6 +59,19 @@ def test_user_files_and_legacy_migration(tmp_path: Path, monkeypatch: pytest.Mon
     assert target == home / "config.json"
     assert target.read_text(encoding="utf-8") == '{"theme": "dark"}'
     assert paths.user_file("other.json") == home / "other.json"
+
+
+def test_spanish_recent_projects_file_is_renamed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from opcuacertmanager.utils import paths
+
+    monkeypatch.setenv("OPCUACERTMANAGER_HOME", str(tmp_path))
+    monkeypatch.setitem(paths._LEGACY_LOCATIONS, "recent_projects.json", [])
+    (tmp_path / "proyectos_recientes.json").write_text("[]", encoding="utf-8")
+
+    target = paths.user_file("recent_projects.json")
+    assert target == tmp_path / "recent_projects.json"
+    assert target.read_text(encoding="utf-8") == "[]"
+    assert not (tmp_path / "proyectos_recientes.json").exists()
 
 
 def test_corrupt_config_falls_back_to_defaults() -> None:

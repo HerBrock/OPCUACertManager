@@ -6,9 +6,9 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from typing import Callable
 
-from src.ui.help_window import open_help
-from src.utils.config import load_config
-from src.utils.i18n import get_translator
+from opcuacertmanager.ui.help_window import open_help
+from opcuacertmanager.utils.config import load_config
+from opcuacertmanager.utils.i18n import get_translator
 
 
 class MenuBar:
@@ -108,7 +108,7 @@ class MenuBar:
 
     def _populate_recent_projects(self, menu: tk.Menu) -> None:
         """Populate the recent-project submenu."""
-        from src.core.project_manager import load_recent_projects
+        from opcuacertmanager.core.project_manager import load_recent_projects
 
         recent = load_recent_projects()
         if not recent:
@@ -150,7 +150,7 @@ class MenuBar:
 
     def _on_settings(self) -> None:
         """Open the global settings dialog."""
-        from src.ui.settings_dialog import show_settings_dialog
+        from opcuacertmanager.ui.settings_dialog import show_settings_dialog
 
         show_settings_dialog(self.root, on_settings_changed=self._handle_settings_changed)
 
@@ -177,7 +177,7 @@ class MenuBar:
 
     def _on_about(self) -> None:
         """Display application and version information."""
-        from src import __version__
+        from opcuacertmanager import __version__
 
         messagebox.showinfo(
             "About OPC UA Certificate Manager",
