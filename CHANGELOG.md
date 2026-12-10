@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - New interface: sv-ttk (Sun Valley) theme in the graphite and green brand, following the Windows light or dark mode, with the Interlock logo in the header and start screen.
