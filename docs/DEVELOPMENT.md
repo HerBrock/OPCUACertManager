@@ -38,8 +38,10 @@ docs/               user guide, batch CSV reference and sample, architecture, de
 python -m pytest                     # all tests
 python -m pytest tests/test_ca.py    # one file
 python -m pytest -k batch            # tests whose name contains "batch"
-python -m pytest --cov=opcuacertmanager --cov-report=term-missing
+python -m pytest --cov              # with coverage; fails below the minimum
 ```
+
+The minimum total coverage is `fail_under` in `pyproject.toml` (75 %). CI checks it on Linux. Raise it when coverage grows; never lower it to make a change pass.
 
 | File | Covers |
 |---|---|
@@ -60,14 +62,20 @@ Rules for tests:
 - On Linux without a desktop, run the UI tests with `xvfb-run -a python -m pytest`.
 - Every bug fix needs a test that fails before the fix.
 
-## Linting
+## Linting, formatting, and types
 
 ```bash
-ruff check opcuacertmanager tests tools    # rules: pyflakes (F), syntax errors (E9), import order (I)
-ruff check --fix opcuacertmanager tests tools  # apply safe fixes
+ruff check opcuacertmanager tests tools         # lint
+ruff check --fix opcuacertmanager tests tools   # apply safe fixes
+ruff format opcuacertmanager tests tools        # format the code
+mypy                                            # type check opcuacertmanager and tools
+mypy --platform win32                           # also check the Windows-only code paths
 ```
 
-The rule set is defined in `pyproject.toml` and is intentionally small; the [roadmap](ROADMAP.md) plans to widen it.
+CI runs all four (the formatter with `--check`) and fails on any finding. The settings are in `pyproject.toml`:
+
+- **Ruff lint rules:** pycodestyle (`E`, `W`), pyflakes (`F`), import order (`I`), bugbear (`B`), pyupgrade (`UP`), simplify (`SIM`), blind `except` (`BLE`), naming (`N`), comprehensions (`C4`), `PIE`, and Ruff's own rules (`RUF`). Line length (120) is left to the formatter.
+- **mypy:** every function has type hints (`disallow_untyped_defs`), bodies are checked, and unused `# type: ignore` comments are errors. When an ignore is unavoidable, name the error code and say why on the same line.
 
 ## Coding conventions
 

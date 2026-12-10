@@ -22,6 +22,7 @@ from typing import Literal
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.types import PublicKeyTypes
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 ExportFormat = Literal["PEM", "DER"]
@@ -58,9 +59,7 @@ def serialize_private_key(private_key: rsa.RSAPrivateKey, password: str | None =
     """Return a private key as PKCS#8 PEM, encrypted when a password is given."""
     validate_password(password)
     encryption: serialization.KeySerializationEncryption = (
-        serialization.BestAvailableEncryption(password.encode("utf-8"))
-        if password
-        else serialization.NoEncryption()
+        serialization.BestAvailableEncryption(password.encode("utf-8")) if password else serialization.NoEncryption()
     )
     return private_key.private_bytes(
         encoding=serialization.Encoding.PEM,
@@ -93,9 +92,7 @@ def load_private_key(path: str | Path, password: str | None = None) -> rsa.RSAPr
     """
     data = Path(path).read_bytes()
     try:
-        key = serialization.load_pem_private_key(
-            data, password=password.encode("utf-8") if password else None
-        )
+        key = serialization.load_pem_private_key(data, password=password.encode("utf-8") if password else None)
     except TypeError as error:
         if password:
             raise ValueError(f"{Path(path).name} is not encrypted; leave the password empty.") from error
@@ -137,9 +134,7 @@ def export_pfx(
     """
     validate_password(password)
     encryption: serialization.KeySerializationEncryption = (
-        serialization.BestAvailableEncryption(password.encode("utf-8"))
-        if password
-        else serialization.NoEncryption()
+        serialization.BestAvailableEncryption(password.encode("utf-8")) if password else serialization.NoEncryption()
     )
     data = pkcs12.serialize_key_and_certificates(
         name=(friendly_name or "").encode("utf-8") or None,
@@ -177,3 +172,10 @@ def convert_certificate(
     output_path = Path(output_path)
     output_path.write_bytes(serialize_certificate(load_certificate(input_path), output_format))
     return str(output_path)
+
+
+def same_public_key(first: PublicKeyTypes, second: PublicKeyTypes) -> bool:
+    """Return True if two public keys of any algorithm are the same key."""
+    encoding = serialization.Encoding.DER
+    key_format = serialization.PublicFormat.SubjectPublicKeyInfo
+    return first.public_bytes(encoding, key_format) == second.public_bytes(encoding, key_format)

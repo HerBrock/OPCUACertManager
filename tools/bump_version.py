@@ -59,7 +59,7 @@ def bump(
         raise ValueError(f"{changelog_file.name} has no '{UNRELEASED}' section")
     start = changelog.index(UNRELEASED) + len(UNRELEASED)
     next_section = changelog.find("\n## [", start)
-    body = changelog[start:next_section if next_section != -1 else None]
+    body = changelog[start : next_section if next_section != -1 else None]
     if not body.strip():
         raise ValueError("The Unreleased section is empty: nothing to release")
 
@@ -68,9 +68,7 @@ def bump(
     changelog_file.write_text(changelog, encoding="utf-8")
 
     source = version_file.read_text(encoding="utf-8")
-    version_file.write_text(
-        VERSION_LINE.sub(f'__version__ = "{new_version}"', source, count=1), encoding="utf-8"
-    )
+    version_file.write_text(VERSION_LINE.sub(f'__version__ = "{new_version}"', source, count=1), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

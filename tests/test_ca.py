@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -41,8 +41,8 @@ def test_create_ca_writes_self_signed_ca(tmp_path: Path) -> None:
     ski = cert.extensions.get_extension_for_class(x509.SubjectKeyIdentifier).value
     aki = cert.extensions.get_extension_for_class(x509.AuthorityKeyIdentifier).value
     assert aki.key_identifier == ski.digest
-    assert cert.not_valid_before_utc < datetime.now(timezone.utc)
-    assert (cert.not_valid_after_utc - datetime.now(timezone.utc)).days in (99, 100)
+    assert cert.not_valid_before_utc < datetime.now(UTC)
+    assert (cert.not_valid_after_utc - datetime.now(UTC)).days in (99, 100)
 
 
 def test_empty_optional_subject_parts_are_omitted(tmp_path: Path) -> None:

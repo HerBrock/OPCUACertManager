@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
+from functools import partial
 from tkinter import filedialog, messagebox
-from typing import Callable
 
 from opcuacertmanager.ui.help_window import open_help
 from opcuacertmanager.utils.config import load_config
-from opcuacertmanager.utils.i18n import get_translator
+from opcuacertmanager.utils.i18n import Translator, get_translator
 
 
 class MenuBar:
@@ -37,7 +38,7 @@ class MenuBar:
         self._create_menu()
 
     @property
-    def translator(self):
+    def translator(self) -> Translator:
         """Return the current application translator."""
         return get_translator(load_config().get("language", "en"))
 
@@ -120,7 +121,7 @@ class MenuBar:
             display_name = name[:40] + "..." if len(name) > 40 else name
             menu.add_command(
                 label=display_name,
-                command=lambda selected_path=path: self._open_recent_project(selected_path),
+                command=partial(self._open_recent_project, path),
             )
 
     def _open_recent_project(self, project_path: str) -> None:

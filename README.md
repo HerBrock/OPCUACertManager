@@ -90,7 +90,7 @@ The start screen lets you create your first project. Press **F1** at any time to
 
 ### Built with
 
-Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · ruff · GitHub Actions (Linux and Windows)
+Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · ruff · mypy · GitHub Actions (Linux and Windows)
 
 ### Project layout on disk
 
@@ -126,7 +126,9 @@ Issues and pull requests are welcome. Before opening a pull request:
 ```bash
 pip install -r requirements-dev.txt
 ruff check opcuacertmanager tests tools
-python -m pytest
+ruff format --check opcuacertmanager tests tools
+mypy
+python -m pytest --cov
 ```
 
 See the [Development Guide](docs/DEVELOPMENT.md) for details.

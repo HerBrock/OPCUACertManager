@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import tkinter as tk
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -132,12 +134,8 @@ class StartScreen:
             last_opened = project.get("last_opened", "Unknown")
             project_frame = ttk.Frame(content_frame, padding=8)
             project_frame.pack(fill="x", pady=2)
-            ttk.Label(project_frame, text=project_name, style=theme.HEADING).grid(
-                row=0, column=0, sticky="w"
-            )
-            ttk.Label(project_frame, text=project_path, style=theme.MUTED).grid(
-                row=1, column=0, sticky="w"
-            )
+            ttk.Label(project_frame, text=project_name, style=theme.HEADING).grid(row=0, column=0, sticky="w")
+            ttk.Label(project_frame, text=project_path, style=theme.MUTED).grid(row=1, column=0, sticky="w")
             ttk.Label(project_frame, text=f"Last opened: {last_opened}", style=theme.MUTED).grid(
                 row=2, column=0, sticky="w"
             )
@@ -145,7 +143,7 @@ class StartScreen:
                 project_frame,
                 text="Open",
                 width=12,
-                command=lambda path=project_path: self._open_project(path),
+                command=partial(self._open_project, project_path),
             ).grid(row=0, column=1, rowspan=3, padx=(15, 0))
             project_frame.columnconfigure(0, weight=1)
             if index < len(recent_projects) - 1:
@@ -170,10 +168,12 @@ class StartScreen:
             if ca_dialog.ca_created:
                 self._open_project(str(project_path))
         except FileExistsError:
-            messagebox.showerror("Project Already Exists", f"The project folder already exists:\n\n{project_folder}", parent=self.root)
+            messagebox.showerror(
+                "Project Already Exists", f"The project folder already exists:\n\n{project_folder}", parent=self.root
+            )
         except OSError as error:
             messagebox.showerror("File System Error", f"The project could not be created:\n\n{error}", parent=self.root)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - last resort, shown to the user
             messagebox.showerror("Unexpected Error", f"An unexpected error occurred:\n\n{error}", parent=self.root)
 
     def _open_existing_project(self) -> None:
@@ -182,7 +182,9 @@ class StartScreen:
         if not project_folder:
             return
         if not is_valid_project(project_folder):
-            messagebox.showerror("Invalid Project", "The selected folder is not a valid certificate project.", parent=self.root)
+            messagebox.showerror(
+                "Invalid Project", "The selected folder is not a valid certificate project.", parent=self.root
+            )
             return
         add_recent_project(project_folder)
         self._open_project(project_folder)
@@ -190,7 +192,9 @@ class StartScreen:
     def _open_project(self, project_path: str) -> None:
         """Validate and pass a project path to the application callback."""
         if not is_valid_project(project_path):
-            messagebox.showerror("Invalid Project", f"The selected project is no longer valid:\n\n{project_path}", parent=self.root)
+            messagebox.showerror(
+                "Invalid Project", f"The selected project is no longer valid:\n\n{project_path}", parent=self.root
+            )
             self._load_recent_projects()
             return
         add_recent_project(project_path)
@@ -224,7 +228,9 @@ class CreateProjectDialog:
         ttk.Label(frame, text="Parent Folder:").grid(row=1, column=0, sticky="w", padx=(0, 8), pady=5)
         self.parent_folder_entry = ttk.Entry(frame, width=46)
         self.parent_folder_entry.grid(row=1, column=1, sticky="ew", pady=5)
-        ttk.Button(frame, text="Browse...", command=self._browse_parent_folder, width=12).grid(row=1, column=2, padx=(8, 0), pady=5)
+        ttk.Button(frame, text="Browse...", command=self._browse_parent_folder, width=12).grid(
+            row=1, column=2, padx=(8, 0), pady=5
+        )
         button_frame = ttk.Frame(frame)
         button_frame.grid(row=2, column=0, columnspan=3, pady=(20, 0))
         ttk.Button(button_frame, text="Create", command=self._create, width=12).pack(side="left", padx=5)
@@ -248,7 +254,9 @@ class CreateProjectDialog:
             messagebox.showwarning("Project Name Required", "Enter a name for the new project.", parent=self.top)
             return
         if any(character in project_name for character in '\\/:*?"<>|'):
-            messagebox.showwarning("Invalid Project Name", "The project name contains invalid Windows characters.", parent=self.top)
+            messagebox.showwarning(
+                "Invalid Project Name", "The project name contains invalid Windows characters.", parent=self.top
+            )
             return
         if not parent_folder or not Path(parent_folder).is_dir():
             messagebox.showwarning("Invalid Parent Folder", "Select an existing parent folder.", parent=self.top)
@@ -260,10 +268,8 @@ class CreateProjectDialog:
     def _cancel(self) -> None:
         """Cancel the dialog."""
         self.result = None
-        try:
+        with contextlib.suppress(tk.TclError):
             self.top.grab_release()
-        except tk.TclError:
-            pass
         self.top.destroy()
 
 
@@ -289,7 +295,9 @@ class CreateCADialog:
         main_frame = ttk.Frame(self.top, padding=20)
         main_frame.pack(fill="both", expand=True)
         ttk.Label(main_frame, text="Configure Certificate Authority (CA)", style=theme.HEADING).pack(pady=(0, 10))
-        ttk.Label(main_frame, text="Fields marked with * are required. The CA cannot be changed later.", style=theme.MUTED).pack(pady=(0, 15))
+        ttk.Label(
+            main_frame, text="Fields marked with * are required. The CA cannot be changed later.", style=theme.MUTED
+        ).pack(pady=(0, 15))
         form_frame = ttk.Frame(main_frame)
         form_frame.pack(fill="both", expand=True)
         self.cn_entry = self._entry(form_frame, 0, "Common Name (CN) *")
@@ -300,9 +308,13 @@ class CreateCADialog:
         self.validity_entry = self._entry(form_frame, 5, "Validity (days)", "3650")
         ttk.Label(form_frame, text="Key Size").grid(row=6, column=0, sticky="w", padx=5, pady=5)
         self.key_size_var = tk.StringVar(value="2048")
-        ttk.Combobox(form_frame, textvariable=self.key_size_var, values=("2048", "4096"), state="readonly", width=10).grid(row=6, column=1, sticky="w", padx=5, pady=5)
+        ttk.Combobox(
+            form_frame, textvariable=self.key_size_var, values=("2048", "4096"), state="readonly", width=10
+        ).grid(row=6, column=1, sticky="w", padx=5, pady=5)
         self.protect_key_var = tk.BooleanVar(value=True)
-        ttk.Checkbutton(form_frame, text="Protect the CA private key with a password (recommended)", variable=self.protect_key_var).grid(row=7, column=0, columnspan=2, sticky="w", padx=5, pady=5)
+        ttk.Checkbutton(
+            form_frame, text="Protect the CA private key with a password (recommended)", variable=self.protect_key_var
+        ).grid(row=7, column=0, columnspan=2, sticky="w", padx=5, pady=5)
         form_frame.columnconfigure(1, weight=1)
         button_frame = ttk.Frame(main_frame)
         button_frame.pack(pady=(20, 0))
@@ -329,7 +341,9 @@ class CreateCADialog:
         state = self.state_entry.get().strip()
         locality = self.locality_entry.get().strip()
         if not cn or not org or not country:
-            messagebox.showerror("Missing Required Field", "CN, Organization, and Country are required.", parent=self.top)
+            messagebox.showerror(
+                "Missing Required Field", "CN, Organization, and Country are required.", parent=self.top
+            )
             return
         try:
             validity = int(self.validity_entry.get().strip())
@@ -340,7 +354,11 @@ class CreateCADialog:
             return
         key_password = None
         if self.protect_key_var.get():
-            key_password = ask_new_password(self.top, "CA Key Password", "Choose a password for the CA private key. You will need it to issue and revoke certificates. It cannot be recovered.")
+            key_password = ask_new_password(
+                self.top,
+                "CA Key Password",
+                "Choose a password for the CA private key. You will need it to issue and revoke certificates. It cannot be recovered.",
+            )
             if key_password is None:
                 return
         result = create_ca(
@@ -355,7 +373,9 @@ class CreateCADialog:
             validity_days=validity,
         )
         if not result.get("success"):
-            messagebox.showerror("CA Creation Failed", f"Error creating CA:\n\n{result.get('error', 'Unknown error')}", parent=self.top)
+            messagebox.showerror(
+                "CA Creation Failed", f"Error creating CA:\n\n{result.get('error', 'Unknown error')}", parent=self.top
+            )
             return
         self.ca_created = True
         log_certificate(
@@ -368,15 +388,15 @@ class CreateCADialog:
             issuer=result["issuer"],
             status="created",
         )
-        messagebox.showinfo("CA Created", f"Certificate Authority created successfully:\n\n{result['ca_cert_path']}", parent=self.top)
+        messagebox.showinfo(
+            "CA Created", f"Certificate Authority created successfully:\n\n{result['ca_cert_path']}", parent=self.top
+        )
         self.top.grab_release()
         self.top.destroy()
 
     def _cancel(self) -> None:
         """Cancel CA creation."""
         self.ca_created = False
-        try:
+        with contextlib.suppress(tk.TclError):
             self.top.grab_release()
-        except tk.TclError:
-            pass
         self.top.destroy()

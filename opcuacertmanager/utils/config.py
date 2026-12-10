@@ -26,7 +26,6 @@ DEFAULT_CONFIG = {
     "key_size_ca": 2048,
     "key_size_server": 2048,
     "key_size_client": 2048,
-
     # v0.2.0: Global settings
     "theme": "system",  # "system", "light" or "dark"
     "language": "en",  # "en" or "es"
@@ -76,7 +75,7 @@ def load_config() -> dict[str, Any]:
         return config
 
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
+        with open(config_path, encoding="utf-8") as f:
             data = json.load(f)
 
         if not isinstance(data, dict):
@@ -87,7 +86,7 @@ def load_config() -> dict[str, Any]:
         config.update(data)
         return config
 
-    except Exception:
+    except (OSError, ValueError):
         return DEFAULT_CONFIG.copy()
 
 
@@ -113,7 +112,7 @@ def get_theme() -> str:
         "light" or "dark"
     """
     config = load_config()
-    return config.get("theme", "light")
+    return str(config.get("theme", "light"))
 
 
 def get_language() -> str:
@@ -124,7 +123,7 @@ def get_language() -> str:
         Language code (e.g., "en", "es")
     """
     config = load_config()
-    return config.get("language", "en")
+    return str(config.get("language", "en"))
 
 
 def get_export_format() -> str:
@@ -135,4 +134,4 @@ def get_export_format() -> str:
         "PEM" or "DER"
     """
     config = load_config()
-    return config.get("default_export_format", "PEM")
+    return str(config.get("default_export_format", "PEM"))

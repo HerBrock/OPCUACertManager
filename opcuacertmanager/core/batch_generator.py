@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 from cryptography import x509
 
@@ -174,10 +175,7 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
         except ValueError as error:
             errors.append(str(error))
     if uri_count != 1:
-        errors.append(
-            "SAN must contain exactly one URI: entry with the OPC UA ApplicationUri "
-            f"(found {uri_count})"
-        )
+        errors.append(f"SAN must contain exactly one URI: entry with the OPC UA ApplicationUri (found {uri_count})")
 
     if errors:
         return ValidationError(
@@ -343,7 +341,7 @@ class BatchGenerator:
         """Reset counters for a new list of certificates."""
         self.progress = BatchProgress(len(self.certificates), 0, 0, 0, 0, False, "")
 
-    def validate_row(self, row: dict[str, str], row_number: int) -> ValidationError | None:
+    def validate_row(self, row: dict[str, str | None], row_number: int) -> ValidationError | None:
         """Validate a single CSV row (see :func:`validate_row`)."""
         return validate_row(row, row_number)
 
@@ -361,8 +359,7 @@ class BatchGenerator:
         ]
         self._reset_progress()
         self._update_progress(
-            f"Loaded {len(self.certificates)} valid certificates from CSV "
-            f"({len(self.validation_errors)} invalid rows)"
+            f"Loaded {len(self.certificates)} valid certificates from CSV ({len(self.validation_errors)} invalid rows)"
         )
         return len(self.certificates), self.validation_errors
 
@@ -435,7 +432,7 @@ class BatchGenerator:
         certificate_type = cert.certificate_type.value
         try:
             validate_certificate_name(cert.certificate_name)
-            common_args = {
+            common_args: dict[str, Any] = {
                 "ca_folder": str(self.ca_folder),
                 "key_size": cert.key_size,
                 "country_name": cert.country,
@@ -466,7 +463,7 @@ class BatchGenerator:
                     project_folder=self.project_path,
                     certificate_name=cert.certificate_name,
                     certificate_type=certificate_type,
-                    file_path=cert_path,
+                    file_path=str(cert_path),
                     expires_at=result["expires_at"],
                     subject=result["subject"],
                     issuer=result["issuer"],

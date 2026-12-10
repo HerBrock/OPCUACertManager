@@ -32,8 +32,14 @@ LOG_CHANGED = "log_changed"  # a row was added to the certificate log
 class AppContext:
     """The open project, settings, and services available to every view."""
 
-    def __init__(self, root: tk.Misc, project_path: Path, config: dict[str, Any], global_config: dict[str, Any],
-                 log: Callable[[str, str], None]) -> None:
+    def __init__(
+        self,
+        root: tk.Misc,
+        project_path: Path,
+        config: dict[str, Any],
+        global_config: dict[str, Any],
+        log: Callable[[str, str], None],
+    ) -> None:
         self.root = root
         self.project_path = project_path
         self.config = config
@@ -60,7 +66,8 @@ class AppContext:
 
     def project_folder(self, kind: str) -> Path:
         """Return the configured output folder for ``server`` or ``client``."""
-        return (self.project_path / self.config.get(f"{kind}_folder", f"certs/{kind}")).resolve()
+        folder = str(self.config.get(f"{kind}_folder", f"certs/{kind}"))
+        return (self.project_path / folder).resolve()
 
     def save_setting(self, key: str, value: Any) -> None:
         """Store a value in the project configuration."""

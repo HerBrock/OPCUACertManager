@@ -5,7 +5,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -39,7 +39,9 @@ def _create(kind: str, out: Path, ca_folder: Path, **kwargs):
 
 
 @pytest.mark.parametrize("kind", ["server", "client"])
-def test_certificate_matches_opc_ua_profile(kind: str, tmp_path: Path, ca_folder: Path, ca_cert: x509.Certificate) -> None:
+def test_certificate_matches_opc_ua_profile(
+    kind: str, tmp_path: Path, ca_folder: Path, ca_cert: x509.Certificate
+) -> None:
     result = _create(kind, tmp_path / "out", ca_folder, common_name=f"{kind}-1", certificate_name=f"{kind}_1")
 
     assert result["success"], result["error"]
@@ -66,7 +68,7 @@ def test_certificate_matches_opc_ua_profile(kind: str, tmp_path: Path, ca_folder
     aki = ext.get_extension_for_class(x509.AuthorityKeyIdentifier).value
     assert aki.key_identifier == ca_ski.digest
 
-    assert cert.not_valid_before_utc < datetime.now(timezone.utc)
+    assert cert.not_valid_before_utc < datetime.now(UTC)
     key = load_private_key(result["key_path"])
     assert key.public_key().public_numbers() == cert.public_key().public_numbers()
     assert Path(result["key_path"]).name == f"{kind}_1_key.pem"
@@ -78,7 +80,10 @@ def test_san_entries_are_typed(kind: str, tmp_path: Path, ca_folder: Path) -> No
     san = load_certificate(result["cert_path"]).extensions.get_extension_for_class(x509.SubjectAlternativeName).value
     assert san.get_values_for_type(x509.UniformResourceIdentifier) == ["urn:plant:app"]
     assert san.get_values_for_type(x509.DNSName) == ["host.local"]
-    assert san.get_values_for_type(x509.IPAddress) == [ipaddress.ip_address("192.168.1.10"), ipaddress.ip_address("::1")]
+    assert san.get_values_for_type(x509.IPAddress) == [
+        ipaddress.ip_address("192.168.1.10"),
+        ipaddress.ip_address("::1"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -119,10 +124,20 @@ def test_validity_cannot_exceed_ca(tmp_path: Path, ca_folder: Path) -> None:
 
 @pytest.mark.parametrize(
     ("export_format", "extension", "is_pem"),
-    [("PEM", ".pem", True), ("PEM", ".crt", True), ("DER", ".cer", False), ("DER", ".crt", False), ("DER", None, False)],
+    [
+        ("PEM", ".pem", True),
+        ("PEM", ".crt", True),
+        ("DER", ".cer", False),
+        ("DER", ".crt", False),
+        ("DER", None, False),
+    ],
 )
-def test_export_formats(export_format: str, extension: str | None, is_pem: bool, tmp_path: Path, ca_folder: Path) -> None:
-    result = create_server_certificate(tmp_path, ca_folder, san_list=[URI], export_format=export_format, cert_extension=extension)
+def test_export_formats(
+    export_format: str, extension: str | None, is_pem: bool, tmp_path: Path, ca_folder: Path
+) -> None:
+    result = create_server_certificate(
+        tmp_path, ca_folder, san_list=[URI], export_format=export_format, cert_extension=extension
+    )
     assert result["success"], result["error"]
     path = Path(result["cert_path"])
     assert path.suffix == (extension or ".cer")
@@ -216,6 +231,8 @@ def test_uri_helpers() -> None:
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions only")
 def test_private_key_and_pfx_are_owner_only(tmp_path: Path, ca_folder: Path) -> None:
-    result = create_server_certificate(tmp_path, ca_folder, san_list=[URI], create_pfx=True, pfx_password="pfx-secret-1")
+    result = create_server_certificate(
+        tmp_path, ca_folder, san_list=[URI], create_pfx=True, pfx_password="pfx-secret-1"
+    )
     assert os.stat(result["key_path"]).st_mode & 0o077 == 0
     assert os.stat(result["pfx_path"]).st_mode & 0o077 == 0

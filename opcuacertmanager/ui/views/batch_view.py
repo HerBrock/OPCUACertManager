@@ -28,17 +28,24 @@ class BatchView(View):
         frame = ttk.Frame(self.frame, padding=theme.PAD_LARGE)
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
-        pad = {"padx": theme.PAD_SMALL, "pady": theme.PAD_SMALL}
-        ttk.Label(frame, text="Batch Certificate Generation", style=theme.HEADING).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, theme.PAD_LARGE))
+        pad: dict[str, Any] = {"padx": theme.PAD_SMALL, "pady": theme.PAD_SMALL}
+        ttk.Label(frame, text="Batch Certificate Generation", style=theme.HEADING).grid(
+            row=0, column=0, columnspan=3, sticky="w", pady=(0, theme.PAD_LARGE)
+        )
 
         ttk.Label(frame, text="Default Type:").grid(row=1, column=0, sticky="w", **pad)
         self.type_var = tk.StringVar(value="client")
-        type_combo = ttk.Combobox(frame, textvariable=self.type_var, values=("server", "client"), state="readonly", width=18)
+        self.output_var = tk.StringVar(value=str(self.context.project_folder("client")))
+        type_combo = ttk.Combobox(
+            frame, textvariable=self.type_var, values=("server", "client"), state="readonly", width=18
+        )
         type_combo.grid(row=1, column=1, sticky="w", **pad)
-        type_combo.bind("<<ComboboxSelected>>", lambda _event: self.output_var.set(str(self.context.project_folder(self.type_var.get()))))
+        type_combo.bind(
+            "<<ComboboxSelected>>",
+            lambda _event: self.output_var.set(str(self.context.project_folder(self.type_var.get()))),
+        )
 
         ttk.Label(frame, text="Output Folder:").grid(row=2, column=0, sticky="w", **pad)
-        self.output_var = tk.StringVar(value=str(self.context.project_folder("client")))
         ttk.Label(frame, textvariable=self.output_var, anchor="w").grid(row=2, column=1, sticky="ew", **pad)
         ttk.Button(frame, text="Browse...", command=self.browse_output).grid(row=2, column=2, **pad)
 
@@ -51,28 +58,50 @@ class BatchView(View):
             text="CSV columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. "
             "Type (server or client) is optional; empty rows use the Default Type and the Output Folder. "
             "Rows of the other type go to the project folder of that type. CSV Format Help explains every column.",
-            style=theme.MUTED, wraplength=800,
+            style=theme.MUTED,
+            wraplength=800,
         ).grid(row=4, column=0, columnspan=3, sticky="w", padx=theme.PAD_SMALL, pady=(0, theme.PAD_SMALL))
 
         import_buttons = ttk.Frame(frame)
         import_buttons.grid(row=5, column=0, columnspan=3, pady=(theme.PAD_SMALL, theme.PAD))
-        ttk.Button(import_buttons, text="Import CSV", command=self.import_csv, width=18).pack(side="left", padx=theme.PAD_SMALL)
-        ttk.Button(import_buttons, text="CSV Format Help", command=lambda: open_help(self.root, "BATCH_CSV.md"), width=18).pack(side="left", padx=theme.PAD_SMALL)
+        ttk.Button(import_buttons, text="Import CSV", command=self.import_csv, width=18).pack(
+            side="left", padx=theme.PAD_SMALL
+        )
+        ttk.Button(
+            import_buttons, text="CSV Format Help", command=lambda: open_help(self.root, "BATCH_CSV.md"), width=18
+        ).pack(side="left", padx=theme.PAD_SMALL)
 
         preview = ttk.LabelFrame(frame, text="Certificate List Preview", padding=theme.PAD_SMALL)
         preview.grid(row=6, column=0, columnspan=3, sticky="nsew", **pad)
         frame.rowconfigure(6, weight=1)
-        self.tree = make_table(preview, {
-            "name": ("Name", 170), "type": ("Type", 70), "cn": ("CN", 210),
-            "validity": ("Days", 70), "key_size": ("Key", 70), "status": ("Status", 150),
-        }, height=8)
+        self.tree = make_table(
+            preview,
+            {
+                "name": ("Name", 170),
+                "type": ("Type", 70),
+                "cn": ("CN", 210),
+                "validity": ("Days", 70),
+                "key_size": ("Key", 70),
+                "status": ("Status", 150),
+            },
+            height=8,
+        )
 
         controls = ttk.Frame(frame)
         controls.grid(row=7, column=0, columnspan=3, pady=(theme.PAD, 0))
-        self.start_button = ttk.Button(controls, text="Start Batch Generation", command=self.start, width=25, state="disabled", style=theme.ACCENT_BUTTON)
+        self.start_button = ttk.Button(
+            controls,
+            text="Start Batch Generation",
+            command=self.start,
+            width=25,
+            state="disabled",
+            style=theme.ACCENT_BUTTON,
+        )
         self.start_button.pack(side="left", padx=theme.PAD_SMALL)
         self.progress_var = tk.DoubleVar()
-        ttk.Progressbar(controls, variable=self.progress_var, maximum=100, length=400).pack(side="left", padx=theme.PAD_SMALL)
+        ttk.Progressbar(controls, variable=self.progress_var, maximum=100, length=400).pack(
+            side="left", padx=theme.PAD_SMALL
+        )
         self.status = ttk.Label(frame, text="", style=theme.MUTED)
         self.status.grid(row=8, column=0, columnspan=3, pady=(theme.PAD_SMALL, 0))
 
@@ -84,7 +113,9 @@ class BatchView(View):
         self.context.browse_folder(self.output_var, "Select Batch Output Folder", f"{self.type_var.get()}_folder")
 
     def browse_csv(self) -> None:
-        path = filedialog.askopenfilename(title="Select Batch CSV File", filetypes=[("CSV files", "*.csv"), ("All files", "*.*")], parent=self.root)
+        path = filedialog.askopenfilename(
+            title="Select Batch CSV File", filetypes=[("CSV files", "*.csv"), ("All files", "*.*")], parent=self.root
+        )
         if path:
             self.csv_var.set(str(Path(path).resolve()))
 
@@ -96,7 +127,8 @@ class BatchView(View):
             return
         try:
             self.generator = BatchGenerator(
-                project_path=self.context.project_path, ca_folder=str(self.context.ca_folder),
+                project_path=self.context.project_path,
+                ca_folder=str(self.context.ca_folder),
                 output_folder=self.output_var.get(),
                 cert_type=CertType.SERVER if self.type_var.get() == "server" else CertType.CLIENT,
                 export_format=self.context.global_config.get("default_export_format", "PEM"),
@@ -105,11 +137,25 @@ class BatchView(View):
             count, errors = self.generator.load_from_csv(csv_path)
             self.tree.delete(*self.tree.get_children())
             for certificate in self.rows:
-                self.tree.insert("", "end", values=(certificate.certificate_name, certificate.certificate_type.value, certificate.common_name,
-                                                    certificate.validity_days, certificate.key_size, "Valid"))
+                self.tree.insert(
+                    "",
+                    "end",
+                    values=(
+                        certificate.certificate_name,
+                        certificate.certificate_type.value,
+                        certificate.common_name,
+                        certificate.validity_days,
+                        certificate.key_size,
+                        "Valid",
+                    ),
+                )
             self.start_button.configure(state="normal" if count else "disabled")
             if errors:
-                messagebox.showwarning("Invalid CSV Rows", f"Invalid rows will not be created:\n\n{self.generator.get_validation_summary()}", parent=self.root)
+                messagebox.showwarning(
+                    "Invalid CSV Rows",
+                    f"Invalid rows will not be created:\n\n{self.generator.get_validation_summary()}",
+                    parent=self.root,
+                )
             self.context.log(f"Imported {count} valid certificate row(s).", "success")
         except Exception as error:  # noqa: BLE001 - report any import problem
             messagebox.showerror("Import Failed", f"Error importing CSV:\n\n{error}", parent=self.root)
@@ -160,6 +206,8 @@ class BatchView(View):
             self.context.log(f"Batch: {result.certificate_name} failed: {result.error}", "error")
         if failed:
             details = "\n".join(f"- {result.certificate_name}: {result.error}" for result in failed)
-            messagebox.showwarning("Batch Completed", f"Generated: {successes}\nFailed: {failures}\n\n{details}", parent=self.root)
+            messagebox.showwarning(
+                "Batch Completed", f"Generated: {successes}\nFailed: {failures}\n\n{details}", parent=self.root
+            )
         else:
             messagebox.showinfo("Batch Completed", f"Generated: {successes}\nFailed: 0", parent=self.root)
