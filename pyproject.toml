@@ -32,11 +32,20 @@ dev = [
     "asyncua>=1.1",
 ]
 
+[project.scripts]
+opcuacertmanager = "opcuacertmanager.ui.main_window:main"
+
 [project.urls]
 Repository = "https://github.com/HerBrock/OPCUACertManager.git"
 
+[tool.setuptools.packages.find]
+include = ["opcuacertmanager*"]
+
+[tool.setuptools.package-data]
+opcuacertmanager = ["locales/*.json"]
+
 [tool.setuptools.dynamic]
-version = {attr = "src.__version__.__version__"}
+version = {attr = "opcuacertmanager.__version__.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

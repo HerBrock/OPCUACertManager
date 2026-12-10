@@ -36,7 +36,7 @@ def dialogs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple]]:
 
 
 def test_main_window_without_ca_disables_tabs(root, dialogs, project: Path) -> None:
-    from src.ui.main_window import CertApp
+    from opcuacertmanager.ui.main_window import CertApp
 
     app = CertApp(root, project)
     root.update()
@@ -46,7 +46,7 @@ def test_main_window_without_ca_disables_tabs(root, dialogs, project: Path) -> N
 
 
 def test_main_window_creates_server_and_confirms_overwrite(root, dialogs, project: Path, ca_folder: Path) -> None:
-    from src.ui.main_window import CertApp
+    from opcuacertmanager.ui.main_window import CertApp
 
     app = CertApp(root, project)
     server = app.views["server"]
@@ -60,8 +60,8 @@ def test_main_window_creates_server_and_confirms_overwrite(root, dialogs, projec
 
 
 def test_revoke_from_log_tab(root, dialogs, project: Path, ca_folder: Path) -> None:
-    from src.core.ca import load_crl
-    from src.ui.main_window import CertApp
+    from opcuacertmanager.core.ca import load_crl
+    from opcuacertmanager.ui.main_window import CertApp
 
     app = CertApp(root, project)
     app.views["client"].create()
@@ -75,9 +75,9 @@ def test_revoke_from_log_tab(root, dialogs, project: Path, ca_folder: Path) -> N
 
 
 def test_encrypted_ca_prompts_for_password(root, dialogs, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from src.core.ca import create_ca
-    from src.core.project_manager import create_project_structure
-    from src.ui import dialogs, main_window
+    from opcuacertmanager.core.ca import create_ca
+    from opcuacertmanager.core.project_manager import create_project_structure
+    from opcuacertmanager.ui import dialogs, main_window
 
     project = create_project_structure(tmp_path / "secure", "Secure")
     create_ca(project / "certs" / "ca", key_password="ca-secret-1")
@@ -96,14 +96,14 @@ def test_encrypted_ca_prompts_for_password(root, dialogs, monkeypatch: pytest.Mo
 
 
 def test_start_screen_builds(root, dialogs) -> None:
-    from src.ui.start_screen import StartScreen
+    from opcuacertmanager.ui.start_screen import StartScreen
 
     StartScreen(root, lambda path: None)
     root.update()
 
 
 def test_app_icon_is_set_once(root) -> None:
-    from src.ui import theme
+    from opcuacertmanager.ui import theme
 
     assert theme.set_app_icon(root)
     images = root._app_icon_images

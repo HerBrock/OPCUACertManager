@@ -1,6 +1,6 @@
 # User interface modernization plan
 
-Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, fully translated interface with in-app help, without changing the certificate logic in `src/core`. The screenshots show version 0.3.0 on Linux; on Windows the fonts differ but the layout issues are the same.
+Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, fully translated interface with in-app help, without changing the certificate logic in `opcuacertmanager/core`. The screenshots show version 0.3.0 on Linux; on Windows the fonts differ but the layout issues are the same.
 
 | Light theme | Dark theme |
 |---|---|
@@ -20,7 +20,7 @@ Plan for milestone 0.5.0 of the [roadmap](ROADMAP.md): a modern, consistent, ful
 | # | Problem | Where | Status |
 |---|---|---|---|
 | 1 | The dark theme is incomplete: the SAN box and the Activity Log stay white, so the white log text is invisible; read-only combo boxes show grey text on grey; the tab strip, menus, and some buttons keep light colours. | `main_window.py`, `start_screen.py` | Fixed in 0.4.0 (one theme module styles every widget; to be checked on Windows) |
-| 2 | About 35 labels in the main window and almost every label in the start screen are hard-coded in English, so the Spanish setting only translates menus and a few messages. | `src/ui/` | Open |
+| 2 | About 35 labels in the main window and almost every label in the start screen are hard-coded in English, so the Spanish setting only translates menus and a few messages. | `opcuacertmanager/ui/` | Open |
 | 3 | The extension selector sat far from the format selector it belongs to. | Server and Client tabs | Fixed in 0.3.0 |
 | 4 | Subject fields (Country, State, Locality, Organization) are repeated on every tab although they rarely change within a project. | Server, Client, CA tabs | Open |
 | 5 | Errors appear only in message boxes after clicking Create. | All forms | Open |
@@ -37,7 +37,7 @@ Confirmed by the project owner on 2026-12-08.
 
 | Decision | Choice | Notes |
 |---|---|---|
-| Toolkit | Tkinter with the [`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme) theme (MIT) | No rewrite of `src/ui`, a small executable, the UI tests keep working, and a Windows 11 look. CustomTkinter and PySide6 were considered and rejected because they need a full rewrite. |
+| Toolkit | Tkinter with the [`sv-ttk`](https://github.com/rdbende/Sun-Valley-ttk-theme) theme (MIT) | No rewrite of `opcuacertmanager/ui`, a small executable, the UI tests keep working, and a Windows 11 look. CustomTkinter and PySide6 were considered and rejected because they need a full rewrite. |
 | Target system | Windows 10 and 11 | Linux keeps working because CI runs there, but it is not designed or checked by hand. |
 | Default theme | Follow the Windows theme | Light and dark can be forced in Settings. |
 | Navigation | Left sidebar | Replaces the tabs (see the layout below). |
@@ -47,7 +47,7 @@ Confirmed by the project owner on 2026-12-08.
 
 ## Brand
 
-The logo and palette were chosen by the project owner from several rounds of proposals. The files and usage rules are in [`assets/brand/`](../assets/brand/README.md); the colour constants are `BRAND_*` in `src/ui/theme.py`.
+The logo and palette were chosen by the project owner from several rounds of proposals. The files and usage rules are in [`assets/brand/`](../assets/brand/README.md); the colour constants are `BRAND_*` in `opcuacertmanager/ui/theme.py`.
 
 **Logo, "Interlock":** two rounded brackets that only fit into each other, a graphite one and a green one: a client and a server that trust each other. It contains no padlock, shield or check mark on purpose. The application icon is the same mark on a graphite tile, so it stays readable at 16 × 16 pixels on light and dark taskbars. It is already the window icon.
 
@@ -65,7 +65,7 @@ The logo and palette were chosen by the project owner from several rounds of pro
 | Brand green (logo, details) | `#22C55E` | `#22C55E` | Decoration only, never text on a light background |
 | Success text | `#15803D` | `#4ADE80` | 4.6:1 and 9.3:1 |
 
-Warning and error keep the standard colours of `src/ui/theme.py`. Every text and background pair must reach a contrast of at least 4.5:1; the theme module will have a test that checks it when the palette is applied in phase 1.
+Warning and error keep the standard colours of `opcuacertmanager/ui/theme.py`. Every text and background pair must reach a contrast of at least 4.5:1; the theme module will have a test that checks it when the palette is applied in phase 1.
 
 ## Target layout
 
@@ -107,8 +107,8 @@ Help has two levels, both translated and both available without internet access.
   - the topic on the right, with headings, tables, examples, and links to other topics;
   - it opens on the topic of the current screen, and **Back** and **Forward** buttons;
   - a "Copy example" button on code samples such as the CSV header.
-- **One source for the documentation.** The topics are Markdown files in the application (`src/help/en/*.md`, `src/help/es/*.md`), generated from or shared with `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md`, so the repository documentation and the in-app help never disagree. A small renderer shows the Markdown subset used (headings, lists, tables, code, links) in a Tk `Text` widget, so no browser or extra package is needed.
-- **Tooltip texts** are keys in `src/locales/en.json` and `es.json` (`help.<screen>.<field>`). A test checks that every field has a tooltip and every topic exists in both languages.
+- **One source for the documentation.** The topics are Markdown files in the application (`opcuacertmanager/help/en/*.md`, `opcuacertmanager/help/es/*.md`), generated from or shared with `docs/USER_GUIDE.md` and `docs/BATCH_CSV.md`, so the repository documentation and the in-app help never disagree. A small renderer shows the Markdown subset used (headings, lists, tables, code, links) in a Tk `Text` widget, so no browser or extra package is needed.
+- **Tooltip texts** are keys in `opcuacertmanager/locales/en.json` and `es.json` (`help.<screen>.<field>`). A test checks that every field has a tooltip and every topic exists in both languages.
 - **Batch.** A **Save sample CSV...** button writes `batch_certificates_example.csv`, so users always start from a valid file.
 
 The documentation browser shipped in 0.3.0, before the new theme:
@@ -121,9 +121,9 @@ Each phase is a separate pull request into `Develop`, keeps the application work
 
 | Phase | Content | Fixes | Size |
 |---|---|---|---|
-| 0. Foundation | Done in 0.4.0: `theme.py` (palettes, fonts, named styles, light/dark/system), `widgets.py` (form builder, activity log, tables), `context.py` (shared state and events), one view per screen in `src/ui/views/`, a navigator that hides `ttk.Notebook` from the views, and one Settings dialog. The themes stay a plain, standard light and dark until phase 1 brings the brand colours. | 1, 8, 10 (part) | Done |
-| 1. Brand and theme | Logo, icon, and palette ([Brand](#brand)); `src/ui/theme.py` with sv-ttk and the brand accent, light/dark/system, applied to ttk and classic Tk widgets (`Text`, `Menu`, `Listbox`); platform fonts; window icon and title `OPC UA Certificate Manager — <project>`. | 1, 8 | Small |
-| 2. Translation | Every visible string in `src/locales/*.json`; language and theme switch without restart (the window is rebuilt). A test fails when a label is not translated. | 2, 10 (part) | Medium |
+| 0. Foundation | Done in 0.4.0: `theme.py` (palettes, fonts, named styles, light/dark/system), `widgets.py` (form builder, activity log, tables), `context.py` (shared state and events), one view per screen in `opcuacertmanager/ui/views/`, a navigator that hides `ttk.Notebook` from the views, and one Settings dialog. The themes stay a plain, standard light and dark until phase 1 brings the brand colours. | 1, 8, 10 (part) | Done |
+| 1. Brand and theme | Logo, icon, and palette ([Brand](#brand)); `opcuacertmanager/ui/theme.py` with sv-ttk and the brand accent, light/dark/system, applied to ttk and classic Tk widgets (`Text`, `Menu`, `Listbox`); platform fonts; window icon and title `OPC UA Certificate Manager — <project>`. | 1, 8 | Small |
+| 2. Translation | Every visible string in `opcuacertmanager/locales/*.json`; language and theme switch without restart (the window is rebuilt). A test fails when a label is not translated. | 2, 10 (part) | Medium |
 | 3. In-app help | The documentation browser with search and F1 per tab is done (0.3.0). Spanish help is done too. Remaining: field tooltips, F1 per field, Save sample CSV, and screenshots in the manual (added just before the 1.0.0 release, so they are taken once). | 11 | Medium |
 | 4. Forms | Sections with project defaults, separate host name and IP lists, inline validation, Create disabled until the form is valid, Enter to create. | 4, 5, 6 | Medium |
 | 5. Feedback | Certificate creation in a worker thread with a progress indicator; status bar with Open folder and Copy path. | 7 | Small |

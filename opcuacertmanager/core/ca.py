@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
-from src.utils.cert_export import (
+from opcuacertmanager.utils.cert_export import (
     is_private_key_encrypted,
     load_private_key,
     restrict_permissions,
@@ -39,7 +39,7 @@ CLOCK_SKEW_ALLOWANCE = timedelta(minutes=5)
 
 
 def restrict_key_permissions(path: Path) -> None:
-    """Backward-compatible alias of :func:`src.utils.cert_export.restrict_permissions`."""
+    """Backward-compatible alias of :func:`opcuacertmanager.utils.cert_export.restrict_permissions`."""
     restrict_permissions(path)
 
 
@@ -178,7 +178,7 @@ def create_ca(
 
     Returns:
         ``success``, ``ca_key_path``, ``ca_cert_path``, ``crl_path``,
-        ``fecha_expiracion``, ``sujeto``, ``emisor``, and ``error``.
+        ``expires_at``, ``subject``, ``issuer``, and ``error``.
     """
     try:
         folder_path = Path(ca_folder).resolve()
@@ -211,9 +211,9 @@ def create_ca(
             "ca_key_path": str(key_path),
             "ca_cert_path": str(cert_path),
             "crl_path": str(crl_path),
-            "fecha_expiracion": certificate.not_valid_after_utc.isoformat(),
-            "sujeto": subject,
-            "emisor": subject,
+            "expires_at": certificate.not_valid_after_utc.isoformat(),
+            "subject": subject,
+            "issuer": subject,
             "error": None,
         }
     except Exception as error:  # noqa: BLE001 - returned to the UI as a message
@@ -222,9 +222,9 @@ def create_ca(
             "ca_key_path": None,
             "ca_cert_path": None,
             "crl_path": None,
-            "fecha_expiracion": None,
-            "sujeto": None,
-            "emisor": None,
+            "expires_at": None,
+            "subject": None,
+            "issuer": None,
             "error": str(error),
         }
 

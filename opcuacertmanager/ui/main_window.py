@@ -1,8 +1,8 @@
 """Main application window of OPC UA Certificate Manager.
 
 The window is a shell: it owns the menu, the navigation between screens, and
-the activity log. Each screen is a :class:`~src.ui.views.base.View` in
-``src/ui/views``. Navigation is a small interface (:class:`TabNavigator`), so
+the activity log. Each screen is a :class:`~opcuacertmanager.ui.views.base.View` in
+``opcuacertmanager/ui/views``. Navigation is a small interface (:class:`TabNavigator`), so
 the planned sidebar can replace the tabs without touching the screens.
 """
 
@@ -13,14 +13,14 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
-from src.core.project_manager import has_valid_ca, load_project_config
-from src.ui import theme
-from src.ui.context import CA_CREATED, AppContext
-from src.ui.help_window import open_help
-from src.ui.menu_bar import MenuBar
-from src.ui.views import BatchView, CAView, CertificateView, LogView, View
-from src.ui.widgets import ActivityLog
-from src.utils.config import load_config
+from opcuacertmanager.core.project_manager import has_valid_ca, load_project_config
+from opcuacertmanager.ui import theme
+from opcuacertmanager.ui.context import CA_CREATED, AppContext
+from opcuacertmanager.ui.help_window import open_help
+from opcuacertmanager.ui.menu_bar import MenuBar
+from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView, View
+from opcuacertmanager.ui.widgets import ActivityLog
+from opcuacertmanager.utils.config import load_config
 
 
 class TabNavigator:
@@ -153,7 +153,7 @@ def main(project_path: str | None = None) -> None:
     if project_path:
         CertApp(root, project_path)
     else:
-        from src.ui.start_screen import StartScreen
+        from opcuacertmanager.ui.start_screen import StartScreen
 
         StartScreen(root, lambda path: _open_project_from_start(root, path))
     root.mainloop()

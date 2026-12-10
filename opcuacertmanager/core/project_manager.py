@@ -2,8 +2,8 @@
 Module to manage OPC UA Certificate Projects.
 
 A project is a folder with a specific structure:
-- config_proyecto.json: Project-specific configuration (paths, defaults).
-- registro_certificados.csv: Log of all certificates generated in this project.
+- project_config.json: Project-specific configuration (paths, defaults).
+- certificate_log.csv: Log of all certificates generated in this project.
 - certs/ca/, certs/server/, certs/client/: Certificate folders.
 
 This module provides functions to:
@@ -11,7 +11,8 @@ This module provides functions to:
 - Load/save project configuration.
 - Log certificate generation to CSV (with full details).
 - Validate if a folder is a valid project.
-- Manage recent projects list (proyectos_recientes.json).
+- Manage recent projects list (recent_projects.json).
+- Upgrade projects made by versions up to 0.3.x, whose files had Spanish names.
 - Check if a valid CA exists for the project.
 """
 
@@ -21,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from src.utils.paths import user_file
+from opcuacertmanager.utils.paths import user_file
 
 # ============================================================
 # Constants and Defaults
@@ -50,13 +51,31 @@ DEFAULT_PROJECT_CONFIG = {
 # CSV header for certificate log (Phase 3.1: Full details)
 CERT_LOG_HEADER = [
     "timestamp",
+    "certificate_name",
+    "certificate_type",  # "ca", "server", "client"
+    "file_path",
+    "expires_at",  # ISO format
+    "subject",  # Full subject string
+    "issuer",  # Full issuer string
+    "status",  # "created", "revoked", "deleted"
+]
+
+# File names inside a project folder.
+PROJECT_CONFIG_FILE = "project_config.json"
+CERT_LOG_FILE = "certificate_log.csv"
+
+# Names used by versions up to 0.3.x, upgraded automatically on first use.
+LEGACY_PROJECT_CONFIG_FILE = "config_proyecto.json"
+LEGACY_CERT_LOG_FILE = "registro_certificados.csv"
+LEGACY_CERT_LOG_HEADER = [
+    "timestamp",
     "nombre_certificado",
-    "tipo",  # "ca", "server", "client"
+    "tipo",
     "ruta_completa",
-    "fecha_expiracion",  # ISO format
-    "sujeto",  # Full subject string
-    "emisor",  # Full issuer string
-    "estado",  # "created", "updated", "skipped", "error", "deleted"
+    "fecha_expiracion",
+    "sujeto",
+    "emisor",
+    "estado",
 ]
 
 # Maximum number of recent projects to keep
@@ -69,23 +88,62 @@ MAX_RECENT_PROJECTS = 10
 
 def get_recent_projects_path() -> Path:
     """
-    Return the path to proyectos_recientes.json in the per-user data folder.
+    Return the path to recent_projects.json in the per-user data folder.
     """
-    return user_file("proyectos_recientes.json")
+    return user_file("recent_projects.json")
 
 
 def get_project_config_path(project_folder: str | Path) -> Path:
     """
-    Return the path to config_proyecto.json within a project folder.
+    Return the path to project_config.json within a project folder.
     """
-    return Path(project_folder) / "config_proyecto.json"
+    upgrade_project_files(project_folder)
+    return Path(project_folder) / PROJECT_CONFIG_FILE
 
 
 def get_project_log_path(project_folder: str | Path) -> Path:
     """
-    Return the path to registro_certificados.csv within a project folder.
+    Return the path to certificate_log.csv within a project folder.
     """
-    return Path(project_folder) / "registro_certificados.csv"
+    upgrade_project_files(project_folder)
+    return Path(project_folder) / CERT_LOG_FILE
+
+
+def upgrade_project_files(project_folder: str | Path) -> bool:
+    """
+    Rename the files of a project made by version 0.3.x or earlier.
+
+    ``config_proyecto.json`` becomes ``project_config.json`` and
+    ``registro_certificados.csv`` becomes ``certificate_log.csv`` with an
+    English header; the log rows are kept unchanged. A file is only renamed
+    when the new name does not exist yet, so the upgrade runs once and never
+    overwrites data. Errors (for example a read-only folder) leave the old
+    files in place.
+
+    Returns:
+        True if any file was upgraded.
+    """
+    project_path = Path(project_folder)
+    upgraded = False
+    try:
+        old_config = project_path / LEGACY_PROJECT_CONFIG_FILE
+        new_config = project_path / PROJECT_CONFIG_FILE
+        if old_config.is_file() and not new_config.exists():
+            old_config.rename(new_config)
+            upgraded = True
+
+        old_log = project_path / LEGACY_CERT_LOG_FILE
+        new_log = project_path / CERT_LOG_FILE
+        if old_log.is_file() and not new_log.exists():
+            lines = old_log.read_text(encoding="utf-8").splitlines(keepends=True)
+            if lines and next(csv.reader([lines[0]]), []) == LEGACY_CERT_LOG_HEADER:
+                lines[0] = ",".join(CERT_LOG_HEADER) + "\r\n"
+            new_log.write_text("".join(lines), encoding="utf-8", newline="")
+            old_log.unlink()
+            upgraded = True
+    except OSError:
+        pass
+    return upgraded
 
 
 # ============================================================
@@ -101,8 +159,8 @@ def create_project_structure(
 
     Creates:
     - Project folder
-    - config_proyecto.json with default values
-    - registro_certificados.csv with header
+    - project_config.json with default values
+    - certificate_log.csv with header
     - certs/ca/, certs/server/, certs/client/ subfolders
 
     Parameters:
@@ -129,7 +187,7 @@ def create_project_structure(
     (project_path / "certs" / "server").mkdir(parents=True, exist_ok=True)
     (project_path / "certs" / "client").mkdir(parents=True, exist_ok=True)
 
-    # Create config_proyecto.json
+    # Create project_config.json
     config = DEFAULT_PROJECT_CONFIG.copy()
     config["project_name"] = project_name
     config["created_at"] = datetime.now(timezone.utc).isoformat()
@@ -138,7 +196,7 @@ def create_project_structure(
     with open(config_path, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2, ensure_ascii=False)
 
-    # Create registro_certificados.csv with header
+    # Create certificate_log.csv with header
     log_path = get_project_log_path(project_path)
     with open(log_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
@@ -152,8 +210,8 @@ def is_valid_project(project_folder: str | Path) -> bool:
     Check if a folder is a valid OPC UA Certificate project.
 
     A valid project must have:
-    - config_proyecto.json
-    - registro_certificados.csv
+    - project_config.json
+    - certificate_log.csv
     - certs/ca/, certs/server/, certs/client/ folders
 
     Parameters:
@@ -188,7 +246,7 @@ def get_ca_folder(project_folder: str | Path) -> Path:
     """
     Return the CA folder of a project.
 
-    Uses ``ca_folder`` from ``config_proyecto.json``. Relative paths are
+    Uses ``ca_folder`` from ``project_config.json``. Relative paths are
     resolved against the project folder; absolute paths are used as-is.
     """
     project_path = Path(project_folder)
@@ -218,7 +276,7 @@ def has_valid_ca(project_folder: str | Path) -> bool:
 
 def load_project_config(project_folder: str | Path) -> dict[str, Any]:
     """
-    Load project configuration from config_proyecto.json.
+    Load project configuration from project_config.json.
 
     If the file does not exist or has errors, return default configuration.
 
@@ -254,7 +312,7 @@ def save_project_config(
     config: dict[str, Any],
 ) -> None:
     """
-    Save project configuration to config_proyecto.json.
+    Save project configuration to project_config.json.
 
     Parameters:
         project_folder: Path to the project folder.
@@ -272,28 +330,28 @@ def save_project_config(
 
 def log_certificate(
     project_folder: str | Path,
-    nombre_certificado: str,
-    tipo: str,
-    ruta_completa: str,
-    fecha_expiracion: str,
-    sujeto: str,
-    emisor: str,
-    estado: str = "created",
+    certificate_name: str,
+    certificate_type: str,
+    file_path: str,
+    expires_at: str,
+    subject: str,
+    issuer: str,
+    status: str = "created",
 ) -> None:
     """
-    Log a certificate generation event to registro_certificados.csv.
+    Log a certificate generation event to certificate_log.csv.
 
     Phase 3.1 enhancement: Now includes full details (expiration, subject, issuer, status).
 
     Parameters:
         project_folder: Path to the project folder.
-        nombre_certificado: Name of the certificate (e.g., "ca_cert", "server_cert_001").
-        tipo: Type of certificate ("ca", "server", "client").
-        ruta_completa: Full path where the certificate was saved.
-        fecha_expiracion: Expiration date of the certificate (ISO format).
-        sujeto: Full subject string.
-        emisor: Full issuer string.
-        estado: Status of the operation ("created", "updated", "skipped", "error", "deleted").
+        certificate_name: Name of the certificate (e.g., "ca_cert", "server_cert_001").
+        certificate_type: Type of certificate ("ca", "server", "client").
+        file_path: Full path where the certificate was saved.
+        expires_at: Expiration date of the certificate (ISO format).
+        subject: Full subject string.
+        issuer: Full issuer string.
+        status: Status of the operation ("created", "updated", "skipped", "error", "deleted").
     """
     log_path = get_project_log_path(project_folder)
 
@@ -303,13 +361,13 @@ def log_certificate(
         writer = csv.writer(f)
         writer.writerow([
             timestamp,
-            nombre_certificado,
-            tipo,
-            ruta_completa,
-            fecha_expiracion,
-            sujeto,
-            emisor,
-            estado,
+            certificate_name,
+            certificate_type,
+            file_path,
+            expires_at,
+            subject,
+            issuer,
+            status,
         ])
 
 
@@ -317,7 +375,7 @@ def get_certificate_log(
     project_folder: str | Path,
 ) -> list[dict[str, str]]:
     """
-    Read the certificate log from registro_certificados.csv.
+    Read the certificate log from certificate_log.csv.
 
     Parameters:
         project_folder: Path to the project folder.
@@ -378,17 +436,17 @@ def mark_certificate_as_deleted(
     
     # Find the most recent entry for this certificate and mark it as deleted
     for entry in reversed(entries):
-        if entry["nombre_certificado"] == cert_name:
+        if entry["certificate_name"] == cert_name:
             # Add a new entry marking it as deleted
             log_certificate(
                 project_folder=project_folder,
-                nombre_certificado=cert_name,
-                tipo=entry["tipo"],
-                ruta_completa=entry["ruta_completa"],
-                fecha_expiracion=entry["fecha_expiracion"],
-                sujeto=entry["sujeto"],
-                emisor=entry["emisor"],
-                estado="deleted",
+                certificate_name=cert_name,
+                certificate_type=entry["certificate_type"],
+                file_path=entry["file_path"],
+                expires_at=entry["expires_at"],
+                subject=entry["subject"],
+                issuer=entry["issuer"],
+                status="deleted",
             )
             break
 
@@ -418,12 +476,12 @@ def check_certificate_exists(certificate_path: str | Path) -> bool:
 
 def load_recent_projects() -> list[dict[str, str]]:
     """
-    Load the list of recent projects from proyectos_recientes.json.
+    Load the list of recent projects from recent_projects.json.
 
     Returns:
         List of dictionaries with keys:
         - "path": Absolute path to the project folder.
-        - "name": Project name (from config_proyecto.json).
+        - "name": Project name (from project_config.json).
         - "last_opened": ISO timestamp of when it was last opened.
 
         If the file does not exist or has errors, returns an empty list.
@@ -454,7 +512,7 @@ def load_recent_projects() -> list[dict[str, str]]:
 
 def save_recent_projects(projects: list[dict[str, str]]) -> None:
     """
-    Save the list of recent projects to proyectos_recientes.json.
+    Save the list of recent projects to recent_projects.json.
 
     Parameters:
         projects: List of project dictionaries to save.

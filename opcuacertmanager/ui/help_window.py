@@ -7,9 +7,9 @@ import tkinter.font as tkfont
 import webbrowser
 from tkinter import ttk
 
-from src.ui import theme
-from src.utils.config import load_config
-from src.utils.help_docs import (
+from opcuacertmanager.ui import theme
+from opcuacertmanager.utils.config import load_config
+from opcuacertmanager.utils.help_docs import (
     DEFAULT_LANGUAGE,
     DEFAULT_MANUAL,
     MANUALS,

@@ -6,16 +6,16 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from src.core.application_cert import suggest_application_uri
-from src.core.client_cert import create_client_certificate
-from src.core.project_manager import log_certificate
-from src.core.server_cert import create_server_certificate
-from src.ui import dialogs, theme
-from src.ui.context import LOG_CHANGED
-from src.ui.views.base import View
-from src.ui.views.ca_view import read_positive_int
-from src.ui.widgets import Form
-from src.utils.cert_export import resolve_certificate_extension
+from opcuacertmanager.core.application_cert import suggest_application_uri
+from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.project_manager import log_certificate
+from opcuacertmanager.core.server_cert import create_server_certificate
+from opcuacertmanager.ui import dialogs, theme
+from opcuacertmanager.ui.context import LOG_CHANGED
+from opcuacertmanager.ui.views.base import View
+from opcuacertmanager.ui.views.ca_view import read_positive_int
+from opcuacertmanager.ui.widgets import Form
+from opcuacertmanager.utils.cert_export import resolve_certificate_extension
 
 
 def parse_san_text(text: str) -> list[str]:
@@ -144,7 +144,7 @@ class CertificateView(View):
             messagebox.showerror(f"{label} Certificate Error", result.get("error") or "Unknown error", parent=self.root)
             return
         log_certificate(self.context.project_path, Path(result["cert_path"]).stem, self.kind, result["cert_path"],
-                        result["fecha_expiracion"], result["sujeto"], result["emisor"], "created")
+                        result["expires_at"], result["subject"], result["issuer"], "created")
         created = [result["cert_path"], result["key_path"]] + ([result["pfx_path"]] if result.get("pfx_path") else [])
         self.result.config(text="Created: " + ", ".join(Path(path).name for path in created))
         self.open_button.pack(side="left", padx=theme.PAD)

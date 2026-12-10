@@ -7,13 +7,13 @@ from tkinter import messagebox, ttk
 
 from cryptography import x509
 
-from src.core.application_cert import format_name
-from src.core.ca import CRL_PEM_FILE, ca_key_is_encrypted, create_ca, load_crl, refresh_crl
-from src.core.project_manager import log_certificate
-from src.ui import dialogs, theme
-from src.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED
-from src.ui.views.base import View
-from src.ui.widgets import Form
+from opcuacertmanager.core.application_cert import format_name
+from opcuacertmanager.core.ca import CRL_PEM_FILE, ca_key_is_encrypted, create_ca, load_crl, refresh_crl
+from opcuacertmanager.core.project_manager import log_certificate
+from opcuacertmanager.ui import dialogs, theme
+from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED
+from opcuacertmanager.ui.views.base import View
+from opcuacertmanager.ui.widgets import Form
 
 
 def read_positive_int(root, entry: ttk.Entry, field_name: str) -> int | None:
@@ -94,8 +94,8 @@ class CAView(View):
         if not result.get("success"):
             messagebox.showerror("CA Error", result.get("error", "Unknown error"), parent=self.root)
             return
-        log_certificate(self.context.project_path, "ca_cert", "ca", result["ca_cert_path"], result["fecha_expiracion"],
-                        result["sujeto"], result["emisor"], "created")
+        log_certificate(self.context.project_path, "ca_cert", "ca", result["ca_cert_path"], result["expires_at"],
+                        result["subject"], result["issuer"], "created")
         self.context.remember_ca_password(key_password)
         self.context.log("CA certificate created successfully.", "success")
         self.rebuild()

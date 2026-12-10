@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Help → Batch CSV Reference** removed; the **CSV Format Help** button in the Batch tab still opens it.
 - Interface code reorganized for the coming redesign: `src/ui/theme.py` (colours, fonts, named styles), `src/ui/widgets.py` (form builder, activity log, tables), `src/ui/context.py` (shared state and events), and one module per screen in `src/ui/views/`. Until the 0.5.0 redesign the light and dark themes are plain and neutral (no brand colours). The dark theme now also covers text boxes and the activity log, and fonts no longer assume Windows.
 - README note that this is a learning project and that suggestions are welcome.
+- The application package is now `opcuacertmanager` instead of `src`: start it with `python -m opcuacertmanager`, or with the `opcuacertmanager` command after `pip install -e .`.
+- Project and user files have English names: `project_config.json` (was `config_proyecto.json`), `certificate_log.csv` (was `registro_certificados.csv`), and `recent_projects.json` (was `proyectos_recientes.json`). The certificate log header is in English too (`timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`). Existing projects and recent-project lists are renamed automatically the first time they are opened; the log rows are kept, and a file is never overwritten.
+- Spanish identifiers in the code (`nombre_certificado`, `tipo`, `sujeto`, ...) renamed to English, including the keys of the dictionaries returned by `create_ca()` and the certificate functions (`expires_at`, `subject`, `issuer`).
 - `docs/ROADMAP.md` shortened and limited to OPC UA certificates (HTTPS certificates dropped); the test plan and release checklist moved to `docs/TESTING.md`.
 
 ## [0.3.0] - 2026-12-09

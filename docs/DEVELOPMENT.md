@@ -14,22 +14,22 @@ pip install -r requirements-dev.txt
 
 `requirements.txt` lists what the application needs; `requirements-dev.txt` adds pytest, coverage, ruff, and the `asyncua` OPC UA stack used by the interoperability tests.
 
-Run the application from the repository root with `python -m src`. Visual Studio users can open `OPCUACertManager.slnx`; the startup file is `src/__main__.py` with the repository root as the working directory. When you add or remove a file, update the item lists in `OPCUACertManager.pyproj`.
+Run the application from the repository root with `python -m opcuacertmanager`, or install it in editable mode (`pip install -e .`) and run the `opcuacertmanager` command. Visual Studio users can open `OPCUACertManager.slnx`; the startup file is `opcuacertmanager/__main__.py` with the repository root as the working directory. When you add or remove a file, update the item lists in `OPCUACertManager.pyproj`.
 
 Settings and the recent-projects list live in the per-user data folder, not in the repository. Set `OPCUACERTMANAGER_HOME` to a temporary folder to start with clean settings.
 
 ## Repository layout
 
 ```text
-src/            application code (see docs/ARCHITECTURE.md)
-  core/         certificate and project logic, no Tkinter
-  ui/           Tkinter windows and dialogs; theme, widgets, context
-    views/      one module per main-window screen
-  utils/        configuration, user data folder, translations, export helpers
-  locales/      en.json, es.json
-tests/          pytest suite
-docs/           user guide, batch CSV reference and sample, architecture, development, testing, roadmap, UI plan
-.github/        GitHub Actions workflow (ruff + pytest on Linux and Windows)
+opcuacertmanager/   application code (see docs/ARCHITECTURE.md)
+  core/             certificate and project logic, no Tkinter
+  ui/               Tkinter windows and dialogs; theme, widgets, context
+    views/          one module per main-window screen
+  utils/            configuration, user data folder, translations, export helpers
+  locales/          en.json, es.json
+tests/              pytest suite
+docs/               user guide, batch CSV reference and sample, architecture, development, testing, roadmap, UI plan
+.github/            GitHub Actions workflow (ruff + pytest on Linux and Windows)
 ```
 
 ## Testing
@@ -38,7 +38,7 @@ docs/           user guide, batch CSV reference and sample, architecture, develo
 python -m pytest                     # all tests
 python -m pytest tests/test_ca.py    # one file
 python -m pytest -k batch            # tests whose name contains "batch"
-python -m pytest --cov=src --cov-report=term-missing
+python -m pytest --cov=opcuacertmanager --cov-report=term-missing
 ```
 
 | File | Covers |
@@ -54,7 +54,7 @@ python -m pytest --cov=src --cov-report=term-missing
 
 Rules for tests:
 
-- Write files only under pytest's `tmp_path`. The autouse fixture in `tests/conftest.py` redirects `config.json` and `proyectos_recientes.json` to a temporary folder so tests never touch your real settings.
+- Write files only under pytest's `tmp_path`. The autouse fixture in `tests/conftest.py` redirects `config.json` and `recent_projects.json` to a temporary folder so tests never touch your real settings.
 - Run only the fast tests with `python -m pytest -m "not interop"`.
 - Use the `project`, `ca_folder`, `ca_cert`, and `write_csv` fixtures instead of building projects by hand.
 - On Linux without a desktop, run the UI tests with `xvfb-run -a python -m pytest`.
@@ -63,8 +63,8 @@ Rules for tests:
 ## Linting
 
 ```bash
-ruff check src tests tools    # rules: pyflakes (F), syntax errors (E9), import order (I)
-ruff check --fix src tests tools  # apply safe fixes
+ruff check opcuacertmanager tests tools    # rules: pyflakes (F), syntax errors (E9), import order (I)
+ruff check --fix opcuacertmanager tests tools  # apply safe fixes
 ```
 
 The rule set is defined in `pyproject.toml` and is intentionally small; the [roadmap](ROADMAP.md) plans to widen it.
@@ -73,12 +73,12 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 
 - Python 3.14 syntax; type hints on every public function; English docstrings (Google style: `Args`, `Returns`, `Raises`).
 - Use `pathlib.Path` for file paths and open text files with an explicit `encoding`.
-- Keep Tkinter out of `src/core` and `src/utils`.
+- Keep Tkinter out of `opcuacertmanager/core` and `opcuacertmanager/utils`.
 - Core functions that the UI calls return a result dictionary instead of raising (see [Architecture](ARCHITECTURE.md#design-rules)). Lower-level helpers raise `ValueError` or `FileExistsError` with a clear message.
 - Validate user input in the core layer, not only in the UI.
 - The user manual is `docs/USER_GUIDE.md` (and `docs/BATCH_CSV.md`) with a Spanish translation in `docs/es/`; the help window shows the one that matches the language setting. Change both languages in the same pull request. Every `##` and `###` heading of a translation is preceded by `<a id="<english-anchor>"></a>` so links and F1 topics work in both; `test_spanish_manual_has_the_same_topics_and_anchors` checks it. The sample CSV block in both batch references must match `docs/batch_certificates_example.csv`. When you add or rename a button, explain it there: `test_user_guide_documents_every_button` fails otherwise. Keep to the Markdown the help window renders: headings, paragraphs, lists, tables, code blocks, images, `code`, **bold**, and links.
-- In `src/ui`, take colours, fonts, and spacing from `theme.py` and use its named styles; never hard-code a colour or a font. Build forms with `widgets.Form`. To add a screen, subclass `views.base.View`, set `key`, `title_key`, `requires_ca`, and `help_anchor`, implement `build()`, and add it to the list of views in `CertApp.__init__()`; views talk to each other only through `AppContext` events.
-- New user-visible text goes in both `src/locales/en.json` and `src/locales/es.json` under the same key.
+- In `opcuacertmanager/ui`, take colours, fonts, and spacing from `theme.py` and use its named styles; never hard-code a colour or a font. Build forms with `widgets.Form`. To add a screen, subclass `views.base.View`, set `key`, `title_key`, `requires_ca`, and `help_anchor`, implement `build()`, and add it to the list of views in `CertApp.__init__()`; views talk to each other only through `AppContext` events.
+- New user-visible text goes in both `opcuacertmanager/locales/en.json` and `opcuacertmanager/locales/es.json` under the same key.
 - Never overwrite a file without the caller asking for it.
 - When the batch CSV format changes, update `docs/batch_certificates_example.csv` and `docs/BATCH_CSV.md` together; `test_documented_example_mixes_servers_and_clients` imports the sample file.
 
@@ -89,7 +89,7 @@ The rule set is defined in `pyproject.toml` and is intentionally small; the [roa
 3. Add your change to `## [Unreleased]` in `CHANGELOG.md`, then open a pull request into `Develop`. The GitHub Actions workflow must pass.
 4. `Develop` is merged into `master` only for a release (see [Versioning and releases](#versioning-and-releases)).
 
-Never commit private keys, generated certificates, project folders, or personal files such as `proyectos_recientes.json`.
+Never commit private keys, generated certificates, project folders, or personal files such as `recent_projects.json`.
 
 ## Versioning and releases
 
@@ -97,7 +97,7 @@ The project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`
 
 | Rule | Details |
 |---|---|
-| One source of truth | The version lives only in `src/__version__.py`. `pyproject.toml` reads it at build time and the About dialog imports it. Never write it anywhere else. |
+| One source of truth | The version lives only in `opcuacertmanager/__version__.py`. `pyproject.toml` reads it at build time and the About dialog imports it. Never write it anywhere else. |
 | Commits do not change the version | Between releases the version stays at the last released number. Each pull request adds its user-visible changes under `## [Unreleased]` in `CHANGELOG.md` (Added, Changed, Fixed, Removed, Security). |
 | The version changes only at a release | A release is a merge of `Develop` into `master`, a version bump, and a Git tag `vX.Y.Z`. |
 | Which number to raise | PATCH for bug fixes only; MINOR for new features or changes in behaviour; MAJOR for incompatible changes once 1.0.0 is out. While the major version is 0, a MINOR release may also contain breaking changes, listed in the changelog. |
@@ -105,7 +105,7 @@ The project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`
 
 Release steps:
 
-1. On `Develop`, run `python tools/bump_version.py 0.3.0`. It writes the version to `src/__version__.py`, renames `## [Unreleased]` to `## [0.3.0] - <today>`, and opens a new empty Unreleased section. It refuses a version that is not greater than the current one, or an empty Unreleased section.
+1. On `Develop`, run `python tools/bump_version.py 0.3.0`. It writes the version to `opcuacertmanager/__version__.py`, renames `## [Unreleased]` to `## [0.3.0] - <today>`, and opens a new empty Unreleased section. It refuses a version that is not greater than the current one, or an empty Unreleased section.
 2. Review the diff, commit it as `chore(release): 0.3.0`, and open a pull request from `Develop` into `master`.
 3. After it is merged, tag the merge commit on `master` and push the tag:
 
@@ -119,6 +119,6 @@ git push origin v0.3.0
 
 ## Debugging
 
-- Start the application under the debugger in Visual Studio or VS Code (module `src`).
+- Start the application under the debugger in Visual Studio or VS Code (module `opcuacertmanager`).
 - To check a generated certificate: `openssl x509 -in cert.pem -text -noout` (add `-inform DER` for DER files).
 - To check the chain and the CRL: `openssl verify -CAfile ca_cert.pem -crl_check -CRLfile ca_crl.pem cert.pem`.

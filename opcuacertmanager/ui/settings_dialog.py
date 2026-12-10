@@ -6,9 +6,9 @@ import tkinter as tk
 from collections.abc import Callable
 from tkinter import messagebox, ttk
 
-from src.ui import theme
-from src.utils.config import load_config, save_config
-from src.utils.i18n import get_translator, set_language
+from opcuacertmanager.ui import theme
+from opcuacertmanager.utils.config import load_config, save_config
+from opcuacertmanager.utils.i18n import get_translator, set_language
 
 EXPORT_FORMATS = ("PEM", "DER")
 

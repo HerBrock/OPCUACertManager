@@ -1,7 +1,7 @@
 """Locations of per-user application files.
 
 Global settings (``config.json``) and the recent-projects list
-(``proyectos_recientes.json``) belong to the user, not to the installation,
+(``recent_projects.json``) belong to the user, not to the installation,
 so they live in the per-user configuration folder:
 
 - Windows: ``%APPDATA%\\OPCUACertManager``
@@ -9,7 +9,8 @@ so they live in the per-user configuration folder:
 - Linux and others: ``$XDG_CONFIG_HOME/opcuacertmanager`` (default ``~/.config``)
 
 The environment variable ``OPCUACERTMANAGER_HOME`` overrides the folder.
-Files left in the old locations by versions up to 0.2.x are copied on first use.
+Files left in the old locations by versions up to 0.2.x are copied on first use,
+and files with the old Spanish names (up to 0.3.x) are renamed.
 """
 
 from __future__ import annotations
@@ -25,10 +26,15 @@ APP_DIR_NAME = "OPCUACertManager"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _LEGACY_LOCATIONS = {
     "config.json": [_REPO_ROOT / "config.json"],
-    "proyectos_recientes.json": [
+    "recent_projects.json": [
         _REPO_ROOT / "src" / "proyectos_recientes.json",
         _REPO_ROOT / "proyectos_recientes.json",
     ],
+}
+
+# Files in the user data folder that versions up to 0.3.x named in Spanish.
+_LEGACY_NAMES = {
+    "recent_projects.json": "proyectos_recientes.json",
 }
 
 
@@ -49,6 +55,12 @@ def user_data_dir() -> Path:
 def user_file(name: str) -> Path:
     """Return the path of a per-user file, migrating a legacy copy if needed."""
     target = user_data_dir() / name
+    old_name = _LEGACY_NAMES.get(name)
+    if old_name and not target.exists() and (user_data_dir() / old_name).is_file():
+        try:
+            (user_data_dir() / old_name).rename(target)
+        except OSError:
+            pass
     if not target.exists():
         for legacy in _LEGACY_LOCATIONS.get(name, []):
             if legacy.is_file():

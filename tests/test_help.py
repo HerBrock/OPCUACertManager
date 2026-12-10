@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from src.utils.help_docs import (
+from opcuacertmanager.utils.help_docs import (
     MANUALS,
     docs_dir,
     find_topic,
@@ -126,7 +126,7 @@ def test_real_manuals_load_and_every_internal_link_resolves(language):
 
 
 def test_every_view_has_a_help_topic():
-    from src.ui.views import BatchView, CAView, CertificateView, LogView
+    from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView
 
     topics = load_manuals()
     for view in (CAView, CertificateView, BatchView, LogView):
@@ -137,7 +137,7 @@ def test_every_view_has_a_help_topic():
 def test_user_guide_documents_every_button(language):
     """Every button label in the UI is mentioned in the user manual."""
     guide = "\n".join(topic.markdown for topic in load_manuals(language=language))
-    source = "\n".join(path.read_text(encoding="utf-8") for path in Path("src/ui").glob("*.py"))
+    source = "\n".join(path.read_text(encoding="utf-8") for path in Path("opcuacertmanager/ui").glob("*.py"))
     labels = set(re.findall(r'ttk\.Button\([^)]*?text="([^"{]+)"', source, re.DOTALL))
     ignored = {"Browse...", "Cancel", "Create", "Clear", "< Back", "Forward >", "OK"}
     missing = sorted(label for label in labels - ignored if label.rstrip(".") not in guide)
@@ -150,7 +150,7 @@ def _structure(language):
 
 
 def test_spanish_manual_has_the_same_topics_and_anchors():
-    from src.utils.help_docs import manual_folder
+    from opcuacertmanager.utils.help_docs import manual_folder
 
     assert manual_folder("es") == docs_dir() / "es"
     assert manual_folder("fr") == docs_dir()
@@ -196,7 +196,7 @@ def root():
     yield window
     import gc
 
-    from src.ui import help_window
+    from opcuacertmanager.ui import help_window
 
     help_window._open_windows.clear()
     window.destroy()
@@ -204,7 +204,7 @@ def root():
 
 
 def test_help_window_navigates_searches_and_follows_links(root):
-    from src.ui.help_window import open_help
+    from opcuacertmanager.ui.help_window import open_help
 
     window = open_help(root, "BATCH_CSV.md", "the-san-field")
     assert window.current.anchor == "the-san-field"
@@ -227,7 +227,7 @@ def test_help_window_navigates_searches_and_follows_links(root):
 
 
 def test_help_window_follows_language_setting(root, monkeypatch):
-    from src.ui import help_window
+    from opcuacertmanager.ui import help_window
 
     monkeypatch.setattr(help_window, "load_config", lambda: {"language": "es", "theme": "dark"})
     window = help_window.HelpWindow(root)
@@ -243,8 +243,8 @@ def test_f1_opens_topic_of_current_tab(root, project, ca_folder, monkeypatch):
     from tkinter import messagebox
 
     monkeypatch.setattr(messagebox, "showinfo", lambda *args, **kwargs: None)
-    from src.ui import main_window
-    from src.ui.help_window import _open_windows
+    from opcuacertmanager.ui import main_window
+    from opcuacertmanager.ui.help_window import _open_windows
 
     app = main_window.CertApp(root, project)
     app.navigator.select("batch")

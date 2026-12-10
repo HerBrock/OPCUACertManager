@@ -5,7 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
-from src.ui.context import AppContext
+from opcuacertmanager.ui.context import AppContext
 
 
 class View:

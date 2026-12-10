@@ -7,21 +7,21 @@ from pathlib import Path
 import pytest
 from cryptography import x509
 
-from src.core.ca import create_ca
-from src.core.project_manager import create_project_structure
+from opcuacertmanager.core.ca import create_ca
+from opcuacertmanager.core.project_manager import create_project_structure
 
 CSV_HEADER = "cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size"
 
 
 @pytest.fixture(autouse=True)
 def isolated_app_files(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Keep config.json and proyectos_recientes.json out of the repository during tests."""
+    """Keep config.json and recent_projects.json out of the repository during tests."""
     app_dir = tmp_path_factory.mktemp("app_root")
     monkeypatch.setattr(
-        "src.core.project_manager.get_recent_projects_path",
-        lambda: app_dir / "proyectos_recientes.json",
+        "opcuacertmanager.core.project_manager.get_recent_projects_path",
+        lambda: app_dir / "recent_projects.json",
     )
-    monkeypatch.setattr("src.utils.config.get_config_path", lambda: app_dir / "config.json")
+    monkeypatch.setattr("opcuacertmanager.utils.config.get_config_path", lambda: app_dir / "config.json")
     return app_dir
 
 

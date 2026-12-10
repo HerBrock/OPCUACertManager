@@ -61,7 +61,7 @@ cd OPCUACertManager
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m src
+python -m opcuacertmanager
 ```
 
 The start screen lets you create your first project. Press **F1** at any time to open the manual. A Windows installer is planned (see the [roadmap](docs/ROADMAP.md)).
@@ -96,8 +96,8 @@ Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · 
 
 ```text
 <project>/
-├── config_proyecto.json        # Project settings
-├── registro_certificados.csv   # Certificate log (append-only)
+├── project_config.json         # Project settings
+├── certificate_log.csv         # Certificate log (append-only)
 └── certs/
     ├── ca/        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
@@ -125,7 +125,7 @@ Issues and pull requests are welcome. Before opening a pull request:
 
 ```bash
 pip install -r requirements-dev.txt
-ruff check src tests tools
+ruff check opcuacertmanager tests tools
 python -m pytest
 ```
 

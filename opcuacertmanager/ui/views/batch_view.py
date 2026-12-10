@@ -8,12 +8,12 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
-from src.core.batch_generator import BatchGenerator, BatchProgress, CertType
-from src.ui import theme
-from src.ui.context import LOG_CHANGED
-from src.ui.help_window import open_help
-from src.ui.views.base import View
-from src.ui.widgets import make_table
+from opcuacertmanager.core.batch_generator import BatchGenerator, BatchProgress, CertType
+from opcuacertmanager.ui import theme
+from opcuacertmanager.ui.context import LOG_CHANGED
+from opcuacertmanager.ui.help_window import open_help
+from opcuacertmanager.ui.views.base import View
+from opcuacertmanager.ui.widgets import make_table
 
 
 class BatchView(View):
@@ -105,7 +105,7 @@ class BatchView(View):
             count, errors = self.generator.load_from_csv(csv_path)
             self.tree.delete(*self.tree.get_children())
             for certificate in self.rows:
-                self.tree.insert("", "end", values=(certificate.nombre_certificado, certificate.tipo.value, certificate.common_name,
+                self.tree.insert("", "end", values=(certificate.certificate_name, certificate.certificate_type.value, certificate.common_name,
                                                     certificate.validity_days, certificate.key_size, "Valid"))
             self.start_button.configure(state="normal" if count else "disabled")
             if errors:
@@ -157,9 +157,9 @@ class BatchView(View):
         self.context.emit(LOG_CHANGED)
         failed = [result for result in results if not result.success]
         for result in failed:
-            self.context.log(f"Batch: {result.nombre_certificado} failed: {result.error}", "error")
+            self.context.log(f"Batch: {result.certificate_name} failed: {result.error}", "error")
         if failed:
-            details = "\n".join(f"- {result.nombre_certificado}: {result.error}" for result in failed)
+            details = "\n".join(f"- {result.certificate_name}: {result.error}" for result in failed)
             messagebox.showwarning("Batch Completed", f"Generated: {successes}\nFailed: {failures}\n\n{details}", parent=self.root)
         else:
             messagebox.showinfo("Batch Completed", f"Generated: {successes}\nFailed: 0", parent=self.root)

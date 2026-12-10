@@ -1,6 +1,6 @@
 # Brand
 
-Logo and colours of OPC UA Certificate Manager. The full palette and where each colour goes are in the [UI Modernization Plan](../../docs/UI_MODERNIZATION_PLAN.md#brand); the colour constants are `BRAND_*` in `src/ui/theme.py`.
+Logo and colours of OPC UA Certificate Manager. The full palette and where each colour goes are in the [UI Modernization Plan](../../docs/UI_MODERNIZATION_PLAN.md#brand); the colour constants are `BRAND_*` in `opcuacertmanager/ui/theme.py`.
 
 ## Logo: "Interlock"
 
@@ -13,7 +13,7 @@ Two rounded brackets that only fit into each other: a client and a server that t
 | `logo-mono.svg` | One colour (`currentColor`), for print or single-colour use. |
 | `logo-128.png`, `logo-256.png`, `logo-dark-128.png`, `logo-dark-256.png` | Exports for the README and the start screen. |
 | `app-icon.svg` | Source of the application icon: the logo on a graphite tile, readable on light and dark taskbars. |
-| `app-icon-16.png` … `app-icon-256.png` | Window icon (`src/ui/theme.py`, `set_app_icon`). |
+| `app-icon-16.png` … `app-icon-256.png` | Window icon (`opcuacertmanager/ui/theme.py`, `set_app_icon`). |
 | `app-icon.ico` | Windows icon with 16, 24, 32, 48, 64, 128, and 256-pixel images, for the window and the future `.exe`. |
 
 Rules:

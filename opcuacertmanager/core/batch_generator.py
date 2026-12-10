@@ -25,11 +25,11 @@ from pathlib import Path
 
 from cryptography import x509
 
-from src.core.application_cert import parse_san_entry, validate_certificate_name
-from src.core.ca import VALID_KEY_SIZES
-from src.core.client_cert import create_client_certificate
-from src.core.project_manager import log_certificate
-from src.core.server_cert import create_server_certificate
+from opcuacertmanager.core.application_cert import parse_san_entry, validate_certificate_name
+from opcuacertmanager.core.ca import VALID_KEY_SIZES
+from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.project_manager import log_certificate
+from opcuacertmanager.core.server_cert import create_server_certificate
 
 CSV_DELIMITER = ";"
 
@@ -63,8 +63,8 @@ class CertType(Enum):
 class BatchCertificate:
     """A certificate to be generated in batch mode."""
 
-    nombre_certificado: str
-    tipo: CertType
+    certificate_name: str
+    certificate_type: CertType
     country: str = "ES"
     state: str = "Madrid"
     locality: str = "Madrid"
@@ -79,10 +79,10 @@ class BatchCertificate:
 class BatchResult:
     """Result of a single certificate generation."""
 
-    nombre_certificado: str
-    tipo: str
+    certificate_name: str
+    certificate_type: str
     success: bool
-    ruta_completa: str | None
+    file_path: str | None
     error: str | None = None
 
 
@@ -238,7 +238,7 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
             seen_names[key] = row_number
             certificates.append(
                 {
-                    "nombre_certificado": cert_name,
+                    "certificate_name": cert_name,
                     "country": row["Country"].strip(),
                     "state": row["State/Province"].strip(),
                     "locality": row["Locality"].strip(),
@@ -356,7 +356,7 @@ class BatchGenerator:
         """
         rows, self.validation_errors = read_batch_csv(csv_path)
         self.certificates = [
-            BatchCertificate(tipo=CertType(row.pop("cert_type") or self.cert_type.value), **row)
+            BatchCertificate(certificate_type=CertType(row.pop("cert_type") or self.cert_type.value), **row)
             for row in rows
         ]
         self._reset_progress()
@@ -387,8 +387,8 @@ class BatchGenerator:
         """
         self.certificates = [
             BatchCertificate(
-                nombre_certificado=str(item.get("nombre_certificado", "")).strip(),
-                tipo=CertType(item.get("cert_type") or self.cert_type.value),
+                certificate_name=str(item.get("certificate_name", "")).strip(),
+                certificate_type=CertType(item.get("cert_type") or self.cert_type.value),
                 country=item.get("country", self.country),
                 state=item.get("state", self.state),
                 locality=item.get("locality", self.locality),
@@ -422,7 +422,7 @@ class BatchGenerator:
             else:
                 self.progress.failures += 1
             status = "OK" if result.success else f"FAILED ({result.error})"
-            self._update_progress(f"Generated {cert.nombre_certificado}: {status}")
+            self._update_progress(f"Generated {cert.certificate_name}: {status}")
 
         self._update_progress(
             f"Batch completed: {self.progress.successes} successes, "
@@ -432,9 +432,9 @@ class BatchGenerator:
 
     def _generate_certificate(self, cert: BatchCertificate) -> BatchResult:
         """Generate, save, and log a single certificate."""
-        tipo = cert.tipo.value
+        certificate_type = cert.certificate_type.value
         try:
-            validate_certificate_name(cert.nombre_certificado)
+            validate_certificate_name(cert.certificate_name)
             common_args = {
                 "ca_folder": str(self.ca_folder),
                 "key_size": cert.key_size,
@@ -447,15 +447,15 @@ class BatchGenerator:
                 "validity_days": cert.validity_days,
                 "export_format": self.export_format,
                 "cert_extension": self.cert_extension,
-                "certificate_name": cert.nombre_certificado,
+                "certificate_name": cert.certificate_name,
                 "overwrite": False,
                 "ca_password": self.ca_password,
                 "key_password": self.key_password,
                 "create_pfx": self.create_pfx,
                 "pfx_password": self.pfx_password,
             }
-            folder = self.folder_for(cert.tipo)
-            if cert.tipo == CertType.SERVER:
+            folder = self.folder_for(cert.certificate_type)
+            if cert.certificate_type == CertType.SERVER:
                 result = create_server_certificate(server_folder=folder, **common_args)
             else:
                 result = create_client_certificate(client_folder=folder, **common_args)
@@ -464,28 +464,28 @@ class BatchGenerator:
             if result["success"]:
                 log_certificate(
                     project_folder=self.project_path,
-                    nombre_certificado=cert.nombre_certificado,
-                    tipo=tipo,
-                    ruta_completa=cert_path,
-                    fecha_expiracion=result["fecha_expiracion"],
-                    sujeto=result["sujeto"],
-                    emisor=result["emisor"],
-                    estado="created",
+                    certificate_name=cert.certificate_name,
+                    certificate_type=certificate_type,
+                    file_path=cert_path,
+                    expires_at=result["expires_at"],
+                    subject=result["subject"],
+                    issuer=result["issuer"],
+                    status="created",
                 )
 
             return BatchResult(
-                nombre_certificado=cert.nombre_certificado,
-                tipo=tipo,
+                certificate_name=cert.certificate_name,
+                certificate_type=certificate_type,
                 success=result["success"],
-                ruta_completa=cert_path,
+                file_path=cert_path,
                 error=result.get("error"),
             )
         except Exception as error:  # noqa: BLE001 - report any failure per row
             return BatchResult(
-                nombre_certificado=cert.nombre_certificado,
-                tipo=tipo,
+                certificate_name=cert.certificate_name,
+                certificate_type=certificate_type,
                 success=False,
-                ruta_completa=None,
+                file_path=None,
                 error=str(error),
             )
 
