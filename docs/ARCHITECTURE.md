@@ -33,7 +33,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/ui/theme.py` | The single place for colours, fonts, spacing, and named ttk styles. `apply_theme()` loads the Sun Valley theme (`sv-ttk`) with the brand sprite sheets of `ui/assets/`, sets the brand palette for light, dark, or "same as Windows", and recolours classic Tk widgets registered with `register_widget(widget, background, foreground)`. sv-ttk labels always show the window background, so the header, sidebar, and status bar use classic Tk widgets. |
 | `opcuacertmanager/ui/widgets.py` | Reusable building blocks: `Form` (foldable sections with summaries, label + field + validity mark rows, inline validation, F1 per field, Enter to submit), `ActivityLog`, `StatusBar`, `Tooltip`, `ScrollableFrame`, and `make_table()`. |
 | `opcuacertmanager/ui/start_screen.py` | Start screen, new-project dialog, and CA dialog. |
-| `opcuacertmanager/ui/menu_bar.py` | File and Help drop-down menus, opened from the header (no classic menu bar, which Windows draws light). |
+| `opcuacertmanager/ui/menu_bar.py` | File and Help drop-down menus, opened from the sidebar and the header (no classic menu bar, which Windows draws light). |
 | `opcuacertmanager/ui/settings_dialog.py` | Preferences dialog (theme, language, default export format), opened from the bottom of the sidebar. |
 | `opcuacertmanager/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `opcuacertmanager/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |

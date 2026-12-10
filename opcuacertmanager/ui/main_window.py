@@ -102,7 +102,7 @@ class CertApp:
             on_context_help=self.open_context_help,
         )
         self.header.add_menu(tr("menu.help"), self.menus.help)
-        self.header.add_menu(tr("menu.files"), self.menus.files)
+        self.file_item = self.navigator.add_menu(tr("menu.files"), self.menus.files)
         self.root.bind("<Control-Shift-O>", lambda _event: self._open_last_folder())
         self.root.bind("<Control-Shift-o>", lambda _event: self._open_last_folder())
         self.context.log(tr("activity.project_loaded", name=self.project_name))

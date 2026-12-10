@@ -1,9 +1,9 @@
 """File and Help menus of the project window.
 
 The window has no classic menu bar: Windows draws it in its own light colours,
-so it does not follow the dark theme. The menus open from the **File** and
-**Help** buttons in the header instead, and keep their keyboard shortcuts.
-Preferences live at the bottom of the sidebar.
+so it does not follow the dark theme. **File** opens from the bottom of the
+sidebar, just above Preferences, and **Help** from the header; the keyboard
+shortcuts stay.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ class AppMenus:
         on_exit: Callable[[], None] | None = None,
         on_context_help: Callable[[], None] | None = None,
     ) -> None:
-        """Create the menus; place them with :meth:`Header.add_menu`."""
+        """Create the menus; place them with ``Sidebar.add_menu`` and ``Header.add_menu``."""
         self.root = root
         self.on_new_project = on_new_project
         self.on_open_project = on_open_project

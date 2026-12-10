@@ -82,8 +82,8 @@ If you cancel the CA dialog the project is still created, without a CA. When you
 
 | Part | Content |
 |---|---|
-| Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **File** and **Help** menus at the right. |
-| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Batch, and Certificate Log. Servers and Clients show how many certificates of each kind are in use. **Preferences** at the bottom opens the theme and language settings. |
+| Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** menu at the right. |
+| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Batch, and Certificate Log. Servers and Clients show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
 | Screen (centre) | The screen chosen in the sidebar. It scrolls when the window is small. |
 | Status bar (bottom) | The result of the last action. After a certificate is created it offers **Open Folder** and **Copy Path**. A moving bar shows that work is running in the background. **Activity Log** shows or hides the log of this session. |
 
@@ -279,7 +279,7 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 <a id="menus-and-settings"></a>
 ## Menus, preferences, and shortcuts
 
-The **File** and **Help** menus open from the buttons at the right of the header. The window has no classic menu bar, so the whole window follows the light or dark theme.
+The **File** menu opens from the bottom of the sidebar, just above **Preferences**, and the **Help** menu from the button at the right of the header. The window has no classic menu bar, so the whole window follows the light or dark theme.
 
 | Menu | Item | Shortcut | Action |
 |---|---|---|---|

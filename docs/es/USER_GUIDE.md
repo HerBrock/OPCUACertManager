@@ -90,8 +90,8 @@ Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirl
 
 | Parte | Contenido |
 |---|---|
-| Cabecera (arriba) | El nombre del proyecto, el nombre de la CA y su estado (válida hasta una fecha, vence pronto, vencida o todavía no creada) y, a la derecha, los menús **Archivo** y **Ayuda**. |
-| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Lotes y Registro de certificados. Servidores y Clientes muestran cuántos certificados de cada tipo están en uso. **Preferencias**, al pie, abre la configuración del tema y del idioma. |
+| Cabecera (arriba) | El nombre del proyecto, el nombre de la CA y su estado (válida hasta una fecha, vence pronto, vencida o todavía no creada) y, a la derecha, el menú **Ayuda**. |
+| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Lotes y Registro de certificados. Servidores y Clientes muestran cuántos certificados de cada tipo están en uso. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
 | Pantalla (centro) | La pantalla elegida en la barra lateral. Se desplaza cuando la ventana es pequeña. |
 | Barra de estado (abajo) | El resultado de la última acción. Después de crear un certificado ofrece **Abrir carpeta** y **Copiar ruta**. Una barra en movimiento indica que hay trabajo en segundo plano. **Registro de actividad** muestra u oculta el registro de esta sesión. |
 
@@ -304,7 +304,7 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 <a id="menus-and-settings"></a>
 ## Menús, preferencias y atajos
 
-Los menús **Archivo** y **Ayuda** se abren con los botones de la derecha de la cabecera. La ventana no tiene barra de menús clásica, así que toda ella sigue el tema claro u oscuro.
+El menú **Archivo** se abre desde el pie de la barra lateral, justo encima de **Preferencias**, y el menú **Ayuda** desde el botón de la derecha de la cabecera. La ventana no tiene barra de menús clásica, así que toda ella sigue el tema claro u oscuro.
 
 | Menú | Opción | Atajo | Acción |
 |---|---|---|---|
