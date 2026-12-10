@@ -286,6 +286,7 @@ def _configure_sv_ttk(root: tk.Misc, p: Palette) -> None:
     # sv-ttk recolours on <<ThemeChanged>>, after this function returns, which would undo the
     # brand colours of classic widgets. Do it now instead, and only now.
     root.tk.call("bind", "Tk", "<<ThemeChanged>>", "")
+    root.tk.call("bind", "Menu", "<<ThemeChanged>>", "")  # menus get the palette in _recolor
     root.tk.call("configure_colors")
 
 
@@ -312,6 +313,51 @@ def _use_sun_valley_fonts(root: tk.Misc) -> None:
 
 
 # -------------------------------------------------------------- applying
+# DwmSetWindowAttribute ids for a dark title bar (Windows 10 2004+ uses 20, older builds 19).
+_DWM_DARK_MODE_ATTRIBUTES = (20, 19)
+_SWP_REFRESH_FRAME = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020  # no size/move/zorder/activate, frame changed
+
+
+def style_title_bar(window: tk.Misc) -> bool:
+    """Make the Windows title bar of ``window`` light or dark, like the theme.
+
+    Windows draws the title bar itself, so Tk cannot colour it; the Desktop
+    Window Manager can switch it to its dark variant. Does nothing on other
+    systems and never raises.
+
+    Returns:
+        True when Windows accepted the setting.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        top = window.winfo_toplevel()
+        top.update_idletasks()
+        windll = ctypes.windll  # type: ignore[attr-defined,unused-ignore]
+        hwnd = windll.user32.GetParent(top.winfo_id()) or top.winfo_id()
+        value = ctypes.c_int(1 if _current.name == "dark" else 0)
+        for attribute in _DWM_DARK_MODE_ATTRIBUTES:
+            result = windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value))
+            if result == 0:
+                windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, _SWP_REFRESH_FRAME)
+                return True
+    except (AttributeError, OSError, tk.TclError):
+        return False
+    return False
+
+
+def _style_all_title_bars(root: tk.Misc) -> None:
+    """Style the title bar of the main window, of every open window, and of new ones."""
+    top = root.winfo_toplevel()
+    style_title_bar(top)
+    for child in top.winfo_children():
+        if isinstance(child, tk.Toplevel):
+            style_title_bar(child)
+    top.bind_class("Toplevel", "<Map>", lambda event: style_title_bar(event.widget))
+
+
 def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     """Apply a theme to every ttk widget and every registered Tk widget.
 
@@ -325,6 +371,7 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     global _current
     _current = PALETTES[resolve_mode(mode)]
     set_app_icon(root)
+    _style_all_title_bars(root)
     p = _current
     _create_fonts()
     style = ttk.Style(root)
@@ -450,6 +497,15 @@ def _recolor(widget: tk.Misc) -> None:
             if isinstance(widget, (tk.Label, tk.Button)) and background:
                 options["activebackground"] = color(background)
             widget.configure(**options)
+        elif isinstance(widget, tk.Menu):
+            widget.configure(
+                background=p.surface,
+                foreground=p.text,
+                activebackground=p.selection,
+                activeforeground=p.text,
+                disabledforeground=p.muted,
+                selectcolor=p.text,
+            )
         elif isinstance(widget, (tk.Tk, tk.Toplevel)):
             widget.configure(background=p.background)
         elif isinstance(widget, (tk.Text, tk.Listbox)):

@@ -4,16 +4,14 @@
   },
   "menu": {
     "files": "Archivo",
-    "options": "Opciones",
     "help": "Ayuda",
     "new_project": "Nuevo proyecto",
     "open_project": "Abrir proyecto...",
     "recent_projects": "Proyectos recientes",
     "no_recent": "No hay proyectos recientes",
     "exit": "Salir",
-    "settings": "Preferencias...",
+    "screen_help": "Ayuda de esta pantalla",
     "user_manual": "Manual de usuario",
-    "view_logs": "Ver registro",
     "about": "Acerca de..."
   },
   "about": {
@@ -81,7 +79,6 @@
     "create_server": "Crear certificado de servidor",
     "csv_help": "Ayuda del formato CSV",
     "export_csv": "Exportar a CSV...",
-    "help": "Ayuda",
     "import_csv": "Importar CSV",
     "new_batch": "Lote desde CSV",
     "new_client": "Nuevo certificado de cliente",
@@ -155,11 +152,6 @@
     "ip_address": "\"{value}\" no es una dirección IP.",
     "project_name": "El nombre del proyecto no puede contener \\ / : * ? \" < > |",
     "folder_missing": "La carpeta no existe."
-  },
-  "help": {
-    "header": {
-      "help": "Abre el manual de usuario en el tema de esta pantalla (F1)."
-    }
   },
   "overview": {
     "title": "Resumen",

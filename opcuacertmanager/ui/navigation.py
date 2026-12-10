@@ -144,14 +144,9 @@ class Sidebar:
 
 
 class Header:
-    """Project name, CA status, and help button, above every screen."""
+    """Project name, CA status, and the File and Help menus, above every screen."""
 
-    def __init__(
-        self,
-        parent: tk.Misc,
-        project_name: str,
-        on_help: Callable[[], None],
-    ) -> None:
+    def __init__(self, parent: tk.Misc, project_name: str) -> None:
         self.frame = tk.Frame(parent, padx=theme.PAD_LARGE, pady=theme.PAD)
         theme.register_widget(self.frame, "sidebar")
         self.logo = theme.logo_image(self.frame, 32)
@@ -167,9 +162,12 @@ class Header:
         self.ca_state = tk.Label(self.frame, text="", font=theme.font("small"))
         theme.register_widget(self.ca_state, "sidebar", "muted")
         self.ca_state.pack(side="left", padx=(theme.PAD, 0))
-        help_button = ttk.Button(self.frame, text=tr("buttons.help"), command=on_help)
-        help_button.pack(side="right")
-        Tooltip(help_button, tr("help.header.help"))
+
+    def add_menu(self, text: str, menu: tk.Menu) -> ttk.Menubutton:
+        """Add a drop-down menu button at the right end; the first one added is rightmost."""
+        button = ttk.Menubutton(self.frame, text=text, menu=menu)
+        button.pack(side="right", padx=(theme.PAD, 0))
+        return button
 
     def show_ca(self, status: CAStatus) -> None:
         if status.state in ("missing", "unreadable"):

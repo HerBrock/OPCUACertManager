@@ -3,17 +3,15 @@
     "title": "OPC UA Certificate Manager"
   },
   "menu": {
-    "files": "Files",
-    "options": "Options",
+    "files": "File",
     "help": "Help",
     "new_project": "New Project",
     "open_project": "Open Project...",
     "recent_projects": "Recent Projects",
     "no_recent": "No recent projects",
     "exit": "Exit",
-    "settings": "Preferences...",
+    "screen_help": "Help for This Screen",
     "user_manual": "User Manual",
-    "view_logs": "View Logs",
     "about": "About..."
   },
   "about": {
@@ -81,7 +79,6 @@
     "create_server": "Create Server Certificate",
     "csv_help": "CSV Format Help",
     "export_csv": "Export to CSV...",
-    "help": "Help",
     "import_csv": "Import CSV",
     "new_batch": "Batch from CSV",
     "new_client": "New Client Certificate",
@@ -155,11 +152,6 @@
     "ip_address": "\"{value}\" is not an IP address.",
     "project_name": "A project name cannot contain \\ / : * ? \" < > |",
     "folder_missing": "The folder does not exist."
-  },
-  "help": {
-    "header": {
-      "help": "Open the user manual at the topic of this screen (F1)."
-    }
   },
   "overview": {
     "title": "Overview",
