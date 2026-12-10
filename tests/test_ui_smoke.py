@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -228,3 +229,27 @@ def test_app_icon_is_set_once(root) -> None:
     images = theme._icon_images[root]
     assert theme.set_app_icon(root)
     assert theme._icon_images[root] is images
+
+
+def test_file_and_help_menus_replace_the_menu_bar(root, project: Path) -> None:
+    from tkinter import ttk
+
+    from opcuacertmanager.ui import theme
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    root.update()
+    assert not root.cget("menu")  # Windows draws a classic menu bar light, whatever the theme
+    buttons = [w for w in app.header.frame.winfo_children() if isinstance(w, ttk.Menubutton)]
+    assert [b.cget("text") for b in buttons] == ["Help"]
+    assert app.file_item.label.cget("text") == "File"
+    assert app.navigator.preferences is not None
+    # Both sit at the bottom; the one packed first (Preferences) is the lowest.
+    slaves = app.navigator.frame.pack_slaves()
+    assert app.file_item.frame.pack_info()["side"] == "bottom"
+    assert slaves.index(app.file_item.frame) > slaves.index(app.navigator.preferences.frame)
+    labels = [app.menus.help.entrycget(i, "label") for i in (0, 1)]
+    assert labels == ["Help for This Screen", "User Manual"]
+    assert str(app.menus.files.cget("background")) == theme.color("surface")
+    # Only Windows lets the application recolour the title bar.
+    assert theme.style_title_bar(root) == (sys.platform == "win32")

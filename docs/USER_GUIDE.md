@@ -43,7 +43,7 @@ From the repository folder, run `python -m opcuacertmanager`. The start screen o
 
 ## Getting help
 
-This manual is built into the application. Open it with **F1**, with the **Help** button at the top right of the main window, with **Help → User Manual**, or with **User Manual (F1)** on the start screen.
+This manual is built into the application. Open it with **F1**, with **Help → Help for This Screen** or **Help → User Manual** at the top right of the main window, or with **User Manual (F1)** on the start screen.
 
 - In the main window, F1 opens the topic of the screen you are on.
 - In a form, F1 opens the part of the manual about the field that has the keyboard focus. For example, F1 in **ApplicationUri** opens [Identity](#identity).
@@ -82,8 +82,8 @@ If you cancel the CA dialog the project is still created, without a CA. When you
 
 | Part | Content |
 |---|---|
-| Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** button. |
-| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Batch, and Certificate Log. Servers and Clients show how many certificates of each kind are in use. **Preferences** at the bottom opens the theme and language settings. |
+| Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** menu at the right. |
+| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Batch, and Certificate Log. Servers and Clients show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
 | Screen (centre) | The screen chosen in the sidebar. It scrolls when the window is small. |
 | Status bar (bottom) | The result of the last action. After a certificate is created it offers **Open Folder** and **Copy Path**. A moving bar shows that work is running in the background. **Activity Log** shows or hides the log of this session. |
 
@@ -279,18 +279,19 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 <a id="menus-and-settings"></a>
 ## Menus, preferences, and shortcuts
 
+The **File** menu opens from the bottom of the sidebar, just above **Preferences**, and the **Help** menu from the button at the right of the header. The window has no classic menu bar, so the whole window follows the light or dark theme.
+
 | Menu | Item | Shortcut | Action |
 |---|---|---|---|
-| Files | New Project | Ctrl+N | Return to the start screen. |
-| Files | Open Project... | Ctrl+O | Open another project folder. |
-| Files | Recent Projects | | Open one of the last 10 projects. |
-| Files | Exit | Alt+F4 | Close the application. |
-| Options | Preferences... | | The same window as **Preferences** in the sidebar. |
-| Help | User Manual | F1 | Open this manual at the topic of the current screen or field. |
-| Help | View Logs | | Open the Certificate Log screen. |
+| File | New Project | Ctrl+N | Return to the start screen. |
+| File | Open Project... | Ctrl+O | Open another project folder. |
+| File | Recent Projects | | Open one of the last 10 projects. |
+| File | Exit | Alt+F4 | Close the application. |
+| Help | Help for This Screen | F1 | Open this manual at the topic of the current screen or field. |
+| Help | User Manual | | Open this manual at the beginning. |
 | Help | About... | | Version and license. |
 
-**Preferences** (at the bottom of the sidebar, or **Options → Preferences...**) are saved in `config.json` in your user data folder (`%APPDATA%\OPCUACertManager` on Windows).
+**Preferences** (at the bottom of the sidebar) are saved in `config.json` in your user data folder (`%APPDATA%\OPCUACertManager` on Windows).
 
 | Preference | Choices | Notes |
 |---|---|---|

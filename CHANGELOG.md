@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - New interface: sv-ttk (Sun Valley) theme in the graphite and green brand, following the Windows light or dark mode, with the Interlock logo in the header and start screen.
@@ -21,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The CA and certificates are created in the background, so the window no longer freezes.
 - The whole interface is translated into Spanish (menus, dialogs, messages, and errors); changing the language applies at once.
-- **Options → Settings** is now **Preferences**.
+- **Options → Settings** is now **Preferences**, at the bottom of the sidebar.
+- The classic menu bar is gone, because Windows always draws it light: **File** opens from the bottom of the sidebar, above **Preferences**, and **Help** from the right of the header. The Windows title bar follows the dark theme too.
 - User Guide (English and Spanish) rewritten for the new screens.
 
 ## [0.4.0] - 2026-12-10

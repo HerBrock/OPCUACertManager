@@ -19,7 +19,7 @@ from opcuacertmanager.core.project_manager import load_project_config
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED, THEME_CHANGED, AppContext
 from opcuacertmanager.ui.help_window import open_help
-from opcuacertmanager.ui.menu_bar import MenuBar
+from opcuacertmanager.ui.menu_bar import AppMenus
 from opcuacertmanager.ui.navigation import Header, Sidebar
 from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView, OverviewView, View
 from opcuacertmanager.ui.widgets import ActivityLog, StatusBar
@@ -62,7 +62,7 @@ class CertApp:
 
         self.container = ttk.Frame(self.root)
         self.container.pack(fill="both", expand=True)
-        self.header = Header(self.container, self.project_name, self.open_context_help)
+        self.header = Header(self.container, self.project_name)
         self.header.frame.pack(fill="x")
         self.status = StatusBar(self.container, dialogs.open_in_file_manager, self.copy_path, self.toggle_log)
         self.status.frame.pack(fill="x", side="bottom")
@@ -94,16 +94,15 @@ class CertApp:
         for event in (CA_CREATED, CA_CHANGED, LOG_CHANGED):
             self.context.subscribe(event, self.update_project_state)
 
-        self.menu_bar = MenuBar(
+        self.menus = AppMenus(
             root=self.root,
             on_new_project=self._on_new_project,
             on_open_project=self._on_open_project,
             on_exit=self._on_exit,
-            on_view_logs=lambda: self.navigator.select("log"),
-            on_settings_changed=self._on_settings_changed,
             on_context_help=self.open_context_help,
-            project_loaded=True,
         )
+        self.header.add_menu(tr("menu.help"), self.menus.help)
+        self.file_item = self.navigator.add_menu(tr("menu.files"), self.menus.files)
         self.root.bind("<Control-Shift-O>", lambda _event: self._open_last_folder())
         self.root.bind("<Control-Shift-o>", lambda _event: self._open_last_folder())
         self.context.log(tr("activity.project_loaded", name=self.project_name))

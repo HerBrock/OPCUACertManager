@@ -76,7 +76,8 @@ class Sidebar:
 
     The views only fill their own frame, so they do not depend on how they are
     shown. Ctrl+1 to Ctrl+9 and the Up and Down keys move between screens.
-    The Preferences entry at the bottom opens the settings (theme, language).
+    The Preferences entry at the bottom opens the settings (theme, language);
+    :meth:`add_menu` puts entries that open a menu (File) just above it.
     """
 
     def __init__(self, parent: tk.Misc, content: tk.Misc, on_preferences: Callable[[], None] | None = None) -> None:
@@ -104,6 +105,18 @@ class Sidebar:
         index = len(self.items)
         if index <= 9:
             self.frame.winfo_toplevel().bind(f"<Control-Key-{index}>", lambda _event: self.select(key))
+
+    def add_menu(self, text: str, menu: tk.Menu) -> SidebarItem:
+        """Add an entry at the bottom, above Preferences, that opens ``menu`` beside it."""
+        item = SidebarItem(self.frame, text, lambda: None)
+        item.command = partial(self._post_menu, item, menu)
+        item.frame.pack(side="bottom", fill="x", padx=theme.PAD_SMALL + 2, pady=1)
+        return item
+
+    @staticmethod
+    def _post_menu(item: SidebarItem, menu: tk.Menu) -> None:
+        frame = item.frame
+        menu.tk_popup(frame.winfo_rootx() + frame.winfo_width(), frame.winfo_rooty())
 
     def _move(self, key: str, step: int) -> None:
         keys = [k for k in self.items if self.items[k].enabled]
@@ -144,14 +157,9 @@ class Sidebar:
 
 
 class Header:
-    """Project name, CA status, and help button, above every screen."""
+    """Project name, CA status, and the Help menu, above every screen."""
 
-    def __init__(
-        self,
-        parent: tk.Misc,
-        project_name: str,
-        on_help: Callable[[], None],
-    ) -> None:
+    def __init__(self, parent: tk.Misc, project_name: str) -> None:
         self.frame = tk.Frame(parent, padx=theme.PAD_LARGE, pady=theme.PAD)
         theme.register_widget(self.frame, "sidebar")
         self.logo = theme.logo_image(self.frame, 32)
@@ -167,9 +175,12 @@ class Header:
         self.ca_state = tk.Label(self.frame, text="", font=theme.font("small"))
         theme.register_widget(self.ca_state, "sidebar", "muted")
         self.ca_state.pack(side="left", padx=(theme.PAD, 0))
-        help_button = ttk.Button(self.frame, text=tr("buttons.help"), command=on_help)
-        help_button.pack(side="right")
-        Tooltip(help_button, tr("help.header.help"))
+
+    def add_menu(self, text: str, menu: tk.Menu) -> ttk.Menubutton:
+        """Add a drop-down menu button at the right end; the first one added is rightmost."""
+        button = ttk.Menubutton(self.frame, text=text, menu=menu)
+        button.pack(side="right", padx=(theme.PAD, 0))
+        return button
 
     def show_ca(self, status: CAStatus) -> None:
         if status.state in ("missing", "unreadable"):
