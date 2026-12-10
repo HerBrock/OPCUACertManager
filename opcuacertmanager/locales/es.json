@@ -1,128 +1,368 @@
 {
   "app": {
-    "title": "Gestor de Certificados OPC UA",
-    "version": "Versión"
+    "title": "OPC UA Certificate Manager"
   },
   "menu": {
     "files": "Archivo",
     "options": "Opciones",
     "help": "Ayuda",
-    "new_project": "Nuevo Proyecto",
-    "open_project": "Abrir Proyecto...",
-    "recent_projects": "Proyectos Recientes",
+    "new_project": "Nuevo proyecto",
+    "open_project": "Abrir proyecto...",
+    "recent_projects": "Proyectos recientes",
+    "no_recent": "No hay proyectos recientes",
     "exit": "Salir",
-    "settings": "Configuración...",
-    "language": "Idioma",
-    "documentation": "Documentación",
+    "settings": "Preferencias...",
     "user_manual": "Manual de usuario",
-    "view_logs": "Ver Logs",
+    "view_logs": "Ver registro",
     "about": "Acerca de..."
+  },
+  "about": {
+    "title": "Acerca de OPC UA Certificate Manager",
+    "message": "OPC UA Certificate Manager\n\nVersión: {version}\n\nUn gestor de certificados X.509 para aplicaciones OPC UA.\n\nLicencia: GNU AGPL-3.0"
   },
   "settings": {
     "dialog": {
-      "title": "Configuración"
+      "title": "Preferencias"
     },
     "appearance": "Apariencia",
-    "theme": "Tema",
+    "theme": "Tema:",
     "language": "Idioma",
     "language_select": "Idioma:",
-    "export": "Exportación de Certificados",
-    "export_format": "Formato Predeterminado:",
+    "export": "Exportación de certificados",
+    "export_format": "Formato por defecto:",
     "save": "Guardar",
     "cancel": "Cancelar",
-    "saved": "Configuración Guardada",
-    "saved_message": "La configuración se ha guardado correctamente.\n\nEl cambio de idioma se aplicará en el próximo reinicio.",
     "error": "Error",
-    "error_save": "Error al guardar la configuración:"
+    "error_save": "No se pudo guardar la configuración:\n\n{error}"
   },
   "theme": {
     "system": "Igual que Windows",
-    "light": "Modo Claro",
-    "dark": "Modo Oscuro"
+    "light": "Claro",
+    "dark": "Oscuro"
   },
-  "lang": {
-    "en": "English",
-    "es": "Español",
-    "de": "Deutsch",
-    "fr": "Français",
-    "pt": "Português",
-    "it": "Italiano"
+  "nav": {
+    "overview": "Resumen",
+    "ca": "CA",
+    "server": "Servidores",
+    "client": "Clientes",
+    "batch": "Lotes",
+    "log": "Registro de certificados",
+    "needs_ca": "Primero crea la CA del proyecto.",
+    "preferences": "Preferencias"
   },
-  "tabs": {
-    "ca": "Certificado CA",
-    "server": "Certificado de Servidor",
-    "client": "Certificado de Cliente",
-    "batch": "Certificados por Lote",
-    "log": "📋 Log de Certificados"
+  "header": {
+    "ca": "CA: {name}",
+    "no_ca": "Sin CA"
   },
-  "labels": {
-    "country": "País:",
-    "state": "Estado / Provincia:",
-    "locality": "Localidad:",
-    "organization": "Organización:",
-    "common_name": "Nombre Común (CN):",
-    "validity_days": "Validez (días):",
-    "key_size": "Tamaño de clave:",
-    "san": "SAN (uno por línea):",
-    "folder": "Carpeta:",
-    "browse": "Examinar...",
-    "create": "Crear",
-    "certificate": "Certificado"
+  "ca_state": {
+    "missing": "todavía no creada",
+    "unreadable": "no se puede leer",
+    "valid_until": "válida hasta el {date}",
+    "expiring_until": "vence pronto, el {date}",
+    "expired_until": "venció el {date}"
+  },
+  "kind": {
+    "server": "servidor",
+    "client": "cliente",
+    "ca": "CA"
   },
   "buttons": {
-    "create_ca": "Crear Certificado CA",
-    "create_server": "Crear Certificado de Servidor",
-    "create_client": "Crear Certificado de Cliente",
-    "start_batch": "Iniciar Generación por Lote",
-    "import_csv": "Importar CSV",
-    "browse_csv": "Buscar CSV...",
-    "refresh": "Actualizar",
+    "activity_log": "Registro de actividad",
+    "browse": "Examinar...",
+    "browse_csv": "Examinar CSV...",
+    "cancel": "Cancelar",
+    "cancel_batch": "Detener",
+    "clear_log": "Limpiar registro",
+    "copy_path": "Copiar ruta",
+    "create_ca": "Crear CA",
+    "create_client": "Crear certificado de cliente",
+    "create_crl": "Crear CRL",
+    "create_project": "Crear proyecto",
+    "create_server": "Crear certificado de servidor",
+    "csv_help": "Ayuda del formato CSV",
     "export_csv": "Exportar a CSV...",
-    "clear_log": "Limpiar Log"
+    "help": "Ayuda",
+    "import_csv": "Importar CSV",
+    "new_batch": "Lote desde CSV",
+    "new_client": "Nuevo certificado de cliente",
+    "new_project": "Crear proyecto nuevo",
+    "new_server": "Nuevo certificado de servidor",
+    "ok": "Aceptar",
+    "open": "Abrir",
+    "open_ca_folder": "Abrir carpeta de la CA",
+    "open_folder": "Abrir carpeta",
+    "open_project": "Abrir proyecto existente",
+    "refresh": "Actualizar",
+    "resign_crl": "Volver a firmar la CRL",
+    "revoke_selected": "Revocar seleccionado...",
+    "save_defaults": "Guardar como valores del proyecto",
+    "save_sample_csv": "Guardar CSV de ejemplo...",
+    "start_batch": "Generar el lote",
+    "suggest_uri": "Sugerir desde el Common Name",
+    "user_manual": "Manual de usuario (F1)"
   },
-  "messages": {
-    "ca_required": "CA Requerida",
-    "ca_required_message": "Este proyecto no tiene una Autoridad de Certificación (CA).\n\nDebe crear una CA antes de generar certificados de servidor o cliente.\n\nLa CA será inmutable una vez creada.",
-    "ca_exists": "La CA ya existe. No se puede crear una nueva CA para este proyecto.",
-    "ca_immutable": "✓ La CA es inmutable y no puede ser modificada o recreada.",
-    "batch_complete": "Lote completado: {successes} éxitos, {failures} fallos",
-    "log_cleared": "Log limpiado.",
-    "export_success": "Exportación Exitosa",
-    "export_success_message": "Log de certificados exportado a:\n\n{path}",
-    "export_failed": "Error de Exportación",
-    "export_failed_message": "Error al exportar el log:\n\n{error}",
-    "overwrite": "Certificado Ya Existe",
-    "overwrite_message": "El certificado {type} ya existe:\n\n{path}\n\nSí: sobrescribir el certificado existente.\nNo: saltar esta operación.\nCancelar: cancelar esta operación."
+  "section": {
+    "identity": "Identidad",
+    "subject": "Sujeto",
+    "key_validity": "Clave y validez",
+    "output": "Salida"
   },
-  "errors": {
-    "invalid_value": "Valor Inválido",
-    "integer_required": "{field} debe ser un número entero.",
-    "positive_required": "{field} debe ser mayor que cero.",
-    "ca_not_found": "CA no encontrada",
-    "ca_not_found_message": "Archivos de Autoridad de Certificación no encontrados. Por favor cree una CA primero."
+  "field": {
+    "application_uri": "ApplicationUri",
+    "ca_folder": "Carpeta de la CA",
+    "common_name": "Common Name (CN)",
+    "country": "País",
+    "create_pfx": "Crear también un archivo .pfx (PKCS#12, para productos Windows)",
+    "export_format": "Formato de exportación",
+    "file_extension": "Extensión del archivo",
+    "folder": "Carpeta",
+    "host_names": "Nombres de host",
+    "ip_addresses": "Direcciones IP",
+    "key_size": "Tamaño de clave",
+    "locality": "Localidad",
+    "organization": "Organización",
+    "parent_folder": "Carpeta padre",
+    "project_name": "Nombre del proyecto",
+    "protect_ca_key": "Proteger la clave privada de la CA con contraseña (recomendado)",
+    "protect_key": "Proteger la clave privada con contraseña",
+    "state": "Provincia / Estado",
+    "validity_days": "Validez (días)"
+  },
+  "hint": {
+    "endpoint": "Los nombres de host y las IP deben coincidir con la URL del endpoint que usan los clientes, por ejemplo opc.tcp://servidor.local:4840. Separa varios valores con comas."
+  },
+  "summary": {
+    "empty": "(vacío)",
+    "key": "RSA {size} · {days} días",
+    "key_protected": "clave protegida con contraseña",
+    "key_not_protected": "clave sin proteger",
+    "with_pfx": "con .pfx",
+    "no_pfx": "sin .pfx"
+  },
+  "form": {
+    "fix_fields": "Corrige {count} campo(s) para continuar."
+  },
+  "validation": {
+    "required": "Obligatorio.",
+    "too_long": "Como máximo {limit} caracteres.",
+    "country": "Usa un código de país de dos letras, como ES o AR.",
+    "positive_integer": "Escribe un número entero mayor que cero.",
+    "too_many_days": "Como máximo {limit} días.",
+    "uri": "Escribe un URI con esquema, como urn:servidor.local:Producto.",
+    "uri_spaces": "Un URI no puede contener espacios.",
+    "host_name": "\"{value}\" no es un nombre de host válido.",
+    "ip_in_host_names": "\"{value}\" es una dirección IP: ponla en Direcciones IP.",
+    "ip_address": "\"{value}\" no es una dirección IP.",
+    "project_name": "El nombre del proyecto no puede contener \\ / : * ? \" < > |",
+    "folder_missing": "La carpeta no existe."
+  },
+  "help": {
+    "header": {
+      "help": "Abre el manual de usuario en el tema de esta pantalla (F1)."
+    }
+  },
+  "overview": {
+    "title": "Resumen",
+    "subtitle": "El estado del proyecto de un vistazo.",
+    "ca": "Autoridad Certificante",
+    "no_ca": "Crea la CA antes de emitir certificados.",
+    "days": "quedan {days} días",
+    "expired": "vencido",
+    "count": {
+      "server": "Certificados de servidor",
+      "client": "Certificados de cliente",
+      "revoked": "Revocados"
+    },
+    "expiring": "Vencen en los próximos {days} días",
+    "nothing_expiring": "Ningún certificado vence pronto.",
+    "col": {
+      "left": "Tiempo restante"
+    },
+    "recent": "Actividad reciente",
+    "no_activity": "Todavía no se emitió nada."
+  },
+  "ca": {
+    "title": "Autoridad Certificante",
+    "subtitle": "La CA firma todos los certificados del proyecto. No se puede cambiar ni volver a crear.",
+    "new_title": "Crear la CA del proyecto",
+    "new_subtitle": "La CA firma todos los certificados del proyecto y no se puede cambiar después. Solo el Common Name es obligatorio; las demás secciones tienen valores razonables.",
+    "row": {
+      "subject": "Sujeto",
+      "valid": "Validez",
+      "key": "Clave",
+      "crl": "Lista de revocación",
+      "folder": "Carpeta"
+    },
+    "valid_range": "del {start} al {end}",
+    "key_protected": "protegida con contraseña",
+    "key_not_protected": "SIN contraseña",
+    "crl_status": "{file} ({count} revocados)",
+    "crl_missing": "no existe. Haz clic en Crear CRL para publicar una.",
+    "unreadable": "No se puede leer la CA de {folder}: {error}",
+    "install_hint": "Instala ca_cert.pem y ca_crl.pem (o .crl) en la lista de emisores de confianza de cada aplicación OPC UA.",
+    "exists_title": "La CA ya existe",
+    "exists_message": "La CA no se puede cambiar ni volver a crear.",
+    "creating": "Creando la CA (clave de {size} bits)...",
+    "created": "CA creada.",
+    "created_title": "CA creada",
+    "created_at": "Se creó la Autoridad Certificante:\n\n{path}",
+    "error_title": "Error de la CA",
+    "error": "No se pudo crear la CA:\n\n{error}",
+    "crl_error": "Error de la CRL",
+    "crl_published": "CRL publicada: {path}"
+  },
+  "server": {
+    "title": "Nuevo certificado de servidor",
+    "subtitle": "Para un servidor OPC UA, como Kepware, Ignition o un PLC. Normalmente solo hace falta completar la sección Identidad.",
+    "error_title": "Error del certificado de servidor"
+  },
+  "client": {
+    "title": "Nuevo certificado de cliente",
+    "subtitle": "Para un cliente OPC UA, como UaExpert, un HMI o un SCADA. Normalmente solo hace falta completar la sección Identidad.",
+    "error_title": "Error del certificado de cliente"
+  },
+  "overwrite": {
+    "title": "¿Reemplazar archivos?",
+    "message": "Estos archivos ya existen y se van a reemplazar:\n\n{files}\n\n¿Continuar?"
+  },
+  "self_check": {
+    "title": "Problemas en la autocomprobación"
+  },
+  "password": {
+    "password": "Contraseña:",
+    "confirm": "Confirmar:",
+    "min_length": "Al menos {count} caracteres.",
+    "too_short_title": "Contraseña demasiado corta",
+    "differ_title": "Las contraseñas no coinciden",
+    "differ": "Las dos contraseñas no coinciden.",
+    "ca_title": "Contraseña de la CA",
+    "ca_prompt": "Escribe la contraseña de la clave de la CA del proyecto.",
+    "wrong": "Contraseña incorrecta",
+    "ca_key_title": "Contraseña de la clave de la CA",
+    "ca_key_prompt": "Elige una contraseña para la clave privada de la CA. La necesitas para emitir y revocar certificados. No se puede recuperar.",
+    "key_title": "Contraseña de la clave privada",
+    "key_prompt": "Elige una contraseña para {name}.",
+    "pfx_title": "Contraseña del PFX",
+    "pfx_prompt": "Elige una contraseña para {name}. El producto OPC UA la pide al importarlo."
+  },
+  "status": {
+    "ready": "Listo.",
+    "working": "Trabajando...",
+    "creating": "Creando {name} (clave de {size} bits)...",
+    "created": "Creado: {names}",
+    "create_failed": "No se creó el certificado: {error}",
+    "self_check": "Autocomprobación: {warning}",
+    "copied": "Copiado: {path}",
+    "defaults_saved": "Sujeto guardado como valores por defecto del proyecto.",
+    "settings_saved": "Configuración guardada.",
+    "no_ca": "Este proyecto todavía no tiene CA. Créala para emitir certificados."
   },
   "batch": {
-    "type": "Tipo de Certificado:",
-    "output_folder": "Carpeta de Salida:",
-    "csv_file": "Archivo CSV:",
-    "csv_format": "Formato CSV: cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size",
-    "preview": "Vista Previa de Certificados",
-    "name": "Nombre de Certificado",
-    "quantity": "Cantidad",
-    "status": "Estado"
+    "title": "Certificados por lotes",
+    "subtitle": "Crea muchos certificados de servidor y de cliente desde un archivo CSV, todos firmados por la CA del proyecto.",
+    "default_type": "Tipo por defecto",
+    "output_folder": "Carpeta de salida",
+    "csv_file": "Archivo CSV",
+    "hint": "Columnas: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server o client) es opcional; las filas sin tipo usan el tipo por defecto y la carpeta de salida.",
+    "col": {
+      "name": "Nombre",
+      "type": "Tipo",
+      "cn": "CN",
+      "days": "Días",
+      "key": "Clave",
+      "status": "Estado"
+    },
+    "row_ready": "Lista",
+    "row_created": "Creado",
+    "row_failed": "Falló: {error}",
+    "row_skipped": "Omitido",
+    "row_failed_log": "Lote: {name} falló: {error}",
+    "no_csv_title": "Falta el archivo CSV",
+    "no_csv": "Primero elige un archivo CSV.",
+    "import_failed": "Error al importar",
+    "import_error": "No se pudo importar el archivo CSV:\n\n{error}",
+    "import_failed_log": "Error al importar el CSV: {error}",
+    "imported": "Se importaron {count} fila(s) válidas.",
+    "invalid_rows_title": "Filas del CSV no válidas",
+    "invalid_rows": "Estas filas no se van a crear:\n\n{summary}",
+    "nothing_title": "No hay certificados",
+    "nothing": "Primero importa un archivo CSV válido.",
+    "running": "Creando los certificados del lote...",
+    "cancelling": "Deteniendo después del certificado actual...",
+    "progress": "{done} de {total}",
+    "completed": "Lote terminado: {successes} creados, {failures} con error, {skipped} omitidos.",
+    "completed_title": "Lote terminado",
+    "sample_saved": "CSV de ejemplo guardado: {path}",
+    "sample_failed": "No se pudo guardar el archivo de ejemplo"
   },
   "log": {
-    "title": "Log de Certificados",
-    "history": "Historial de Certificados",
-    "timestamp": "Marca de Tiempo",
-    "name": "Nombre de Certificado",
-    "type": "Tipo",
-    "status": "Estado",
-    "expiry": "Fecha de Expiración",
-    "subject": "Sujeto"
+    "title": "Registro de certificados",
+    "subtitle": "Todos los certificados creados o revocados en este proyecto, del más antiguo al más nuevo.",
+    "col": {
+      "timestamp": "Fecha y hora (UTC)",
+      "name": "Nombre del certificado",
+      "type": "Tipo",
+      "status": "Estado",
+      "expiry": "Vencimiento",
+      "subject": "Sujeto",
+      "file": "Archivo"
+    },
+    "no_selection_title": "Nada seleccionado",
+    "no_selection": "Primero selecciona un certificado de la lista.",
+    "cannot_revoke_title": "No se puede revocar",
+    "cannot_revoke_ca": "La CA no se puede revocar a sí misma. Para reemplazar la CA, crea un proyecto nuevo.",
+    "file_missing_title": "Archivo no encontrado",
+    "file_missing": "El archivo del certificado ya no existe:\n\n{path}",
+    "revoke_title": "¿Revocar el certificado?",
+    "revoke_confirm": "¿Revocar «{name}»?\n\nLas aplicaciones que carguen la CRL actualizada lo van a rechazar. No se puede deshacer.",
+    "revoke_failed": "Error al revocar",
+    "revoked": "{name} revocado. Copia el nuevo {file} a tus aplicaciones OPC UA.",
+    "export_failed": "Error al exportar",
+    "export_error": "No se pudo exportar el registro:\n\n{error}",
+    "export_failed_log": "Error al exportar el registro: {error}",
+    "exported": "Registro exportado a {path}"
   },
-  "about": {
-    "title": "Acerca de Gestor de Certificados OPC UA",
-    "description": "Un gestor profesional de certificados X.509\npara entornos OPC UA.\n\nCreado con propósitos educativos.\n\nLicencia: MIT"
+  "activity": {
+    "title": "Registro de actividad",
+    "cleared": "Registro limpiado.",
+    "project_loaded": "Proyecto cargado: {name}",
+    "project_folder": "Carpeta del proyecto: {path}",
+    "folder_selected": "Carpeta elegida: {path}"
+  },
+  "start": {
+    "window_title": "Inicio",
+    "subtitle": "Crea o abre un proyecto para continuar.",
+    "recent": "Proyectos recientes",
+    "no_recent": "No hay proyectos recientes.",
+    "removed": "Se quitaron de la lista {count} proyecto(s) que ya no existen.",
+    "last_opened": "Abierto por última vez: {date}",
+    "unknown_project": "Proyecto desconocido",
+    "new_project_title": "Crear proyecto nuevo",
+    "exists_title": "El proyecto ya existe",
+    "exists": "La carpeta del proyecto ya existe:\n\n{folder}",
+    "fs_error_title": "Error del sistema de archivos",
+    "fs_error": "No se pudo crear el proyecto:\n\n{error}",
+    "invalid_title": "Proyecto no válido",
+    "invalid": "La carpeta elegida no es un proyecto de certificados.",
+    "no_longer_valid": "El proyecto ya no es válido:\n\n{path}"
+  },
+  "dialog": {
+    "select_project": "Elegir la carpeta del proyecto",
+    "select_parent": "Elegir la carpeta padre del proyecto nuevo",
+    "select_ca_folder": "Elegir la carpeta de la CA",
+    "select_server_folder": "Elegir la carpeta de certificados de servidor",
+    "select_client_folder": "Elegir la carpeta de certificados de cliente",
+    "select_batch_folder": "Elegir la carpeta de salida del lote",
+    "select_csv": "Elegir el archivo CSV del lote",
+    "save_sample_csv": "Guardar CSV de ejemplo",
+    "export_log": "Exportar el registro de certificados a CSV",
+    "csv_files": "Archivos CSV",
+    "all_files": "Todos los archivos"
+  },
+  "errors": {
+    "unknown": "Error desconocido",
+    "unexpected": "Error inesperado: {error}",
+    "ca_missing_title": "No hay CA",
+    "ca_missing": "Primero crea la Autoridad Certificante."
   }
 }
