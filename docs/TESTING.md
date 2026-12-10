@@ -28,7 +28,9 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | Certificate log and export | x | x | | | Covered |
 | Settings and translations | x | | | | Covered |
 | Start screen and project dialogs | | | x | | Partly covered (build only) |
-| Theme switching | | | | | Planned |
+| Form validation, sections, background creation | x | | x | | Covered |
+| Overview counts, CA status, expiring certificates | x | | x | | Covered |
+| Theme switching and live language change | x | | x | | Covered |
 | `openssl verify` of chains with the CRL | | | | manual | Checked for 0.3.0; automate in CI |
 | OPC UA secure session (`asyncua`, Basic256Sha256 SignAndEncrypt) and revoked-client rejection | | | | x | Covered |
 | CRL, revocation, PFX, encrypted keys | x | x | x | x | Covered |
@@ -43,14 +45,15 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 
 Run on Windows before every release:
 
-- [ ] Create a project, cancel the CA dialog, reopen the project, create the CA from the tab.
+- [ ] Create a project, cancel the CA dialog, reopen the project, create the CA from the CA screen with a 4096-bit key: the window keeps responding.
 - [ ] Create server and client certificates in PEM `.pem` and DER `.cer`, with and without key password and PFX; inspect them with `openssl x509 -text -noout` and `openssl verify -crl_check`.
-- [ ] Revoke a certificate from the log; check the CRL count in the CA tab.
+- [ ] Revoke a certificate from the log; check the CRL count in the CA screen and the counts in the Overview.
+- [ ] Type wrong values (IP `10.0.0.300`, country `ESP`, validity `0`): each shows a message under the field and Create stays disabled; F1 in a field opens its section of the manual.
 - [ ] Open a project created with 0.2.x: settings are migrated and **Create CRL** publishes a CRL.
 - [ ] Open a project created with 0.3.x: its files are renamed to `project_config.json` and `certificate_log.csv` and the log keeps every row.
 - [ ] Create the same certificate twice: the overwrite question appears, and "No" keeps the old file.
 - [ ] Import `docs/batch_certificates_example.csv` (two servers and two clients go to their own folders), plus a CSV saved by Excel with one invalid row; generate; check files, summary, and log.
-- [ ] Switch theme and language, restart, and check every tab and dialog.
+- [ ] In Preferences switch theme (Light, Dark, Same as Windows) and language: the window changes at once and stays on the same screen; check every screen and dialog in both languages, and that no English text is left in Spanish.
 - [ ] Export the certificate log and open it in Excel.
 - [ ] On a real Ewon Flexy, confirm the fixed ApplicationUris documented in the User Guide (`urn:localhost:ewon:ewontags` for the server, `urn:HMS:IOServer:Client:C0` for the client) and a Basic256Sha256 Sign & Encrypt connection.
 - [ ] Install the CA and a server certificate in Kepware or Ignition and connect with UaExpert using a generated client certificate.
