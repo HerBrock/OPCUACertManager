@@ -50,8 +50,11 @@ The minimum total coverage is `fail_under` in `pyproject.toml` (75 %). CI checks
 | `tests/test_batch_generator.py` | CSV validation, Excel BOM, duplicates, `Type` column routing, the documented sample file, file naming, logging, cancel, encrypted CA |
 | `tests/test_project_manager.py` | Project structure, configuration, log, recent projects |
 | `tests/test_utils.py` | Settings, user data folder and migration, translations, export helpers |
-| `tests/test_ui_smoke.py` | Builds the windows, creates and revokes certificates with dialogs stubbed; skipped without a display |
-| `tests/test_help.py` | Manual parsing and search, every internal link resolves, every tab has an F1 topic, every UI button is explained in the manual, and the help window |
+| `tests/test_ui_smoke.py` | Builds the windows, creates the CA, certificates, and a batch in the background, checks inline validation, the language rebuild, and theme switching, and revokes certificates with dialogs stubbed; skipped without a display |
+| `tests/test_help.py` | Manual parsing and search, every internal link resolves, every screen and field has an F1 topic, every button label (English and Spanish) is explained in the manual of that language, and the help window |
+| `tests/test_i18n.py` | Both locales have the same keys and placeholders, Spanish is translated, every `tr()` key exists, and no label is hard-coded in the UI |
+| `tests/test_validation.py` | The form checks (names, URIs, host names, IP addresses, days) |
+| `tests/test_inventory.py` | CA status, certificate counts, and expiring certificates |
 | `tests/test_interop.py` | Opens a real OPC UA `SignAndEncrypt` session with `asyncua` using generated certificates, and checks that a revoked client is rejected; skipped if `asyncua` is not installed |
 
 Rules for tests:

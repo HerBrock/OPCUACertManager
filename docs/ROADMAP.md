@@ -7,7 +7,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 | 0.2.1 | Critical fixes and a test suite | Done |
 | 0.3.0 | OPC UA compliance, key security, in-app manual | Done |
 | 0.4.0 | Code ready for the new interface; code quality | Done |
-| 0.5.0 | New interface, brand, and help | Planned |
+| 0.5.0 | New interface, brand, and help | Done |
 | 0.6.0 | Every OPC UA certificate type | Planned |
 | 1.0.0 | Certificate lifecycle and the Windows `.exe` | Planned |
 
@@ -21,7 +21,10 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 
 ## 0.5.0: New interface
 
-Carry out the [UI Modernization Plan](UI_MODERNIZATION_PLAN.md): apply the graphite and green brand (logo and icon already added in 0.4.0), sv-ttk theme, sidebar navigation, field help, inline validation, and non-blocking generation.
+- [x] [UI Modernization Plan](UI_MODERNIZATION_PLAN.md) carried out: sv-ttk theme in the graphite and green brand, following Windows light or dark.
+- [x] Left sidebar navigation with an Overview screen and **Preferences** (theme, language, export format).
+- [x] Whole interface translated into Spanish.
+- [x] Inline validation, F1 help per field, and certificate creation that does not freeze the window.
 
 ## 0.6.0: Every OPC UA certificate type
 

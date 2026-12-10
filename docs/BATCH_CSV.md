@@ -1,6 +1,6 @@
 # Batch CSV reference
 
-The **Batch Certificates** tab creates many server and client certificates in one run from a CSV file. This page explains the file format, field by field, using the sample file that ships with the application: [`docs/batch_certificates_example.csv`](batch_certificates_example.csv). Copy that file and edit it rather than starting from an empty one.
+The **Batch** screen creates many server and client certificates in one run from a CSV file. This page explains the file format, field by field, using the sample file that ships with the application: [`docs/batch_certificates_example.csv`](batch_certificates_example.csv). **Save Sample CSV...** in the Batch screen writes a copy of it; edit that copy rather than starting from an empty file.
 
 For the steps in the application, see [Issuing certificates in batch](USER_GUIDE.md#issuing-certificates-in-batch) in the User Guide.
 
@@ -32,7 +32,7 @@ Imported into a project, this file creates two server certificates (a Kepware KE
 | Column | Required | Example (first row) | Meaning and rules |
 |---|---|---|---|
 | `cert_name` | Yes | `Kepware_Server` | Name of the output files: `Kepware_Server.pem` (or `.cer`, `.crt`, `.der`, depending on the export format) and `Kepware_Server_key.pem`. Letters, digits, `.`, `_`, and `-` are safe; path separators (`/`, `\`) and `..` are rejected. It does not appear inside the certificate. |
-| `Type` | No | `server` | `server` or `client` (any letter case). A server certificate has the Extended Key Usages serverAuth and clientAuth; a client certificate has clientAuth only. When the column or the value is empty, the row uses the **Default Type** chosen in the Batch tab. |
+| `Type` | No | `server` | `server` or `client` (any letter case). A server certificate has the Extended Key Usages serverAuth and clientAuth; a client certificate has clientAuth only. When the column or the value is empty, the row uses the **Default type** chosen in the Batch screen. |
 | `Country` | Yes | `AR` | Two-letter ISO 3166 country code, written to the subject as `C`. It is converted to upper case. |
 | `State/Province` | Yes | `Buenos Aires` | State or province, written to the subject as `ST`. |
 | `Locality` | Yes | `Coronel Suarez` | City or town, written to the subject as `L`. |
@@ -67,9 +67,9 @@ Check the ApplicationUri in each product before generating. [Installing certific
 
 ## Where the files go
 
-- Rows whose type equals the **Default Type** are written to the **Output Folder** chosen in the Batch tab.
+- Rows whose type equals the **Default type** are written to the **Output folder** chosen in the Batch screen.
 - Rows of the other type are written to the project folder for that type: `certs\server` or `certs\client`.
-- Every row writes `<cert_name><extension>` and `<cert_name>_key.pem`. The format (PEM or DER) and the extension come from **Options → Settings**.
+- Every row writes `<cert_name><extension>` and `<cert_name>_key.pem`. The format (PEM or DER) and the extension come from **Preferences**.
 - A batch never overwrites files. If `<cert_name>` files already exist in the target folder, that row fails and the others continue.
 - Every certificate created is added to the project's certificate log.
 
