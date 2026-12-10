@@ -100,3 +100,12 @@ def test_start_screen_builds(root, dialogs) -> None:
 
     StartScreen(root, lambda path: None)
     root.update()
+
+
+def test_app_icon_is_set_once(root) -> None:
+    from src.ui import theme
+
+    assert theme.set_app_icon(root)
+    images = root._app_icon_images
+    assert theme.set_app_icon(root)
+    assert root._app_icon_images is images

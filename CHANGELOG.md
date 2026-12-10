@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Logo and brand: the "Interlock" logo and the graphite and green palette in `assets/brand/` (SVG sources, PNG exports, and a Windows `.ico`). The application icon now shows in the title bar and taskbar of every window. The widgets keep the plain theme until the 0.5.0 redesign.
+
 ### Changed
 
 - One **Options → Settings** dialog replaces Preferences and Global Settings. The theme can be Same as Windows (new default), Light, or Dark, and applies as soon as it is saved.

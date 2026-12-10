@@ -8,7 +8,9 @@ classic Tk widgets (``Text``, ``Listbox``, ``Canvas``) with
 :func:`register_widget`, so a theme change recolours everything at once.
 
 Until the 0.5.0 redesign the themes are a plain, standard light and dark look;
-the brand colours (violet ``#6D28D9``, cyan blue ``#5DD4F0``) are not used yet.
+the brand colours (graphite and green, see ``BRAND_*`` below and
+``assets/brand/README.md``) are not used in the widgets yet. The application
+icon is already set by :func:`apply_theme`.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 import weakref
 from dataclasses import dataclass
+from pathlib import Path
 from tkinter import ttk
 
 THEME_MODES = ("system", "light", "dark")
@@ -31,6 +34,15 @@ SUCCESS = "Success.TLabel"
 ERROR = "Error.TLabel"
 ACCENT_BUTTON = "Accent.TButton"
 CARD = "Card.TFrame"
+
+# Brand colours (palette "graphite and green", chosen by the project owner).
+BRAND_GRAPHITE = "#334155"  # logo and main accent in the light theme
+BRAND_GRAPHITE_LIGHT = "#CBD5E1"  # logo and main accent in the dark theme
+BRAND_GREEN = "#22C55E"  # second logo stroke; "valid" and "created" details
+
+# Logo and icon files (sources and exports in assets/brand/).
+BRAND_DIR = Path(__file__).resolve().parents[2] / "assets" / "brand"
+ICON_SIZES = (16, 32, 48, 256)
 
 # Spacing in pixels.
 PAD_SMALL = 4
@@ -153,6 +165,30 @@ def _create_fonts() -> None:
     _fonts["mono"] = mono
 
 
+def set_app_icon(root: tk.Misc) -> bool:
+    """Show the application icon in the title bar and taskbar of every window.
+
+    The icon is set on the main window with ``default=True``, so dialogs and
+    other ``Toplevel`` windows inherit it. A missing or unreadable icon file
+    never stops the application.
+
+    Returns:
+        True when the icon was set (or was already set), False otherwise.
+    """
+    top = root.winfo_toplevel()
+    if getattr(top, "_app_icon_images", None):
+        return True
+    try:
+        images = [tk.PhotoImage(master=top, file=str(BRAND_DIR / f"app-icon-{size}.png")) for size in ICON_SIZES]
+        top.iconphoto(True, *images)
+        if sys.platform == "win32":
+            top.iconbitmap(default=str(BRAND_DIR / "app-icon.ico"))
+    except (tk.TclError, OSError):
+        return False
+    top._app_icon_images = images  # keep a reference, or Tk drops the images
+    return True
+
+
 def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     """Apply a theme to every ttk widget and every registered Tk widget.
 
@@ -165,6 +201,7 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     """
     global _current
     _current = PALETTES[resolve_mode(mode)]
+    set_app_icon(root)
     p = _current
     _create_fonts()
     style = ttk.Style(root)
