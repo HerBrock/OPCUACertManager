@@ -123,12 +123,12 @@ def system_prefers_dark() -> bool:
     try:
         import winreg
 
-        key = winreg.OpenKey(
+        with winreg.OpenKey(
             winreg.HKEY_CURRENT_USER,
             r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-        )
-        value, _type = winreg.QueryValueEx(key, "AppsUseLightTheme")
-        return value == 0
+        ) as key:
+            value, _type = winreg.QueryValueEx(key, "AppsUseLightTheme")
+        return bool(value == 0)
     except OSError:
         return False
 

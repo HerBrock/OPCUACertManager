@@ -69,6 +69,7 @@ ruff check opcuacertmanager tests tools         # lint
 ruff check --fix opcuacertmanager tests tools   # apply safe fixes
 ruff format opcuacertmanager tests tools        # format the code
 mypy                                            # type check opcuacertmanager and tools
+mypy --platform win32                           # also check the Windows-only code paths
 ```
 
 CI runs all four (the formatter with `--check`) and fails on any finding. The settings are in `pyproject.toml`:
