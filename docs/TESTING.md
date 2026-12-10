@@ -47,6 +47,7 @@ Run on Windows before every release:
 - [ ] Create server and client certificates in PEM `.pem` and DER `.cer`, with and without key password and PFX; inspect them with `openssl x509 -text -noout` and `openssl verify -crl_check`.
 - [ ] Revoke a certificate from the log; check the CRL count in the CA tab.
 - [ ] Open a project created with 0.2.x: settings are migrated and **Create CRL** publishes a CRL.
+- [ ] Open a project created with 0.3.x: its files are renamed to `project_config.json` and `certificate_log.csv` and the log keeps every row.
 - [ ] Create the same certificate twice: the overwrite question appears, and "No" keeps the old file.
 - [ ] Import `docs/batch_certificates_example.csv` (two servers and two clients go to their own folders), plus a CSV saved by Excel with one invalid row; generate; check files, summary, and log.
 - [ ] Switch theme and language, restart, and check every tab and dialog.

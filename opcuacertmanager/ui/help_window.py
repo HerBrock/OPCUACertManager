@@ -5,6 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 import tkinter.font as tkfont
 import webbrowser
+from functools import partial
 from tkinter import ttk
 
 from opcuacertmanager.ui import theme
@@ -55,7 +56,14 @@ class HelpWindow:
         self.window.bind("<Control-f>", lambda _event: self.search_entry.focus_set())
 
         p = theme.PALETTES[theme.resolve_mode(config.get("theme", theme.DEFAULT_MODE))]
-        self.colors = {"bg": p.surface, "fg": p.text, "muted": p.muted, "code_bg": p.background, "link": p.accent, "rule": p.border}
+        self.colors = {
+            "bg": p.surface,
+            "fg": p.text,
+            "muted": p.muted,
+            "code_bg": p.background,
+            "link": p.accent,
+            "rule": p.border,
+        }
         self._build()
         if not self.topics:
             self._show_missing()
@@ -66,7 +74,9 @@ class HelpWindow:
         toolbar.pack(fill="x")
         self.back_button = ttk.Button(toolbar, text=self._text("back"), width=8, command=self.go_back, state="disabled")
         self.back_button.pack(side="left")
-        self.forward_button = ttk.Button(toolbar, text=self._text("forward"), width=10, command=self.go_forward, state="disabled")
+        self.forward_button = ttk.Button(
+            toolbar, text=self._text("forward"), width=10, command=self.go_forward, state="disabled"
+        )
         self.forward_button.pack(side="left", padx=(4, 12))
         ttk.Label(toolbar, text=self._text("search")).pack(side="left")
         self.search_var = tk.StringVar()
@@ -93,9 +103,9 @@ class HelpWindow:
         base = tkfont.nametofont("TkDefaultFont").copy()
         base.configure(size=max(10, abs(base.cget("size")) + 1))
         self.fonts = {"base": base}
-        for name, size, weight in (("h1", 6, "bold"), ("h2", 4, "bold"), ("h3", 2, "bold"), ("bold", 0, "bold")):
+        for name, size in (("h1", 6), ("h2", 4), ("h3", 2), ("bold", 0)):
             font = base.copy()
-            font.configure(size=base.cget("size") + size, weight=weight)
+            font.configure(size=base.cget("size") + size, weight="bold")
             self.fonts[name] = font
         mono = tkfont.nametofont("TkFixedFont").copy()
         mono.configure(size=max(9, abs(base.cget("size")) - 1))
@@ -103,9 +113,19 @@ class HelpWindow:
 
         c = self.colors
         self.text = tk.Text(
-            right, wrap="word", padx=22, pady=16, borderwidth=0, highlightthickness=0,
-            font=base, background=c["bg"], foreground=c["fg"], insertbackground=c["fg"],
-            cursor="arrow", spacing1=2, spacing3=2,
+            right,
+            wrap="word",
+            padx=22,
+            pady=16,
+            borderwidth=0,
+            highlightthickness=0,
+            font=base,
+            background=c["bg"],
+            foreground=c["fg"],
+            insertbackground=c["fg"],
+            cursor="arrow",
+            spacing1=2,
+            spacing3=2,
         )
         text_scroll = ttk.Scrollbar(right, orient="vertical", command=self.text.yview)
         self.text.configure(yscrollcommand=text_scroll.set)
@@ -119,7 +139,16 @@ class HelpWindow:
         t.tag_configure("h3", font=self.fonts["h3"], spacing1=12, spacing3=6)
         t.tag_configure("bold", font=self.fonts["bold"])
         t.tag_configure("code", font=self.fonts["mono"], background=c["code_bg"])
-        t.tag_configure("codeblock", font=self.fonts["mono"], background=c["code_bg"], lmargin1=14, lmargin2=14, rmargin=14, spacing1=0, spacing3=0)
+        t.tag_configure(
+            "codeblock",
+            font=self.fonts["mono"],
+            background=c["code_bg"],
+            lmargin1=14,
+            lmargin2=14,
+            rmargin=14,
+            spacing1=0,
+            spacing3=0,
+        )
         t.tag_configure("card_title", font=self.fonts["bold"], lmargin1=6, lmargin2=6, spacing1=4)
         t.tag_configure("card", lmargin1=26, lmargin2=26, spacing1=1, spacing3=1)
         t.tag_configure("card_gap", spacing1=0, spacing3=0, font=self.fonts["mono"])
@@ -210,11 +239,16 @@ class HelpWindow:
             self._fill_tree()
             return
         results = search(self.topics, query)
-        self.result_label.configure(text=self._text("results").format(count=len(results)) if results else self._text("no_results"))
+        self.result_label.configure(
+            text=self._text("results").format(count=len(results)) if results else self._text("no_results")
+        )
         self._fill_tree(results)
         if results:
             self.show(*results[0].key)
             self._highlight(query)
+
+    def _on_link_click(self, target: str, _event: tk.Event) -> None:
+        self._follow_link(target)
 
     def _follow_link(self, target: str) -> None:
         resolved = resolve_link(target, self.current.manual if self.current else DEFAULT_MANUAL)
@@ -287,7 +321,7 @@ class HelpWindow:
             if style == "link":
                 tag = f"link-{len(self._link_targets)}"
                 self._link_targets[tag] = link
-                self.text.tag_bind(tag, "<Button-1>", lambda _e, target=link: self._follow_link(target))
+                self.text.tag_bind(tag, "<Button-1>", partial(self._on_link_click, link))
                 self.text.insert("end", value, (*tags, "link", tag))
             elif style == "plain":
                 self.text.insert("end", value, tags)
@@ -306,7 +340,7 @@ class HelpWindow:
             cells = row + [""] * (len(header) - len(row))
             self._insert_inline(cells[0], ("card_title",))
             self.text.insert("end", "\n", ("card_title",))
-            for title, cell in zip(header[1:], cells[1:]):
+            for title, cell in zip(header[1:], cells[1:], strict=False):
                 if not cell:
                     continue
                 if len(header) > 2:
@@ -377,7 +411,7 @@ def open_help(parent: tk.Misc, manual: str = DEFAULT_MANUAL, anchor: str = "") -
         alive = window is not None and bool(window.window.winfo_exists())
     except tk.TclError:
         alive = False
-    if not alive:
+    if window is None or not alive:
         window = HelpWindow(parent)
         _open_windows[key] = window
     if window.topics and not window.show(manual, anchor):

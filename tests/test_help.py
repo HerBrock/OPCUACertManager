@@ -95,7 +95,11 @@ def test_resolve_link():
     assert resolve_link("#fields", "BATCH_CSV.md") == ("topic", "BATCH_CSV.md", "fields")
     assert resolve_link("USER_GUIDE.md#concepts", "BATCH_CSV.md") == ("topic", "USER_GUIDE.md", "concepts")
     assert resolve_link("https://example.org", "USER_GUIDE.md") == ("external", "https://example.org", "")
-    assert resolve_link("batch_certificates_example.csv", "USER_GUIDE.md") == ("file", "batch_certificates_example.csv", "")
+    assert resolve_link("batch_certificates_example.csv", "USER_GUIDE.md") == (
+        "file",
+        "batch_certificates_example.csv",
+        "",
+    )
 
 
 def test_search_ranks_title_matches_first():
@@ -145,8 +149,10 @@ def test_user_guide_documents_every_button(language):
 
 
 def _structure(language):
-    return [(topic.manual, topic.anchor, [anchor for _title, anchor in topic.subsections])
-            for topic in load_manuals(language=language)]
+    return [
+        (topic.manual, topic.anchor, [anchor for _title, anchor in topic.subsections])
+        for topic in load_manuals(language=language)
+    ]
 
 
 def test_spanish_manual_has_the_same_topics_and_anchors():

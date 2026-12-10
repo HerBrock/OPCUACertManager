@@ -30,9 +30,12 @@ def test_each_row_gets_its_own_files(project: Path, ca_folder: Path, write_csv) 
     assert all(result.success for result in results), [result.error for result in results]
     files = sorted(path.name for path in (project / "certs" / "server").iterdir())
     assert files == [
-        "Server_A.pem", "Server_A_key.pem",
-        "Server_B.pem", "Server_B_key.pem",
-        "Server_C.pem", "Server_C_key.pem",
+        "Server_A.pem",
+        "Server_A_key.pem",
+        "Server_B.pem",
+        "Server_B_key.pem",
+        "Server_C.pem",
+        "Server_C_key.pem",
     ]
     cert_a = x509.load_pem_x509_certificate((project / "certs" / "server" / "Server_A.pem").read_bytes())
     assert cert_a.subject.rfc4514_string().startswith("CN=a.local")
@@ -186,7 +189,10 @@ def test_type_column_routes_rows(project: Path, ca_folder: Path, write_csv) -> N
         header=header,
     )
     generator = BatchGenerator(
-        project, ca_folder, project / "batch_out", CertType.CLIENT,
+        project,
+        ca_folder,
+        project / "batch_out",
+        CertType.CLIENT,
         folders={CertType.SERVER: project / "certs" / "server", CertType.CLIENT: project / "certs" / "client"},
     )
     count, errors = generator.load_from_csv(csv_path)
@@ -204,7 +210,10 @@ def test_type_column_routes_rows(project: Path, ca_folder: Path, write_csv) -> N
 
 def test_documented_example_mixes_servers_and_clients(project: Path, ca_folder: Path) -> None:
     generator = BatchGenerator(
-        project, ca_folder, project / "certs" / "server", CertType.SERVER,
+        project,
+        ca_folder,
+        project / "certs" / "server",
+        CertType.SERVER,
         folders={CertType.CLIENT: project / "certs" / "client"},
     )
     generator.load_from_csv(REPO_ROOT / "docs" / "batch_certificates_example.csv")

@@ -6,4 +6,4 @@ from opcuacertmanager.ui.views.ca_view import CAView
 from opcuacertmanager.ui.views.certificate_view import CertificateView
 from opcuacertmanager.ui.views.log_view import LogView
 
-__all__ = ["View", "CAView", "CertificateView", "BatchView", "LogView"]
+__all__ = ["BatchView", "CAView", "CertificateView", "LogView", "View"]

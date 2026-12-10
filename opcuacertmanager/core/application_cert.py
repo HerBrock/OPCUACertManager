@@ -20,18 +20,19 @@ from __future__ import annotations
 import ipaddress
 import re
 from collections.abc import Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from cryptography.x509.oid import ExtendedKeyUsageOID
 
 from opcuacertmanager.core.ca import (
     CLOCK_SKEW_ALLOWANCE,
     VALID_KEY_SIZES,
     build_subject,
+    format_name,
     generate_ca_key,
     load_ca,
 )
@@ -41,6 +42,7 @@ from opcuacertmanager.utils.cert_export import (
     load_certificate,
     load_private_key,
     resolve_certificate_extension,
+    same_public_key,
     serialize_certificate,
     validate_password,
     write_private_key,
@@ -73,17 +75,13 @@ def validate_certificate_name(certificate_name: str) -> None:
     """Reject names that are empty or could escape the output folder."""
     name = (certificate_name or "").strip()
     if not name or "/" in name or "\\" in name or ".." in name or Path(name).name != name:
-        raise ValueError(
-            "certificate_name must be a simple filename without path separators or '..'."
-        )
+        raise ValueError("certificate_name must be a simple filename without path separators or '..'.")
 
 
 def validate_application_uri(uri: str) -> None:
     """Check that an ApplicationUri looks like a URI (``urn:...``, ``http://...``)."""
     if not _URI_PATTERN.match(uri or ""):
-        raise ValueError(
-            f"'{uri}' is not a valid ApplicationUri. Use a URI such as urn:host:company:product."
-        )
+        raise ValueError(f"'{uri}' is not a valid ApplicationUri. Use a URI such as urn:host:company:product.")
 
 
 def parse_san_entry(entry: str) -> x509.GeneralName:
@@ -123,8 +121,7 @@ def build_san_entries(san_list: Sequence[str] | None, require_uri: bool = True) 
     uris = [entry for entry in entries if isinstance(entry, x509.UniformResourceIdentifier)]
     if require_uri and len(uris) != 1:
         raise ValueError(
-            "OPC UA certificates need exactly one URI: SAN entry with the ApplicationUri "
-            f"(found {len(uris)})."
+            f"OPC UA certificates need exactly one URI: SAN entry with the ApplicationUri (found {len(uris)})."
         )
     return entries
 
@@ -165,7 +162,7 @@ def build_application_certificate(
     subject = build_subject(country_name, state_name, locality_name, organization_name, common_name)
     san_entries = build_san_entries(san_list, require_uri=require_application_uri)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     not_after = now + timedelta(days=validity_days)
     if not_after > ca_cert.not_valid_after_utc:
         raise ValueError(
@@ -211,18 +208,6 @@ def build_application_certificate(
     return builder.sign(ca_private_key, hashes.SHA256())
 
 
-def format_name(name: x509.Name) -> str:
-    """Return a readable subject or issuer string such as ``C=AR, O=Acme, CN=host``."""
-    aliases = {
-        NameOID.COUNTRY_NAME: "C",
-        NameOID.STATE_OR_PROVINCE_NAME: "ST",
-        NameOID.LOCALITY_NAME: "L",
-        NameOID.ORGANIZATION_NAME: "O",
-        NameOID.COMMON_NAME: "CN",
-    }
-    return ", ".join(f"{aliases.get(attr.oid, attr.oid.dotted_string)}={attr.value}" for attr in name)
-
-
 def self_check(
     cert_path: Path,
     key_path: Path,
@@ -246,9 +231,9 @@ def self_check(
         cert.verify_directly_issued_by(ca_cert)
     except Exception:  # noqa: BLE001
         problems.append("The certificate signature does not verify against the CA.")
-    if key.public_key().public_numbers() != cert.public_key().public_numbers():
+    if not same_public_key(key.public_key(), cert.public_key()):
         problems.append("The private key does not match the certificate.")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if not cert.not_valid_before_utc <= now <= cert.not_valid_after_utc:
         problems.append("The certificate is not valid at the current time.")
     return problems

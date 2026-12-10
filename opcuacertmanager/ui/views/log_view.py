@@ -27,15 +27,29 @@ class LogView(View):
         ttk.Label(frame, text="Certificate Log", style=theme.HEADING).pack(anchor="w", pady=(0, theme.PAD))
         controls = ttk.Frame(frame)
         controls.pack(fill="x", pady=(0, theme.PAD))
-        for text, command in (("Refresh", self.refresh), ("Export to CSV...", self.export_csv),
-                              ("Revoke Selected...", self.revoke_selected), ("Open Folder", self.open_selected_folder)):
+        for text, command in (
+            ("Refresh", self.refresh),
+            ("Export to CSV...", self.export_csv),
+            ("Revoke Selected...", self.revoke_selected),
+            ("Open Folder", self.open_selected_folder),
+        ):
             ttk.Button(controls, text=text, command=command).pack(side="left", padx=(0, theme.PAD))
         holder = ttk.LabelFrame(frame, text="Certificate History", padding=theme.PAD_SMALL)
         holder.pack(fill="both", expand=True)
-        self.tree = make_table(holder, {
-            "timestamp": ("Timestamp", 180), "name": ("Certificate Name", 150), "type": ("Type", 80),
-            "status": ("Status", 80), "expiry": ("Expiration Date", 110), "subject": ("Subject", 320), "path": ("File", 300),
-        }, height=15, horizontal=True)
+        self.tree = make_table(
+            holder,
+            {
+                "timestamp": ("Timestamp", 180),
+                "name": ("Certificate Name", 150),
+                "type": ("Type", 80),
+                "status": ("Status", 80),
+                "expiry": ("Expiration Date", 110),
+                "subject": ("Subject", 320),
+                "path": ("File", 300),
+            },
+            height=15,
+            horizontal=True,
+        )
         self.context.subscribe(LOG_CHANGED, self.refresh)
         self.refresh()
 
@@ -43,10 +57,19 @@ class LogView(View):
         """Reload the table from the project's log file."""
         self.tree.delete(*self.tree.get_children())
         for entry in get_certificate_log(self.context.project_path):
-            self.tree.insert("", "end", values=(
-                entry.get("timestamp", "")[:19], entry.get("certificate_name", ""), entry.get("certificate_type", ""),
-                entry.get("status", ""), entry.get("expires_at", "")[:10], entry.get("subject", ""), entry.get("file_path", ""),
-            ))
+            self.tree.insert(
+                "",
+                "end",
+                values=(
+                    entry.get("timestamp", "")[:19],
+                    entry.get("certificate_name", ""),
+                    entry.get("certificate_type", ""),
+                    entry.get("status", ""),
+                    entry.get("expires_at", "")[:10],
+                    entry.get("subject", ""),
+                    entry.get("file_path", ""),
+                ),
+            )
 
     def selected(self) -> tuple[str, str, str] | None:
         """Return (name, type, path) of the selected row, or None."""
@@ -69,13 +92,23 @@ class LogView(View):
             return
         name, kind, path = entry
         if kind == "ca":
-            messagebox.showerror("Cannot Revoke", "The CA cannot revoke itself. Create a new project to replace the CA.", parent=self.root)
+            messagebox.showerror(
+                "Cannot Revoke",
+                "The CA cannot revoke itself. Create a new project to replace the CA.",
+                parent=self.root,
+            )
             return
         if not path or not Path(path).is_file():
-            messagebox.showerror("File Not Found", f"The certificate file no longer exists:\n\n{path}", parent=self.root)
+            messagebox.showerror(
+                "File Not Found", f"The certificate file no longer exists:\n\n{path}", parent=self.root
+            )
             return
-        if not messagebox.askyesno("Revoke Certificate?", f"Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.",
-                                   icon="warning", parent=self.root):
+        if not messagebox.askyesno(
+            "Revoke Certificate?",
+            f"Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.",
+            icon="warning",
+            parent=self.root,
+        ):
             return
         ok, ca_password = self.context.get_ca_password()
         if not ok:
@@ -86,16 +119,28 @@ class LogView(View):
         except Exception as error:  # noqa: BLE001
             messagebox.showerror("Revocation Failed", str(error), parent=self.root)
             return
-        log_certificate(self.context.project_path, name, kind, path, cert.not_valid_after_utc.isoformat(),
-                        format_name(cert.subject), format_name(cert.issuer), "revoked")
+        log_certificate(
+            self.context.project_path,
+            name,
+            kind,
+            path,
+            cert.not_valid_after_utc.isoformat(),
+            format_name(cert.subject),
+            format_name(cert.issuer),
+            "revoked",
+        )
         self.context.log(f"Revoked {name}. Distribute the new {CRL_PEM_FILE} to your OPC UA applications.", "warning")
         self.context.emit(LOG_CHANGED)
         self.context.emit(CA_CHANGED)
 
     def export_csv(self) -> None:
-        file_path = filedialog.asksaveasfilename(title="Export Certificate Log to CSV", defaultextension=".csv",
-                                                 filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
-                                                 initialfile="certificate_log_export.csv", parent=self.root)
+        file_path = filedialog.asksaveasfilename(
+            title="Export Certificate Log to CSV",
+            defaultextension=".csv",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+            initialfile="certificate_log_export.csv",
+            parent=self.root,
+        )
         if not file_path:
             return
         try:

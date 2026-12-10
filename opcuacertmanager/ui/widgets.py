@@ -43,7 +43,9 @@ class Form:
     def heading(self, text: str) -> ttk.Label:
         """Add a full-width heading."""
         label = ttk.Label(self.frame, text=text, style=theme.HEADING)
-        label.grid(row=self._next(), column=0, columnspan=3, sticky="w", padx=theme.PAD, pady=(theme.PAD, theme.PAD_LARGE))
+        label.grid(
+            row=self._next(), column=0, columnspan=3, sticky="w", padx=theme.PAD, pady=(theme.PAD, theme.PAD_LARGE)
+        )
         return label
 
     def hint(self, text: str, wraplength: int = 760) -> ttk.Label:
@@ -64,7 +66,9 @@ class Form:
     def entry_with_button(self, label: str, value: str, button: str, command: Callable[[], None]) -> ttk.Entry:
         """Add a labelled entry with an action button on its right."""
         entry = self.entry(label, value)
-        ttk.Button(self.frame, text=button, command=command).grid(row=self.row - 1, column=2, sticky="w", padx=theme.PAD)
+        ttk.Button(self.frame, text=button, command=command).grid(
+            row=self.row - 1, column=2, sticky="w", padx=theme.PAD
+        )
         return entry
 
     def combo(self, label: str, values: tuple[str, ...], value: str, width: int = 12) -> tk.StringVar:
@@ -89,9 +93,13 @@ class Form:
         extension_var = tk.StringVar(value=".pem" if value == "PEM" else ".cer")
         holder = ttk.Frame(self.frame)
         holder.grid(row=row, column=1, sticky="w", padx=theme.PAD, pady=theme.PAD_SMALL)
-        ttk.Combobox(holder, textvariable=format_var, values=EXPORT_FORMATS, state="readonly", width=8).pack(side="left")
+        ttk.Combobox(holder, textvariable=format_var, values=EXPORT_FORMATS, state="readonly", width=8).pack(
+            side="left"
+        )
         ttk.Label(holder, text="  file extension:").pack(side="left")
-        ttk.Combobox(holder, textvariable=extension_var, values=CERT_EXTENSIONS, state="readonly", width=6).pack(side="left")
+        ttk.Combobox(holder, textvariable=extension_var, values=CERT_EXTENSIONS, state="readonly", width=6).pack(
+            side="left"
+        )
         return format_var, extension_var
 
     def folder(self, label: str, path: Path | str, browse: Callable[[], None]) -> tk.StringVar:
@@ -99,8 +107,12 @@ class Form:
         row = self._next()
         self._label(row, label)
         variable = tk.StringVar(value=str(Path(path).resolve()))
-        ttk.Label(self.frame, textvariable=variable, anchor="w").grid(row=row, column=1, sticky="ew", padx=theme.PAD, pady=theme.PAD_SMALL)
-        ttk.Button(self.frame, text="Browse...", command=browse).grid(row=row, column=2, padx=theme.PAD, pady=theme.PAD_SMALL)
+        ttk.Label(self.frame, textvariable=variable, anchor="w").grid(
+            row=row, column=1, sticky="ew", padx=theme.PAD, pady=theme.PAD_SMALL
+        )
+        ttk.Button(self.frame, text="Browse...", command=browse).grid(
+            row=row, column=2, padx=theme.PAD, pady=theme.PAD_SMALL
+        )
         return variable
 
     def text(self, label: str, height: int = 3, width: int = 56) -> tk.Text:
@@ -122,7 +134,9 @@ class Form:
 
     def button(self, text: str, command: Callable[[], None], accent: bool = True, width: int = 28) -> ttk.Button:
         """Add a full-width, centred action button."""
-        button = ttk.Button(self.frame, text=text, command=command, width=width, style=theme.ACCENT_BUTTON if accent else "TButton")
+        button = ttk.Button(
+            self.frame, text=text, command=command, width=width, style=theme.ACCENT_BUTTON if accent else "TButton"
+        )
         button.grid(row=self._next(), column=0, columnspan=3, pady=theme.PAD_LARGE)
         return button
 
@@ -140,7 +154,9 @@ class ActivityLog:
 
     def __init__(self, parent: tk.Misc, height: int = 8) -> None:
         self.frame = ttk.LabelFrame(parent, text="Activity Log", padding=theme.PAD)
-        self.text = scrolledtext.ScrolledText(self.frame, height=height, wrap=tk.WORD, font=theme.font("mono"), state="disabled", relief="flat")
+        self.text = scrolledtext.ScrolledText(
+            self.frame, height=height, wrap=tk.WORD, font=theme.font("mono"), state="disabled", relief="flat"
+        )
         for level in self.LEVELS:
             self.text.tag_configure(level)
         theme.register_widget(self.text)
@@ -163,7 +179,9 @@ class ActivityLog:
         self.write("Log cleared.")
 
 
-def make_table(parent: tk.Misc, columns: dict[str, tuple[str, int]], height: int = 10, horizontal: bool = False) -> ttk.Treeview:
+def make_table(
+    parent: tk.Misc, columns: dict[str, tuple[str, int]], height: int = 10, horizontal: bool = False
+) -> ttk.Treeview:
     """Create a Treeview with headings and scroll bars inside ``parent``.
 
     Args:

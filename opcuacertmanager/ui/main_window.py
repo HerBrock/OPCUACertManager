@@ -45,7 +45,7 @@ class TabNavigator:
         self.notebook.tab(self.views[key].frame, state="normal" if enabled else "disabled")
 
     def is_enabled(self, key: str) -> bool:
-        return self.notebook.tab(self.views[key].frame, "state") == "normal"
+        return bool(self.notebook.tab(self.views[key].frame, "state") == "normal")
 
 
 class CertApp:

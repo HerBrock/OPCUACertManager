@@ -109,7 +109,8 @@ def _make_legacy_project(folder: Path) -> None:
         json.dumps({"project_name": "Old Plant", "organization": "Planta"}), encoding="utf-8"
     )
     (folder / pm.LEGACY_CERT_LOG_FILE).write_text(
-        ",".join(pm.LEGACY_CERT_LOG_HEADER) + "\r\n"
+        ",".join(pm.LEGACY_CERT_LOG_HEADER)
+        + "\r\n"
         + '2026-01-01T00:00:00+00:00,srv,server,C:\\certs\\srv.pem,2027-01-01,"CN=srv, O=Planta",CN=CA,created\r\n',
         encoding="utf-8",
     )
@@ -124,11 +125,18 @@ def test_legacy_project_is_upgraded(tmp_path: Path) -> None:
     assert not (folder / pm.LEGACY_CERT_LOG_FILE).exists()
     assert pm.load_project_config(folder)["project_name"] == "Old Plant"
     entries = pm.get_certificate_log(folder)
-    assert entries == [{
-        "timestamp": "2026-01-01T00:00:00+00:00", "certificate_name": "srv", "certificate_type": "server",
-        "file_path": "C:\\certs\\srv.pem", "expires_at": "2027-01-01", "subject": "CN=srv, O=Planta",
-        "issuer": "CN=CA", "status": "created",
-    }]
+    assert entries == [
+        {
+            "timestamp": "2026-01-01T00:00:00+00:00",
+            "certificate_name": "srv",
+            "certificate_type": "server",
+            "file_path": "C:\\certs\\srv.pem",
+            "expires_at": "2027-01-01",
+            "subject": "CN=srv, O=Planta",
+            "issuer": "CN=CA",
+            "status": "created",
+        }
+    ]
 
     pm.log_certificate(folder, "cli", "client", "cli.pem", "2027-01-01", "CN=cli", "CN=CA")
     assert [entry["certificate_name"] for entry in pm.get_certificate_log(folder)] == ["srv", "cli"]

@@ -15,6 +15,7 @@ and files with the old Spanish names (up to 0.3.x) are renamed.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import sys
@@ -57,10 +58,8 @@ def user_file(name: str) -> Path:
     target = user_data_dir() / name
     old_name = _LEGACY_NAMES.get(name)
     if old_name and not target.exists() and (user_data_dir() / old_name).is_file():
-        try:
+        with contextlib.suppress(OSError):
             (user_data_dir() / old_name).rename(target)
-        except OSError:
-            pass
     if not target.exists():
         for legacy in _LEGACY_LOCATIONS.get(name, []):
             if legacy.is_file():

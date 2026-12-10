@@ -18,7 +18,7 @@ This module provides functions to:
 
 import csv
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +86,7 @@ MAX_RECENT_PROJECTS = 10
 # Helper Functions - Paths
 # ============================================================
 
+
 def get_recent_projects_path() -> Path:
     """
     Return the path to recent_projects.json in the per-user data folder.
@@ -150,6 +151,7 @@ def upgrade_project_files(project_folder: str | Path) -> bool:
 # Project Structure Functions
 # ============================================================
 
+
 def create_project_structure(
     project_folder: str | Path,
     project_name: str,
@@ -190,7 +192,7 @@ def create_project_structure(
     # Create project_config.json
     config = DEFAULT_PROJECT_CONFIG.copy()
     config["project_name"] = project_name
-    config["created_at"] = datetime.now(timezone.utc).isoformat()
+    config["created_at"] = datetime.now(UTC).isoformat()
 
     config_path = get_project_config_path(project_path)
     with open(config_path, "w", encoding="utf-8") as f:
@@ -236,10 +238,7 @@ def is_valid_project(project_folder: str | Path) -> bool:
         return False
     if not (project_path / "certs" / "server").is_dir():
         return False
-    if not (project_path / "certs" / "client").is_dir():
-        return False
-
-    return True
+    return (project_path / "certs" / "client").is_dir()
 
 
 def get_ca_folder(project_folder: str | Path) -> Path:
@@ -274,6 +273,7 @@ def has_valid_ca(project_folder: str | Path) -> bool:
 # Project Configuration Functions
 # ============================================================
 
+
 def load_project_config(project_folder: str | Path) -> dict[str, Any]:
     """
     Load project configuration from project_config.json.
@@ -292,7 +292,7 @@ def load_project_config(project_folder: str | Path) -> dict[str, Any]:
         return DEFAULT_PROJECT_CONFIG.copy()
 
     try:
-        with open(config_path, "r", encoding="utf-8") as f:
+        with open(config_path, encoding="utf-8") as f:
             data = json.load(f)
 
         if not isinstance(data, dict):
@@ -303,7 +303,7 @@ def load_project_config(project_folder: str | Path) -> dict[str, Any]:
         config.update(data)
         return config
 
-    except Exception:
+    except (OSError, ValueError):
         return DEFAULT_PROJECT_CONFIG.copy()
 
 
@@ -327,6 +327,7 @@ def save_project_config(
 # ============================================================
 # Certificate Logging Functions (Phase 3.1: Enhanced)
 # ============================================================
+
 
 def log_certificate(
     project_folder: str | Path,
@@ -355,20 +356,22 @@ def log_certificate(
     """
     log_path = get_project_log_path(project_folder)
 
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
 
     with open(log_path, "a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow([
-            timestamp,
-            certificate_name,
-            certificate_type,
-            file_path,
-            expires_at,
-            subject,
-            issuer,
-            status,
-        ])
+        writer.writerow(
+            [
+                timestamp,
+                certificate_name,
+                certificate_type,
+                file_path,
+                expires_at,
+                subject,
+                issuer,
+                status,
+            ]
+        )
 
 
 def get_certificate_log(
@@ -388,7 +391,7 @@ def get_certificate_log(
     if not log_path.exists():
         return []
 
-    with open(log_path, "r", encoding="utf-8") as f:
+    with open(log_path, encoding="utf-8") as f:
         reader = csv.DictReader(f)
         return list(reader)
 
@@ -405,10 +408,10 @@ def export_log_to_csv(
         output_path: Path where the exported CSV will be saved.
     """
     log_data = get_certificate_log(project_folder)
-    
+
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    
+
     with open(output_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CERT_LOG_HEADER)
         writer.writeheader()
@@ -427,13 +430,13 @@ def mark_certificate_as_deleted(
         cert_name: Name of the certificate to mark as deleted.
     """
     log_path = get_project_log_path(project_folder)
-    
+
     if not log_path.exists():
         return
-    
+
     # Read all log entries
     entries = get_certificate_log(project_folder)
-    
+
     # Find the most recent entry for this certificate and mark it as deleted
     for entry in reversed(entries):
         if entry["certificate_name"] == cert_name:
@@ -455,6 +458,7 @@ def mark_certificate_as_deleted(
 # File Existence Validation (Phase 3.2)
 # ============================================================
 
+
 def check_certificate_exists(certificate_path: str | Path) -> bool:
     """
     Check if a certificate file already exists.
@@ -474,6 +478,7 @@ def check_certificate_exists(certificate_path: str | Path) -> bool:
 # Recent Projects Management Functions
 # ============================================================
 
+
 def load_recent_projects() -> list[dict[str, str]]:
     """
     Load the list of recent projects from recent_projects.json.
@@ -492,7 +497,7 @@ def load_recent_projects() -> list[dict[str, str]]:
         return []
 
     try:
-        with open(recent_path, "r", encoding="utf-8") as f:
+        with open(recent_path, encoding="utf-8") as f:
             data = json.load(f)
 
         if not isinstance(data, list):
@@ -506,7 +511,7 @@ def load_recent_projects() -> list[dict[str, str]]:
 
         return valid_entries
 
-    except Exception:
+    except (OSError, ValueError):
         return []
 
 
@@ -554,7 +559,7 @@ def add_recent_project(project_folder: str | Path) -> dict[str, str]:
     new_entry = {
         "path": str(project_path),
         "name": project_name,
-        "last_opened": datetime.now(timezone.utc).isoformat(),
+        "last_opened": datetime.now(UTC).isoformat(),
     }
 
     # Insert at the top

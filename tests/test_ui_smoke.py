@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 import pytest
@@ -17,10 +18,8 @@ def root():
         pytest.skip(f"No display available: {error}")
     window.withdraw()
     yield window
-    try:
+    with contextlib.suppress(tk.TclError):
         window.destroy()
-    except tk.TclError:
-        pass
 
 
 @pytest.fixture
@@ -106,6 +105,6 @@ def test_app_icon_is_set_once(root) -> None:
     from opcuacertmanager.ui import theme
 
     assert theme.set_app_icon(root)
-    images = root._app_icon_images
+    images = theme._icon_images[root]
     assert theme.set_app_icon(root)
-    assert root._app_icon_images is images
+    assert theme._icon_images[root] is images

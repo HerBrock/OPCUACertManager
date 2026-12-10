@@ -15,6 +15,7 @@ icon is already set by :func:`apply_theme`.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import tkinter as tk
 import tkinter.font as tkfont
@@ -22,8 +23,12 @@ import weakref
 from dataclasses import dataclass
 from pathlib import Path
 from tkinter import ttk
+from typing import Literal
 
 THEME_MODES = ("system", "light", "dark")
+
+# Icon images per window; Tk shows nothing once the Python objects are collected.
+_icon_images: weakref.WeakKeyDictionary[tk.Misc, list[tk.PhotoImage]] = weakref.WeakKeyDictionary()
 DEFAULT_MODE = "system"
 
 # Named styles used by the windows. Keep this list short and semantic.
@@ -131,7 +136,7 @@ def system_prefers_dark() -> bool:
 def resolve_mode(mode: str | None) -> str:
     """Turn a setting (``system``, ``light``, ``dark``) into ``light`` or ``dark``."""
     if mode in PALETTES:
-        return mode  # type: ignore[return-value]
+        return mode
     return "dark" if system_prefers_dark() else "light"
 
 
@@ -150,7 +155,7 @@ def font(name: str = "body") -> tkfont.Font:
 def _create_fonts() -> None:
     base = tkfont.nametofont("TkDefaultFont")
     size = abs(int(base.cget("size"))) or 9
-    specs = {
+    specs: dict[str, tuple[int, Literal["normal", "bold"]]] = {
         "body": (size + 1, "normal"),
         "small": (size, "normal"),
         "heading": (size + 3, "bold"),
@@ -176,7 +181,7 @@ def set_app_icon(root: tk.Misc) -> bool:
         True when the icon was set (or was already set), False otherwise.
     """
     top = root.winfo_toplevel()
-    if getattr(top, "_app_icon_images", None):
+    if top in _icon_images:
         return True
     try:
         images = [tk.PhotoImage(master=top, file=str(BRAND_DIR / f"app-icon-{size}.png")) for size in ICON_SIZES]
@@ -185,7 +190,7 @@ def set_app_icon(root: tk.Misc) -> bool:
             top.iconbitmap(default=str(BRAND_DIR / "app-icon.ico"))
     except (tk.TclError, OSError):
         return False
-    top._app_icon_images = images  # keep a reference, or Tk drops the images
+    _icon_images[top] = images  # keep a reference, or Tk drops the images
     return True
 
 
@@ -205,16 +210,25 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     p = _current
     _create_fonts()
     style = ttk.Style(root)
-    try:
+    with contextlib.suppress(tk.TclError):
         style.theme_use("clam")
-    except tk.TclError:
-        pass
 
     body, small = _fonts["body"], _fonts["small"]
-    style.configure(".", background=p.background, foreground=p.text, fieldbackground=p.surface,
-                    bordercolor=p.border, lightcolor=p.surface, darkcolor=p.border,
-                    troughcolor=p.background, focuscolor=p.accent, selectbackground=p.selection,
-                    selectforeground=p.text, insertcolor=p.text, font=body)
+    style.configure(
+        ".",
+        background=p.background,
+        foreground=p.text,
+        fieldbackground=p.surface,
+        bordercolor=p.border,
+        lightcolor=p.surface,
+        darkcolor=p.border,
+        troughcolor=p.background,
+        focuscolor=p.accent,
+        selectbackground=p.selection,
+        selectforeground=p.text,
+        insertcolor=p.text,
+        font=body,
+    )
     style.map(".", foreground=[("disabled", p.muted)])
     style.configure("TFrame", background=p.background)
     style.configure(CARD, background=p.surface, relief="solid", borderwidth=1)
@@ -235,12 +249,25 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     style.map("TCheckbutton", background=[("active", p.background)], indicatorcolor=[("selected", p.accent)])
     style.configure("TEntry", fieldbackground=p.surface, foreground=p.text)
     style.configure("TCombobox", fieldbackground=p.surface, foreground=p.text, arrowcolor=p.text)
-    style.map("TCombobox", fieldbackground=[("readonly", p.surface)], foreground=[("readonly", p.text)],
-              selectbackground=[("readonly", p.surface)], selectforeground=[("readonly", p.text)])
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", p.surface)],
+        foreground=[("readonly", p.text)],
+        selectbackground=[("readonly", p.surface)],
+        selectforeground=[("readonly", p.text)],
+    )
     style.configure("TNotebook", background=p.background, bordercolor=p.border)
     style.configure("TNotebook.Tab", background=p.background, foreground=p.muted, padding=(12, 6))
-    style.map("TNotebook.Tab", background=[("selected", p.surface)], foreground=[("selected", p.text), ("disabled", p.border)])
-    style.configure("Treeview", background=p.surface, fieldbackground=p.surface, foreground=p.text, rowheight=int(body.metrics("linespace") * 1.5))
+    style.map(
+        "TNotebook.Tab", background=[("selected", p.surface)], foreground=[("selected", p.text), ("disabled", p.border)]
+    )
+    style.configure(
+        "Treeview",
+        background=p.surface,
+        fieldbackground=p.surface,
+        foreground=p.text,
+        rowheight=int(body.metrics("linespace") * 1.5),
+    )
     style.map("Treeview", background=[("selected", p.selection)], foreground=[("selected", p.text)])
     style.configure("Treeview.Heading", background=p.background, foreground=p.text, font=small)
     style.configure("TProgressbar", background=p.accent, troughcolor=p.surface)
@@ -249,13 +276,20 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
 
     # Classic Tk widgets created from now on.
     for pattern, value in (
-        ("*Text.background", p.surface), ("*Text.foreground", p.text),
-        ("*Text.insertBackground", p.text), ("*Text.selectBackground", p.selection),
-        ("*Listbox.background", p.surface), ("*Listbox.foreground", p.text),
-        ("*Menu.background", p.surface), ("*Menu.foreground", p.text),
-        ("*Menu.activeBackground", p.selection), ("*Menu.activeForeground", p.text),
-        ("*TCombobox*Listbox.background", p.surface), ("*TCombobox*Listbox.foreground", p.text),
-        ("*TCombobox*Listbox.selectBackground", p.selection), ("*TCombobox*Listbox.selectForeground", p.text),
+        ("*Text.background", p.surface),
+        ("*Text.foreground", p.text),
+        ("*Text.insertBackground", p.text),
+        ("*Text.selectBackground", p.selection),
+        ("*Listbox.background", p.surface),
+        ("*Listbox.foreground", p.text),
+        ("*Menu.background", p.surface),
+        ("*Menu.foreground", p.text),
+        ("*Menu.activeBackground", p.selection),
+        ("*Menu.activeForeground", p.text),
+        ("*TCombobox*Listbox.background", p.surface),
+        ("*TCombobox*Listbox.foreground", p.text),
+        ("*TCombobox*Listbox.selectBackground", p.selection),
+        ("*TCombobox*Listbox.selectForeground", p.text),
         ("*Toplevel.background", p.background),
     ):
         root.option_add(pattern, value)
@@ -280,8 +314,13 @@ def _recolor(widget: tk.Misc) -> None:
         if isinstance(widget, (tk.Tk, tk.Toplevel)):
             widget.configure(background=p.background)
         elif isinstance(widget, (tk.Text, tk.Listbox)):
-            options = {"background": p.surface, "foreground": p.text, "selectbackground": p.selection,
-                       "highlightbackground": p.border, "highlightcolor": p.accent}
+            options = {
+                "background": p.surface,
+                "foreground": p.text,
+                "selectbackground": p.selection,
+                "highlightbackground": p.border,
+                "highlightcolor": p.accent,
+            }
             if isinstance(widget, tk.Text):
                 options["insertbackground"] = p.text
             widget.configure(**options)

@@ -60,6 +60,7 @@ def text(key: str, language: str = DEFAULT_LANGUAGE) -> str:
     """Return a help-window text in ``language``, falling back to English."""
     return TEXTS.get(language, {}).get(key) or TEXTS[DEFAULT_LANGUAGE][key]
 
+
 def docs_dir() -> Path:
     """Return the folder holding the manual (also inside a frozen executable)."""
     bundle = getattr(sys, "_MEIPASS", None)
