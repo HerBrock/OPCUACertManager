@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -34,36 +35,91 @@ def dialogs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple]]:
     return shown
 
 
-def test_main_window_without_ca_disables_tabs(root, dialogs, project: Path) -> None:
+def _set(entry, value: str) -> None:
+    entry.delete(0, "end")
+    entry.insert(0, value)
+
+
+def test_main_window_without_ca_disables_screens(root, dialogs, project: Path) -> None:
     from opcuacertmanager.ui.main_window import CertApp
 
     app = CertApp(root, project)
     root.update()
-    assert dialogs[0][0] == "showwarning"
+    assert not dialogs  # no pop-up: the status bar and the CA screen explain it
+    assert app.navigator.current().key == "ca"
     assert not app.navigator.is_enabled("server")
     assert app.navigator.is_enabled("log")
+    assert app.header.ca_label.cget("text") == "No CA"
+    app.navigator.select("server")  # ignored while disabled
+    assert app.navigator.current().key == "ca"
+
+
+def test_create_ca_from_main_window_in_background(root, dialogs, project: Path) -> None:
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    ca.ca_form.protect_key.set(False)
+    _set(ca.ca_form.common_name, "Plant CA")
+    ca.create_ca()
+    assert app.context.busy
+    app.context.wait_for_tasks()
+    assert app.context.has_ca(), dialogs
+    assert app.navigator.is_enabled("server")
+    assert "Plant CA" in app.header.ca_label.cget("text")
 
 
 def test_main_window_creates_server_and_confirms_overwrite(root, dialogs, project: Path, ca_folder: Path) -> None:
     from opcuacertmanager.ui.main_window import CertApp
 
     app = CertApp(root, project)
+    assert app.navigator.current().key == "overview"
     server = app.views["server"]
-    server.san.insert("1.0", "DNS:test.local\nIP:10.0.0.5")
+    _set(server.common_name, "test.local")
+    server._follow_cn()
+    assert server.app_uri.get() == "urn:test.local:opcua"
+    assert server.host_names.get() == "test.local"
+    _set(server.ip_addresses, "10.0.0.5")
     server.create()
-    assert server.result.cget("text").startswith("Created:"), dialogs
+    app.context.wait_for_tasks()
+    assert server.last_result and server.last_result["success"], dialogs
+    assert app.status.message.cget("text").startswith("Created test.local.pem")
+    assert app.status.path.endswith("test.local.pem")
     assert not any(kind == "askyesno" for kind, _ in dialogs)
+    assert app.navigator.items["server"].badge == "1"
 
     server.create()
+    app.context.wait_for_tasks()
     assert any(kind == "askyesno" for kind, _ in dialogs)
 
 
-def test_revoke_from_log_tab(root, dialogs, project: Path, ca_folder: Path) -> None:
+def test_invalid_form_blocks_create(root, dialogs, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    client = app.views["client"]
+    _set(client.ip_addresses, "10.0.0.300")
+    root.update()
+    assert str(client.create_button.cget("state")) == "disabled"
+    assert client.form.field("ip_addresses").message
+    assert "1" in client.form_hint.cget("text")
+    _set(client.validity, "0")
+    assert len(client.form.errors) == 2
+    assert client.form.field("validity").section.expanded  # opened to show the error
+    client.create()
+    assert not app.context.busy
+    _set(client.ip_addresses, "10.0.0.30")
+    _set(client.validity, "30")
+    assert str(client.create_button.cget("state")) == "normal"
+
+
+def test_revoke_from_log_screen(root, dialogs, project: Path, ca_folder: Path) -> None:
     from opcuacertmanager.core.ca import load_crl
     from opcuacertmanager.ui.main_window import CertApp
 
     app = CertApp(root, project)
     app.views["client"].create()
+    app.context.wait_for_tasks()
     log = app.views["log"]
     rows = log.tree.get_children()
     log.tree.selection_set(rows[-1])
@@ -76,22 +132,78 @@ def test_revoke_from_log_tab(root, dialogs, project: Path, ca_folder: Path) -> N
 def test_encrypted_ca_prompts_for_password(root, dialogs, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from opcuacertmanager.core.ca import create_ca
     from opcuacertmanager.core.project_manager import create_project_structure
-    from opcuacertmanager.ui import dialogs, main_window
+    from opcuacertmanager.ui import dialogs as ui_dialogs
+    from opcuacertmanager.ui import main_window
 
     project = create_project_structure(tmp_path / "secure", "Secure")
     create_ca(project / "certs" / "ca", key_password="ca-secret-1")
     asked: list[str] = []
-    monkeypatch.setattr(dialogs, "ask_password", lambda *args: asked.append("ca") or "ca-secret-1")
+    monkeypatch.setattr(ui_dialogs, "ask_password", lambda *args: asked.append("ca") or "ca-secret-1")
 
     app = main_window.CertApp(root, project)
     server = app.views["server"]
     server.create()
-    server.common_name.delete(0, "end")
-    server.common_name.insert(0, "second")
+    app.context.wait_for_tasks()
+    _set(server.common_name, "second")
+    server._follow_cn()
     server.create()
+    app.context.wait_for_tasks()
 
     assert asked == ["ca"]  # asked once, then cached
-    assert server.result.cget("text").startswith("Created:")
+    assert server.last_result and server.last_result["success"]
+
+
+def test_batch_runs_in_background_and_marks_rows(root, dialogs, project: Path, ca_folder: Path) -> None:
+    import time
+
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.utils.help_docs import docs_dir
+
+    app = CertApp(root, project)
+    batch = app.views["batch"]
+    _set(batch.csv_entry, str(docs_dir() / "batch_certificates_example.csv"))
+    batch.import_csv()
+    assert len(batch.tree.get_children()) == 4
+    batch.start()
+    deadline = time.monotonic() + 120
+    while batch.worker is not None and time.monotonic() < deadline:
+        root.update()
+        time.sleep(0.02)
+    statuses = [batch.tree.item(row, "values")[-1] for row in batch.tree.get_children()]
+    assert statuses == ["Created"] * 4, dialogs
+    assert app.navigator.items["client"].badge == "2"
+
+
+def test_language_change_rebuilds_the_window_in_spanish(root, dialogs, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.utils.config import load_config, save_config
+
+    app = CertApp(root, project)
+    app.navigator.select("client")
+    config = load_config()
+    config["language"] = "es"
+    save_config(config)
+    app._on_settings_changed({"language": "es"})
+    rebuilt = CertApp.last
+    assert rebuilt is not None and rebuilt is not app
+    assert rebuilt.navigator.current().key == "client"  # same screen as before
+    titles = [item.label.cget("text") for item in rebuilt.navigator.items.values()]
+    assert "Resumen" in titles and "Clientes" in titles
+    assert rebuilt.navigator.preferences is not None
+    assert rebuilt.navigator.preferences.label.cget("text") == "Preferencias"
+
+
+def test_theme_switch_recolours_registered_widgets(root, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.ui import theme
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    app.global_config["theme"] = "dark"
+    app.apply_theme()
+    assert app.header.frame.cget("background").upper() == theme.DARK.sidebar
+    app.global_config["theme"] = "light"
+    app.apply_theme()
+    assert app.header.frame.cget("background").upper() == theme.LIGHT.sidebar
 
 
 def test_start_screen_builds(root, dialogs) -> None:
@@ -101,6 +213,15 @@ def test_start_screen_builds(root, dialogs) -> None:
     root.update()
 
 
+def test_settings_dialog_lists_languages_by_name(root) -> None:
+    from opcuacertmanager.ui.settings_dialog import SettingsDialog
+
+    dialog = SettingsDialog(root)
+    assert set(dialog.language_names.values()) >= {"English", "Español"}
+    assert dialog.selected()["language"] == "en"
+    dialog.dialog.destroy()
+
+
 def test_app_icon_is_set_once(root) -> None:
     from opcuacertmanager.ui import theme
 
@@ -108,3 +229,27 @@ def test_app_icon_is_set_once(root) -> None:
     images = theme._icon_images[root]
     assert theme.set_app_icon(root)
     assert theme._icon_images[root] is images
+
+
+def test_file_and_help_menus_replace_the_menu_bar(root, project: Path) -> None:
+    from tkinter import ttk
+
+    from opcuacertmanager.ui import theme
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    root.update()
+    assert not root.cget("menu")  # Windows draws a classic menu bar light, whatever the theme
+    buttons = [w for w in app.header.frame.winfo_children() if isinstance(w, ttk.Menubutton)]
+    assert [b.cget("text") for b in buttons] == ["Help"]
+    assert app.file_item.label.cget("text") == "File"
+    assert app.navigator.preferences is not None
+    # Both sit at the bottom; the one packed first (Preferences) is the lowest.
+    slaves = app.navigator.frame.pack_slaves()
+    assert app.file_item.frame.pack_info()["side"] == "bottom"
+    assert slaves.index(app.file_item.frame) > slaves.index(app.navigator.preferences.frame)
+    labels = [app.menus.help.entrycget(i, "label") for i in (0, 1)]
+    assert labels == ["Help for This Screen", "User Manual"]
+    assert str(app.menus.files.cget("background")) == theme.color("surface")
+    # Only Windows lets the application recolour the title bar.
+    assert theme.style_title_bar(root) == (sys.platform == "win32")

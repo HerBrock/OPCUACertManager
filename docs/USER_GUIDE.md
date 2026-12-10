@@ -12,7 +12,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 6. [Issuing a server or client certificate](#issuing-a-server-or-client-certificate)
 7. [Issuing certificates in batch](#issuing-certificates-in-batch)
 8. [Certificate log and revocation](#certificate-log-and-revocation)
-9. [Menus and settings](#menus-and-settings)
+9. [Menus, preferences, and shortcuts](#menus-and-settings)
 10. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
 11. [Files the application writes](#files-the-application-writes)
 12. [Troubleshooting](#troubleshooting)
@@ -39,11 +39,15 @@ From the repository folder, run `python -m opcuacertmanager`. The start screen o
 - **Create New Project**: asks for a name and a parent folder, creates the project, then asks you to create the CA.
 - **Open Existing Project**: opens a folder that contains a project.
 - **User Manual (F1)**: opens this manual inside the application.
-- **Recent Projects**: the last 10 projects you opened, with an **Open** button each. Projects that no longer exist are removed from the list. **Refresh** reloads the list.
+- **Recent projects**: the last 10 projects you opened, with an **Open** button each. Projects that no longer exist are removed from the list. **Refresh** reloads the list.
 
 ## Getting help
 
-This manual is built into the application. Open it with **F1**, with **Help → User Manual**, or with **User Manual (F1)** on the start screen. In the main window, F1 opens the topic for the tab you are on.
+This manual is built into the application. Open it with **F1**, with **Help → Help for This Screen** or **Help → User Manual** at the top right of the main window, or with **User Manual (F1)** on the start screen.
+
+- In the main window, F1 opens the topic of the screen you are on.
+- In a form, F1 opens the part of the manual about the field that has the keyboard focus. For example, F1 in **ApplicationUri** opens [Identity](#identity).
+- The **CSV Format Help** button of the Batch screen opens the batch file reference.
 
 | Part of the help window | Use |
 |---|---|
@@ -53,72 +57,106 @@ This manual is built into the application. Open it with **F1**, with **Help → 
 | Back and Forward | Return to topics you opened before (also Alt+Left and Alt+Right). |
 | Esc | Closes the help window. |
 
-The manual is shown in the language selected in **Options → Settings**: English, or Spanish (`docs/es/`). Other languages show the English manual.
-
-The **CSV Format Help** button in the Batch Certificates tab opens the batch file reference directly.
+The manual is shown in the language selected in **Preferences**: English, or Spanish (`docs/es/`). Other languages show the English manual.
 
 ## Creating a project and its CA
 
-1. Click **Create New Project**, enter a **Project Name** (no `\ / : * ? " < > |`), and choose the **Parent Folder**. The project folder is `<parent folder>\<project name>`.
-2. The CA dialog opens:
+1. Click **Create New Project**, enter the **Project name** (no `\ / : * ? " < > |`), and type or choose (**Browse...**) the **Parent folder**. The project folder is `<parent folder>\<project name>`. **Create Project** stays disabled until both fields are valid.
+2. The CA dialog opens. It has two sections; click a section title to fold or unfold it. A folded section shows a one-line summary of its values.
 
-| Field | Required | Notes |
-|---|---|---|
-| Common Name (CN) | Yes | A descriptive name, for example `Plant 1 OPC UA CA`. |
-| Organization | Yes | Your company name. |
-| Country | Yes | Two-letter code, for example `AR` or `ES`. |
-| State/Province, Locality | No | Left out of the certificate when empty. |
-| Validity (days) | No | Default 3650 (10 years). Every certificate must expire before the CA. |
-| Key Size | No | 2048 or 4096 bits. |
-| Protect the CA private key with a password | Recommended (on by default) | After **Create CA** you choose a password of at least 8 characters. The application asks for it once per session, the first time it signs. It cannot be recovered. |
+| Section | Field | Required | Notes |
+|---|---|---|---|
+| Identity | Common Name (CN) | Yes | A descriptive name, for example `Plant 1 OPC UA CA`. At most 64 characters. |
+| Identity | Organization, Country, State / Province, Locality | No | Prefilled from the project defaults. Country is a two-letter code such as `AR` or `ES`. Empty fields are left out of the certificate. |
+| Key and validity | Validity (days) | Yes | Default 3650 (10 years). Every certificate must expire before the CA. |
+| Key and validity | Key size | Yes | 2048 or 4096 bits. |
+| Key and validity | Protect the CA private key with a password | Recommended (on by default) | After **Create CA** you choose a password of at least 8 characters. The application asks for it once per session, the first time it signs. It cannot be recovered. |
 
-3. Click **Create CA**. The CA certificate, its key, and an empty revocation list are written to `certs\ca`, and the main window opens.
+3. Click **Create CA** (or press Enter). A 4096-bit key can take a few seconds; a moving bar shows the work and the window keeps responding. The CA certificate, its key, and an empty revocation list are written to `certs\ca`, and the main window opens.
 
-If you cancel the CA dialog the project is still created, without a CA. When you open it later, the Server, Client, and Batch tabs stay disabled until you create the CA in the **CA Certificate** tab.
+Fields are checked as you type: a wrong value gets a ✗ mark and a red message under the field, and the create button stays disabled until every field is valid.
+
+If you cancel the CA dialog the project is still created, without a CA. When you open it later, the main window shows the CA screen with the same form, and Servers, Clients, and Batch stay disabled until the CA exists.
 
 ## The main window
 
-The window has five tabs and an **Activity Log** panel at the bottom that shows what happened in this session. **Clear Log** empties the panel; it does not change the certificate log of the project.
-
-| Tab | Purpose |
+| Part | Content |
 |---|---|
-| CA Certificate | CA details and CRL status; the CA form when the project has no CA. |
-| Server Certificate | Issue one server certificate. |
-| Client Certificate | Issue one client certificate. |
-| Batch Certificates | Issue many certificates from a CSV file. |
-| Certificate Log | Every certificate issued or revoked in the project. |
+| Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** menu at the right. |
+| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Batch, and Certificate Log. Servers and Clients show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
+| Screen (centre) | The screen chosen in the sidebar. It scrolls when the window is small. |
+| Status bar (bottom) | The result of the last action. After a certificate is created it offers **Open Folder** and **Copy Path**. A moving bar shows that work is running in the background. **Activity Log** shows or hides the log of this session. |
 
-### CA Certificate tab
+The **Activity log** lists what happened in this session: project loaded, certificates created, warnings, and errors. It opens by itself when an error occurs. **Clear Log** empties it; it does not change the certificate log of the project.
 
-If the project has no CA yet, the tab shows the same fields as the CA dialog (see [Creating a project and its CA](#creating-a-project-and-its-ca)) and a **Create CA Certificate** button. Once the CA exists, the tab shows its details instead and the form cannot be used again.
+Ctrl+1 to Ctrl+6 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
 
-With a CA, the tab shows its subject, validity dates, key size, whether its key is password-protected, the revocation list with the number of revoked certificates, and the CA folder.
+### Overview
+
+The first screen of a project with a CA:
+
+- the CA, its state, and the days until it expires (a warning colour from 180 days before);
+- the number of server and client certificates in use and the number revoked;
+- shortcuts to **New Server Certificate**, **New Client Certificate**, and **Batch from CSV**;
+- the certificates that expire in the next 60 days or have expired, soonest first;
+- the last eight events of the certificate log.
+
+The counts come from the certificate log: a certificate is in use from its `created` row until a `revoked` row for the same file.
+
+<a id="ca-certificate-tab"></a>
+### CA screen
+
+If the project has no CA yet, the screen shows the same form as the CA dialog (see [Creating a project and its CA](#creating-a-project-and-its-ca)) plus an **Output** section with the CA folder, and a **Create CA** button. Once the CA exists, the screen shows its details instead and the form cannot be used again.
+
+With a CA, the screen shows its subject, validity dates, key size, whether its key is password-protected, the revocation list with the number of revoked certificates, and the CA folder.
 
 - **Open CA Folder** opens the folder in the file manager.
 - **Re-sign CRL** signs the revocation list again with the same entries. Projects created with version 0.2.x show **Create CRL** instead, which publishes their first list.
 
 ## Issuing a server or client certificate
 
-The Server Certificate and Client Certificate tabs have the same form.
+The Servers and Clients screens have the same form, in four sections. Identity is open; Subject, Key and validity, and Output are folded and show a summary of their values, so most certificates only need the Identity section. A section with a wrong value opens by itself.
+
+### Identity
 
 | Field | Required | What to enter |
 |---|---|---|
-| Folder | Yes | Where the files are written. **Browse...** changes it; the choice is saved in the project. |
-| Country (2 letters), State / Province, Locality, Organization | Country and Organization | Prefilled from the project settings. |
-| Common Name (CN) | Yes | Usually the host name of the machine, for example `kepware-server.local`. It also becomes the filename. |
-| ApplicationUri (required) | Yes | Copy it from the product's OPC UA configuration. **Suggest from CN** writes `urn:<CN>:opcua` as a starting point. |
-| Host names and IPs | Recommended | One per line: `DNS:kepware-server.local`, `IP:192.168.1.100`. Include every name and address clients use in the endpoint URL (`opc.tcp://<here>:4840`). |
-| Validity (days) | Yes | Must end before the CA expires. One or two years is common. |
-| Key size | Yes | 2048 (most compatible) or 4096. |
-| Export format, file extension | Yes | PEM or DER, and `.pem`, `.cer`, `.crt`, or `.der`. The extension does not change the encoding; check what your product expects. |
-| Protect the private key with a password | No | You choose the password after clicking Create. Some products cannot read encrypted keys; use a `.pfx` for them. |
-| Also create a .pfx file | No | Writes `<name>.pfx` with the certificate, key, and CA certificate. It uses the key password if you set one; otherwise you choose a PFX password. |
+| Common Name (CN) | Yes | Usually the host name of the machine, for example `kepware-server.local`. It also becomes the file name. At most 64 characters. |
+| ApplicationUri | Yes | Copy it from the product's OPC UA configuration. While you type the Common Name it is filled with `urn:<CN>:opcua` as a starting point; once you edit it, it is left alone. **Suggest from Common Name** writes the suggestion again. |
+| Host names | Recommended | The DNS names clients use, separated by commas: `kepware-server.local, kepware`. On the Servers screen it follows the Common Name until you edit it. An IP address here is reported as an error. |
+| IP addresses | Recommended | The IPv4 or IPv6 addresses clients use, separated by commas: `192.168.1.100`. |
 
-Click **Create Server Certificate** or **Create Client Certificate**. If the CA key is password-protected you are asked for the CA password the first time.
+Include every name and address that clients use in the endpoint URL (`opc.tcp://<here>:4840`). Old habits are accepted: `DNS:` and `IP:` prefixes are removed.
 
-The filename comes from the Common Name: spaces become underscores and characters other than letters, digits, `.`, `_`, and `-` are removed. For CN `kepware-server.local` the files are `kepware-server.local.pem` and `kepware-server.local_key.pem`. If they already exist, the application asks before replacing them.
+### Subject
 
-After writing, the application reads the files back and checks the signature, the key pair, and the validity dates; problems appear in a warning. **Open Folder** opens the output folder.
+Country (two letters), State / Province, Locality, and Organization, prefilled from the project defaults. **Save as Project Defaults** stores the values in the project, so every new certificate starts with them.
+
+### Key and validity
+
+| Field | Notes |
+|---|---|
+| Validity (days) | Must end before the CA expires. One or two years is common. At most 36500. |
+| Key size | 2048 (most compatible) or 4096. |
+| Protect the private key with a password | You choose the password after clicking Create. Some products cannot read encrypted keys; use a `.pfx` for them. |
+
+### Output
+
+| Field | Notes |
+|---|---|
+| Folder | Where the files are written. **Browse...** changes it; the choice is saved in the project. |
+| Export format, File extension | PEM or DER, and `.pem`, `.cer`, `.crt`, or `.der`. The extension does not change the encoding; check what your product expects. The default format comes from **Preferences**. |
+| Also create a .pfx file | Writes `<name>.pfx` with the certificate, key, and CA certificate. It uses the key password if you set one; otherwise you choose a PFX password. |
+
+### Creating the certificate
+
+Click **Create Server Certificate** or **Create Client Certificate**, or press Enter in any field. The button stays disabled, with a "Fix N field(s)" note, while a field is wrong. If the CA key is password-protected you are asked for the CA password the first time.
+
+The key is generated in the background: the status bar shows a moving bar and the window keeps responding. When it finishes, the status bar shows the files created with **Open Folder** and **Copy Path**; Ctrl+Shift+O also opens the folder.
+
+The file name comes from the Common Name: spaces become underscores and characters other than letters, digits, `.`, `_`, and `-` are removed. For CN `kepware-server.local` the files are `kepware-server.local.pem` and `kepware-server.local_key.pem`. If they already exist, the application asks before replacing them.
+
+After writing, the application reads the files back and checks the signature, the key pair, and the validity dates; problems appear in a warning.
 
 ## Issuing certificates in batch
 
@@ -127,24 +165,24 @@ Batch mode creates many server and client certificates in one run from a CSV fil
 ### Before you start
 
 - The project must have a CA. If the CA key is password-protected, have the password ready.
-- Prepare the CSV file. Start from the sample [`batch_certificates_example.csv`](batch_certificates_example.csv), which creates two servers and two clients. Every column is explained in the [Batch CSV reference](BATCH_CSV.md); **CSV Format Help** in the tab opens it.
-- Check the export format in **Options → Settings**. A batch writes every certificate in that format (PEM `.pem` or DER `.cer`).
+- Prepare the CSV file. **Save Sample CSV...** in the Batch screen writes the sample [`batch_certificates_example.csv`](batch_certificates_example.csv), which creates two servers and two clients, and selects it. Every column is explained in the [Batch CSV reference](BATCH_CSV.md); **CSV Format Help** opens it.
+- Check the default export format in **Preferences**. A batch writes every certificate in that format (PEM `.pem` or DER `.cer`).
 - Get the ApplicationUri of every application from its configuration. A wrong ApplicationUri is the most common reason why a product rejects a certificate.
 
 ### Step by step
 
-1. Open the **Batch Certificates** tab.
-2. Choose the **Default Type** (`server` or `client`). It applies to rows whose `Type` column is empty, and to every row of a file without a `Type` column.
-3. Check the **Output Folder** (**Browse...** changes it). Rows of the default type are written there. Rows of the other type are written to the project folder of that type (`certs\server` or `certs\client`), so one file can mix servers and clients.
-4. Click **Browse CSV...** and select the file, or type its path.
+1. Open the **Batch** screen.
+2. Choose the **Default type** (server or client). It applies to rows whose `Type` column is empty, and to every row of a file without a `Type` column.
+3. Check the **Output folder** (**Browse...** changes it). Rows of the default type are written there. Rows of the other type are written to the project folder of that type (`certs\server` or `certs\client`), so one file can mix servers and clients.
+4. Click **Browse CSV...** and select the file, or type its path in **CSV file**.
 5. Click **Import CSV**. Every row is validated before anything is created:
-   - valid rows appear in the **Certificate List Preview** with their name, type, CN, validity in days, key size, and status `Valid`;
+   - valid rows appear in the list with their name, type, CN, validity in days, key size, and the status `Ready`;
    - invalid rows are listed in an **Invalid CSV Rows** warning with their line number (the header is line 1) and every problem found, and they are left out of the run;
    - if the header is wrong, the whole file is rejected and nothing is listed.
-6. Fix the file and import it again until the preview shows every row you expect. Importing again replaces the preview.
-7. Click **Start Batch Generation**. If the CA key is password-protected, enter its password (it is remembered until you close the window). The progress bar and the status line show each certificate as it is created. The window stays usable while the batch runs.
-8. When it finishes, the status line shows `Completed: N success(es), M failure(s)` and a **Batch Completed** message lists every failed row with its reason. Failed rows are also written to the Activity Log.
-9. Check the result in the **Certificate Log** tab: every created certificate has a `created` row with its file path.
+6. Fix the file and import it again until the list shows every row you expect. Importing again replaces the list.
+7. Click **Start Batch Generation**. If the CA key is password-protected, enter its password (it is remembered until you close the window). The progress bar counts the certificates, and the status of each row changes to `Created` (green) or `Failed: <reason>` (red) as it is processed. The window stays usable while the batch runs. **Stop** ends the run after the certificate being created; the remaining rows are marked `Skipped`.
+8. When it finishes, the status line and the status bar show `Batch finished: N created, M failed, K skipped`, and a **Batch Finished** message lists every failed row with its reason. Failed rows are also written to the Activity log.
+9. Check the result in the **Certificate Log** screen: every created certificate has a `created` row with its file path.
 
 ### What each row creates
 
@@ -152,22 +190,22 @@ For a row with `cert_name` `Ewon_Client`:
 
 | File | Content |
 |---|---|
-| `Ewon_Client.pem` (or `.cer`) | The certificate, in the export format of Settings. |
+| `Ewon_Client.pem` (or `.cer`) | The certificate, in the default export format of Preferences. |
 | `Ewon_Client_key.pem` | The private key, PEM, **not** password-protected. |
 
-The certificate has the same profile as one issued from the Server or Client tab: the subject from the row, the SAN with the ApplicationUri, host names, and IP addresses, and the server or client key usages.
+The certificate has the same profile as one issued from the Servers or Clients screen: the subject from the row, the SAN with the ApplicationUri, host names, and IP addresses, and the server or client key usages.
 
 ### Differences from issuing one certificate
 
-| Feature | Server and Client tabs | Batch |
+| Feature | Servers and Clients screens | Batch |
 |---|---|---|
 | Existing files | Asks before replacing them | Never replaced: the row fails with "Output file already exists" |
 | Private key password | Optional | Not available: keys are written without a password |
 | PFX file | Optional | Not available |
-| Export format and extension | Chosen in the form | From Settings (PEM `.pem` or DER `.cer`) |
+| Export format and extension | Chosen in the form | From Preferences (PEM `.pem` or DER `.cer`) |
 | File name | From the Common Name | From `cert_name` |
 
-To protect batch keys, or to get a PFX for one of them, issue that certificate again from the Server or Client tab with the same values; the tab asks before replacing the files.
+To protect batch keys, or to get a PFX for one of them, issue that certificate again from the Servers or Clients screen with the same values; the screen asks before replacing the files.
 
 ### Running a batch again
 
@@ -176,14 +214,14 @@ A batch never overwrites files, so you can run the same file again safely:
 - rows whose files exist fail with "Output file already exists", and the files are not touched;
 - rows whose files are missing are created.
 
-To add devices later, add rows to the file and run it again (the existing rows are reported as failed and can be ignored), or keep a separate file with only the new rows. To replace a certificate, delete or move its two files first, or issue it from the Server or Client tab.
+To add devices later, add rows to the file and run it again (the existing rows are reported as failed and can be ignored), or keep a separate file with only the new rows. To replace a certificate, delete or move its two files first, or issue it from the Servers or Clients screen.
 
 ### Common problems
 
 | Problem | Solution |
 |---|---|
-| "The CSV header is missing column(s)" | Copy the header line from the sample file and check that the separator is `;`. See [File rules](BATCH_CSV.md#file-rules). |
-| A row is missing from the preview | It is invalid: read the **Invalid CSV Rows** message. The line number counts the header as line 1. |
+| "The CSV header is missing column(s)" | Copy the header line from the sample file (**Save Sample CSV...**) and check that the separator is `;`. See [File rules](BATCH_CSV.md#file-rules). |
+| A row is missing from the list | It is invalid: read the **Invalid CSV Rows** message. The line number counts the header as line 1. |
 | "SAN must contain exactly one URI: entry" | Add the ApplicationUri with the `URI:` prefix, or remove the second one. See [The SAN field](BATCH_CSV.md#the-san-field). |
 | "The certificate would outlive the CA" | Lower `Validity days` so the certificate ends before the CA. |
 | Excel changed the file | See [Editing the file in Excel](BATCH_CSV.md#editing-the-file-in-excel). |
@@ -194,16 +232,17 @@ The application keeps two logs:
 
 | Log | Where | Content | Kept |
 |---|---|---|---|
-| Activity Log | Panel at the bottom of the main window | Messages of this session: project loaded, certificates created, warnings, and errors (including failed batch rows). | Until you close the window or click **Clear Log**. |
-| Certificate Log | **Certificate Log** tab, file `certificate_log.csv` in the project folder | One row for every certificate created or revoked in the project. | Permanently. It is the project's history. |
+| Activity log | **Activity Log** button of the status bar | Messages of this session: project loaded, certificates created, warnings, and errors (including failed batch rows). | Until you close the window or click **Clear Log**. |
+| Certificate log | **Certificate Log** screen, file `certificate_log.csv` in the project folder | One row for every certificate created or revoked in the project. | Permanently. It is the project's history. |
 
-### The Certificate Log tab
+<a id="the-certificate-log-tab"></a>
+### The Certificate Log screen
 
-The list shows the history oldest first. **Help → View Logs** also opens this tab.
+The list shows the history oldest first, with the newest row in view; revoked rows are red. **Help → View Logs** also opens this screen.
 
 | Column | Content |
 |---|---|
-| Timestamp | Date and time of the event, in UTC. |
+| Timestamp (UTC) | Date and time of the event, in UTC. |
 | Certificate Name | The file name without extension: the CN for single certificates, `cert_name` for batch rows, `ca_cert` for the CA. |
 | Type | `ca`, `server`, or `client`. |
 | Status | `created` or `revoked` (older projects may also contain `deleted`). |
@@ -211,11 +250,11 @@ The list shows the history oldest first. **Help → View Logs** also opens this 
 | Subject | The certificate subject, for example `CN=ewon-flexy, O=MyCompany, C=AR`. |
 | File | The full path of the certificate file. |
 
-The log is append-only: an event adds a row and never changes earlier ones. If you issue a certificate with the same name again, a second `created` row is added; the newest row describes the files on disk. After a revocation, the certificate has a `created` row and a later `revoked` row. Failed operations and failed batch rows are not written to this log; they appear in the Activity Log.
+The log is append-only: an event adds a row and never changes earlier ones. If you issue a certificate with the same name again, a second `created` row is added; the newest row describes the files on disk. After a revocation, the certificate has a `created` row and a later `revoked` row. Failed operations and failed batch rows are not written to this log; they appear in the Activity log.
 
 | Button | Action |
 |---|---|
-| Refresh | Reload the list from the file (for example after a batch). |
+| Refresh | Reload the list from the file. |
 | Export to CSV... | Save a copy of the whole log to a CSV file of your choice, for example for an audit or a maintenance report. |
 | Revoke Selected... | Revoke the certificate in the selected row (see below). |
 | Open Folder | Open the folder that holds the selected certificate. |
@@ -224,10 +263,10 @@ The log is append-only: an event adds a row and never changes earlier ones. If y
 
 Revoke a certificate when its private key may be exposed (a device was lost, a key was sent by email), or when a device is retired and must no longer connect.
 
-1. In the **Certificate Log** tab select the `created` row of the certificate.
+1. In the **Certificate Log** screen select the `created` row of the certificate.
 2. Click **Revoke Selected...** and confirm. Revocation cannot be undone.
 3. Enter the CA password if asked.
-4. The application adds the certificate's serial number to the revocation list, increases the CRL number, signs the list again, writes `ca_crl.pem` and `ca_crl.crl` in the CA folder, and adds a `revoked` row to the log. The CA tab shows the new number of revoked certificates.
+4. The application adds the certificate's serial number to the revocation list, increases the CRL number, signs the list again, writes `ca_crl.pem` and `ca_crl.crl` in the CA folder, and adds a `revoked` row to the log. The CA screen shows the new number of revoked certificates, and the status bar offers **Open Folder** for the new CRL.
 5. Copy the new `ca_crl.pem` or `ca_crl.crl` to the CRL folder of **every** application that trusts the CA. Until an application has the new list, it still accepts the revoked certificate.
 6. Issue a new certificate for the device if it stays in service.
 
@@ -237,26 +276,37 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 
 `certificate_log.csv` in the project folder is a comma-separated file with the columns `timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`. Projects made with version 0.3.x or earlier had Spanish file and column names (`config_proyecto.json`, `registro_certificados.csv`); they are renamed automatically the first time the project is opened, and no row is changed. Open it or the exported copy in Excel or any spreadsheet. Do not edit it by hand while the application is open; to keep a record of a change, add it with the application.
 
-## Menus and settings
+<a id="menus-and-settings"></a>
+## Menus, preferences, and shortcuts
+
+The **File** menu opens from the bottom of the sidebar, just above **Preferences**, and the **Help** menu from the button at the right of the header. The window has no classic menu bar, so the whole window follows the light or dark theme.
 
 | Menu | Item | Shortcut | Action |
 |---|---|---|---|
-| Files | New Project | Ctrl+N | Return to the start screen. |
-| Files | Open Project... | Ctrl+O | Open another project folder. |
-| Files | Recent Projects | | Open one of the last 10 projects. |
-| Files | Exit | Alt+F4 | Close the application. |
-| Options | Settings... | | Theme, language, and default export format. |
-| Help | User Manual | F1 | Open this manual in the help window, at the topic of the current tab. |
-| Help | View Logs | | Switch to the Certificate Log tab. |
+| File | New Project | Ctrl+N | Return to the start screen. |
+| File | Open Project... | Ctrl+O | Open another project folder. |
+| File | Recent Projects | | Open one of the last 10 projects. |
+| File | Exit | Alt+F4 | Close the application. |
+| Help | Help for This Screen | F1 | Open this manual at the topic of the current screen or field. |
+| Help | User Manual | | Open this manual at the beginning. |
 | Help | About... | | Version and license. |
 
-**Settings** are saved in `config.json` in your user data folder (`%APPDATA%\OPCUACertManager` on Windows).
+**Preferences** (at the bottom of the sidebar) are saved in `config.json` in your user data folder (`%APPDATA%\OPCUACertManager` on Windows).
 
-| Setting | Choices | Notes |
+| Preference | Choices | Notes |
 |---|---|---|
 | Theme | Same as Windows, Light, Dark | Default: Same as Windows. Applies immediately when you save. |
-| Language | English, Spanish | On first start it follows the operating system. Applies after restarting. |
-| Default export format | PEM (`.pem`), DER (`.cer`) | Used by batch generation and as the default in the certificate forms. |
+| Language | English, Español | On first start it follows the operating system. Applies immediately: the window is rebuilt in the new language and stays on the same screen. |
+| Default format | PEM (`.pem`), DER (`.cer`) | Used by batch generation and as the default in the certificate forms. |
+
+Other shortcuts:
+
+| Key | Where | Action |
+|---|---|---|
+| Ctrl+1 to Ctrl+6 | Main window | Open the screens in sidebar order. |
+| Enter | A form field | Create the certificate (or the CA, or the project). |
+| Ctrl+Shift+O | Main window | Open the folder of the last file shown in the status bar. |
+| F1 | Anywhere | Open the manual at the current screen or field. |
 
 ## Installing certificates in OPC UA products
 
@@ -267,7 +317,7 @@ The steps are the same for every product; only the menu names and the file forma
 For every OPC UA application (server or client):
 
 1. **Find its ApplicationUri** in the product's OPC UA settings, and the host names and IP addresses used in endpoint URLs (`opc.tcp://<host>:<port>`).
-2. **Issue its certificate** in the Server or Client tab (or in a batch) with that ApplicationUri, and choose the format the product expects (see the table below).
+2. **Issue its certificate** in the Servers or Clients screen (or in a batch) with that ApplicationUri, and choose the format the product expects (see the table below).
 3. **Install the application instance certificate**: the certificate plus its private key (`<name>.pem` + `<name>_key.pem`, or `<name>.pfx`), usually in the product's "own" certificate store. The product may need a restart to use it.
 4. **Trust the CA**: add `ca_cert.pem` (or a DER copy) to the product's trusted certificates or trusted issuers, so it accepts every certificate signed by your CA.
 5. **Install the CRL**: add `ca_crl.pem` or `ca_crl.crl` to the product's CRL folder. Many OPC UA stacks reject CA-signed certificates when the issuer's CRL is missing ("revocation status unknown").
@@ -341,12 +391,12 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 
 | Message or problem | Cause and solution |
 |---|---|
-| Server, Client, and Batch tabs are disabled | The project has no CA. Create it in the CA Certificate tab. |
+| Servers, Clients, and Batch are disabled in the sidebar | The project has no CA. Create it in the CA screen. |
 | "A CA already exists ... immutable" | The CA folder already has a CA. Create a new project for a different CA. |
 | "Country must be a two-letter code" | Use a two-letter code such as `AR`. |
-| "exactly one URI: SAN entry" | Enter the ApplicationUri once. Do not add another `URI:` in the host names box or the CSV. |
+| "exactly one URI: SAN entry" | Enter the ApplicationUri once. Do not add another `URI:` in the CSV. |
 | "is not a valid ApplicationUri" | Use a URI with a scheme, for example `urn:host:company:product`. |
-| "is not a valid IP address" | Fix the `IP:` entry. |
+| "is not an IP address" | Fix the address in **IP addresses** or the `IP:` entry of the CSV. |
 | "The certificate would outlive the CA" | Reduce the validity so the certificate expires before the CA. |
 | "protected by a password" / "wrong password" | Enter the CA or key password. It cannot be recovered; without it, create a new project. |
 | CSV import: "The CSV header is missing column(s)" | Copy the header line from the example file. The separator must be `;`. |

@@ -5,19 +5,19 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 ```text
 ┌───────────────────────────────────────────────────────────────┐
 │ UI layer (opcuacertmanager/ui, Tkinter/ttk)                   │
-│ main_window · views/ · theme · widgets · context ·            │
-│ start_screen · menu_bar · settings_dialog · help_window       │
+│ main_window · navigation · views/ · theme · widgets ·         │
+│ context · start_screen · menu_bar · settings_dialog · help    │
 └───────────────┬───────────────────────────────────────────────┘
                 │ calls functions, reads result dictionaries
 ┌───────────────▼───────────────────────────────────────────────┐
 │ Core layer (opcuacertmanager/core)                            │
 │ ca · application_cert · server_cert · client_cert ·           │
-│ batch_generator · project_manager                             │
+│ batch_generator · project_manager · inventory                 │
 └───────────────┬───────────────────────────────────────────────┘
                 │
 ┌───────────────▼───────────────────────────────────────────────┐
 │ Utilities (opcuacertmanager/utils)                            │
-│ config · paths · i18n · cert_export                           │
+│ config · paths · i18n · validation · help_docs · cert_export  │
 └───────────────────────────────────────────────────────────────┘
 ```
 
@@ -26,14 +26,15 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | Module | Responsibility |
 |---|---|
 | `opcuacertmanager/__main__.py` | Entry point for `python -m opcuacertmanager`. |
-| `opcuacertmanager/ui/main_window.py` | `CertApp`: applies the theme, builds the views, and puts them in a `TabNavigator`; F1 help, settings, and `main()`. The navigator is the only code that knows the views sit in a `ttk.Notebook`, so a sidebar can replace it. |
-| `opcuacertmanager/ui/views/` | One module per screen: `ca_view`, `certificate_view` (server and client), `batch_view`, `log_view`. Each `View` subclass has a `key`, a title, `requires_ca`, its F1 topic (`help_manual`, `help_anchor`), and builds itself in `self.frame`. |
-| `opcuacertmanager/ui/context.py` | `AppContext`, shared by every view: project path and settings, translator, activity log, folder pickers, the CA password cache, and a small event bus (`CA_CREATED`, `CA_CHANGED`, `LOG_CHANGED`) so views do not call each other. |
-| `opcuacertmanager/ui/theme.py` | The single place for colours, fonts, spacing, and named ttk styles (`Title.TLabel`, `Accent.TButton`, ...). `apply_theme()` handles light, dark, and "same as Windows" and recolours classic Tk widgets registered with `register_widget()`. |
-| `opcuacertmanager/ui/widgets.py` | Reusable building blocks: `Form` (label + field rows, export format, folder picker), `ActivityLog`, and `make_table()`. |
+| `opcuacertmanager/ui/main_window.py` | `CertApp`: the shell (header, sidebar, current screen, activity log, status bar), F1 help, preferences, and `main()`. A language change calls `rebuild()`, which builds the window again on the same screen. |
+| `opcuacertmanager/ui/navigation.py` | `Header` (project, CA status, Help) and `Sidebar` (one entry per view with counts, Preferences at the bottom, Ctrl+1..6 and arrow keys). Only the sidebar knows how views are shown. |
+| `opcuacertmanager/ui/views/` | One module per screen: `overview_view`, `ca_view` (also `CAForm`, shared with the new-project CA dialog), `certificate_view` (server and client), `batch_view`, `log_view`. Each `View` subclass has a `key`, a `title_key`, `requires_ca`, its F1 topic (`help_manual`, `help_anchor`), and builds itself in `self.body`, which scrolls. |
+| `opcuacertmanager/ui/context.py` | `AppContext`, shared by every view: project path and settings, `t()`, the activity log and status bar (`report()`), background work (`run_task()`), folder pickers, the CA password cache, and a small event bus (`CA_CREATED`, `CA_CHANGED`, `LOG_CHANGED`, `BUSY_CHANGED`, `THEME_CHANGED`) so views do not call each other. |
+| `opcuacertmanager/ui/theme.py` | The single place for colours, fonts, spacing, and named ttk styles. `apply_theme()` loads the Sun Valley theme (`sv-ttk`) with the brand sprite sheets of `ui/assets/`, sets the brand palette for light, dark, or "same as Windows", and recolours classic Tk widgets registered with `register_widget(widget, background, foreground)`. sv-ttk labels always show the window background, so the header, sidebar, and status bar use classic Tk widgets. |
+| `opcuacertmanager/ui/widgets.py` | Reusable building blocks: `Form` (foldable sections with summaries, label + field + validity mark rows, inline validation, F1 per field, Enter to submit), `ActivityLog`, `StatusBar`, `Tooltip`, `ScrollableFrame`, and `make_table()`. |
 | `opcuacertmanager/ui/start_screen.py` | Start screen, new-project dialog, and CA dialog. |
-| `opcuacertmanager/ui/menu_bar.py` | Files, Options, and Help menus. |
-| `opcuacertmanager/ui/settings_dialog.py` | **Options → Settings** dialog (theme, language, default export format). |
+| `opcuacertmanager/ui/menu_bar.py` | File and Help drop-down menus, opened from the sidebar and the header (no classic menu bar, which Windows draws light). |
+| `opcuacertmanager/ui/settings_dialog.py` | Preferences dialog (theme, language, default export format), opened from the bottom of the sidebar. |
 | `opcuacertmanager/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `opcuacertmanager/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
 | `opcuacertmanager/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
@@ -42,10 +43,12 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/core/client_cert.py` | `create_client_certificate()`: application certificate with clientAuth. |
 | `opcuacertmanager/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
 | `opcuacertmanager/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
+| `opcuacertmanager/core/inventory.py` | Read-only view of a project: CA status (valid, expiring, expired, missing), the latest state of each certificate from the log, counts, and what expires soon. |
 | `opcuacertmanager/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
 | `opcuacertmanager/utils/paths.py` | Per-user data folder and migration of files from older versions. |
 | `opcuacertmanager/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. |
-| `opcuacertmanager/utils/i18n.py` | `Translator` that reads `opcuacertmanager/locales/<code>.json`, with English as fallback. |
+| `opcuacertmanager/utils/i18n.py` | `Translator` that reads `opcuacertmanager/locales/<code>.json`, with English as fallback, and `tr(key, **values)`, used for every visible text. |
+| `opcuacertmanager/utils/validation.py` | The checks the forms run while the user types (Common Name, ApplicationUri, host names, IP addresses, country, days); each returns a translated message or `None`. |
 | `opcuacertmanager/utils/cert_export.py` | All serialization: certificates (PEM/DER), private keys (optionally encrypted), PKCS#12, loading and conversion. |
 
 ## Design rules
@@ -58,6 +61,8 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 6. **Append-only log.** Every created certificate is appended to `certificate_log.csv`; revocations and deletions are recorded as new rows with status `revoked` or `deleted`.
 7. **Verify what was written.** After writing, the files are read back and checked (signature, key pair, validity).
 8. **Secrets stay in memory.** The CA password is cached only in the running window and never written to disk.
+9. **The window never freezes.** Key generation runs in a worker thread (`AppContext.run_task()`, the batch loop); dialogs are shown before the work starts, and results are handed back to the Tk thread by polling, never by calling Tk from the worker.
+10. **Every text is translated.** Visible strings come from `tr()` and the locale files; tests fail on a missing key, a hard-coded label, or a locale that differs in keys or placeholders.
 
 ## Certificate profiles
 

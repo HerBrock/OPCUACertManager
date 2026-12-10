@@ -11,6 +11,7 @@ from tkinter import messagebox, ttk
 
 from opcuacertmanager.ui import theme
 from opcuacertmanager.utils.cert_export import MIN_PASSWORD_LENGTH
+from opcuacertmanager.utils.i18n import tr
 
 
 class PasswordDialog:
@@ -29,20 +30,22 @@ class PasswordDialog:
         ttk.Label(frame, text=prompt, wraplength=360, justify="left").grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 10)
         )
-        ttk.Label(frame, text="Password:").grid(row=1, column=0, sticky="w", pady=4)
+        ttk.Label(frame, text=tr("password.password")).grid(row=1, column=0, sticky="w", pady=4)
         self.password = ttk.Entry(frame, show="•", width=32)
         self.password.grid(row=1, column=1, sticky="ew", pady=4)
         if confirm:
-            ttk.Label(frame, text="Confirm:").grid(row=2, column=0, sticky="w", pady=4)
+            ttk.Label(frame, text=tr("password.confirm")).grid(row=2, column=0, sticky="w", pady=4)
             self.repeat = ttk.Entry(frame, show="•", width=32)
             self.repeat.grid(row=2, column=1, sticky="ew", pady=4)
-            ttk.Label(frame, text=f"At least {MIN_PASSWORD_LENGTH} characters.", style=theme.MUTED).grid(
+            ttk.Label(frame, text=tr("password.min_length", count=MIN_PASSWORD_LENGTH), style=theme.MUTED).grid(
                 row=3, column=0, columnspan=2, sticky="w"
             )
         buttons = ttk.Frame(frame)
         buttons.grid(row=4, column=0, columnspan=2, pady=(12, 0), sticky="e")
-        ttk.Button(buttons, text="OK", command=self._ok, width=10).pack(side="left", padx=4)
-        ttk.Button(buttons, text="Cancel", command=self.top.destroy, width=10).pack(side="left")
+        ttk.Button(buttons, text=tr("buttons.ok"), command=self._ok, width=10, style=theme.ACCENT_BUTTON).pack(
+            side="left", padx=4
+        )
+        ttk.Button(buttons, text=tr("buttons.cancel"), command=self.top.destroy, width=10).pack(side="left")
         self.top.bind("<Return>", lambda _: self._ok())
         self.top.bind("<Escape>", lambda _: self.top.destroy())
         self.password.focus_set()
@@ -54,11 +57,13 @@ class PasswordDialog:
         if self.confirm:
             if len(value) < MIN_PASSWORD_LENGTH:
                 messagebox.showwarning(
-                    "Password Too Short", f"Use at least {MIN_PASSWORD_LENGTH} characters.", parent=self.top
+                    tr("password.too_short_title"),
+                    tr("password.min_length", count=MIN_PASSWORD_LENGTH),
+                    parent=self.top,
                 )
                 return
             if value != self.repeat.get():
-                messagebox.showwarning("Passwords Differ", "The two passwords do not match.", parent=self.top)
+                messagebox.showwarning(tr("password.differ_title"), tr("password.differ"), parent=self.top)
                 return
         self.result = value
         self.top.destroy()
