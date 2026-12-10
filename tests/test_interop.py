@@ -18,10 +18,10 @@ from asyncua.crypto.security_policies import SecurityPolicyBasic256Sha256  # noq
 from asyncua.crypto.truststore import TrustStore  # noqa: E402
 from asyncua.crypto.validator import CertificateValidator, CertificateValidatorOptions  # noqa: E402
 
-from src.core.ca import create_ca, revoke_certificate  # noqa: E402
-from src.core.client_cert import create_client_certificate  # noqa: E402
-from src.core.server_cert import create_server_certificate  # noqa: E402
-from src.utils.cert_export import load_certificate  # noqa: E402
+from opcuacertmanager.core.ca import create_ca, revoke_certificate  # noqa: E402
+from opcuacertmanager.core.client_cert import create_client_certificate  # noqa: E402
+from opcuacertmanager.core.server_cert import create_server_certificate  # noqa: E402
+from opcuacertmanager.utils.cert_export import load_certificate  # noqa: E402
 
 pytestmark = pytest.mark.interop
 
@@ -36,14 +36,20 @@ async def _session(tmp_path: Path, revoke_client: bool) -> str:
     ca = tmp_path / "ca"
     assert create_ca(ca, common_name="Interop CA")["success"]
     server_cert = create_server_certificate(
-        tmp_path / "server", ca, common_name="localhost",
+        tmp_path / "server",
+        ca,
+        common_name="localhost",
         san_list=["URI:urn:interop:server", "DNS:localhost", "IP:127.0.0.1"],
-        export_format="DER", cert_extension=".cer",
+        export_format="DER",
+        cert_extension=".cer",
     )
     client_cert = create_client_certificate(
-        tmp_path / "client", ca, common_name="interop-client",
+        tmp_path / "client",
+        ca,
+        common_name="interop-client",
         san_list=["URI:urn:interop:client", "DNS:localhost"],
-        export_format="DER", cert_extension=".cer",
+        export_format="DER",
+        cert_extension=".cer",
     )
     if revoke_client:
         revoke_certificate(ca, load_certificate(client_cert["cert_path"]))

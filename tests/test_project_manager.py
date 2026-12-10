@@ -1,4 +1,4 @@
-"""Tests for src.core.project_manager."""
+"""Tests for opcuacertmanager.core.project_manager."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src.core import project_manager as pm
-from src.core.ca import create_ca
+from opcuacertmanager.core import project_manager as pm
+from opcuacertmanager.core.ca import create_ca
 
 
 def test_create_project_structure(project: Path) -> None:
@@ -29,7 +29,7 @@ def test_create_project_refuses_existing_folder(project: Path) -> None:
 
 @pytest.mark.parametrize(
     "missing",
-    ["config_proyecto.json", "registro_certificados.csv", "certs/ca", "certs/server", "certs/client"],
+    ["project_config.json", "certificate_log.csv", "certs/ca", "certs/server", "certs/client"],
 )
 def test_is_valid_project_detects_missing_parts(project: Path, missing: str) -> None:
     target = project / missing
@@ -68,8 +68,8 @@ def test_log_round_trip_and_export(project: Path, tmp_path: Path) -> None:
     pm.log_certificate(project, "srv", "server", "/x/srv.pem", "2030-01-01T00:00:00+00:00", "CN=srv", "CN=CA")
     pm.mark_certificate_as_deleted(project, "srv")
     entries = pm.get_certificate_log(project)
-    assert [entry["estado"] for entry in entries] == ["created", "deleted"]
-    assert entries[0]["sujeto"] == "CN=srv"
+    assert [entry["status"] for entry in entries] == ["created", "deleted"]
+    assert entries[0]["subject"] == "CN=srv"
 
     export = tmp_path / "out" / "log.csv"
     pm.export_log_to_csv(project, export)
@@ -99,3 +99,57 @@ def test_recent_projects(tmp_path: Path) -> None:
 def test_corrupt_recent_projects_file(isolated_app_files: Path) -> None:
     pm.get_recent_projects_path().write_text(json.dumps({"not": "a list"}), encoding="utf-8")
     assert pm.load_recent_projects() == []
+
+
+def _make_legacy_project(folder: Path) -> None:
+    """Write a project as version 0.3.x left it, with Spanish file names."""
+    for sub in ("ca", "server", "client"):
+        (folder / "certs" / sub).mkdir(parents=True)
+    (folder / pm.LEGACY_PROJECT_CONFIG_FILE).write_text(
+        json.dumps({"project_name": "Old Plant", "organization": "Planta"}), encoding="utf-8"
+    )
+    (folder / pm.LEGACY_CERT_LOG_FILE).write_text(
+        ",".join(pm.LEGACY_CERT_LOG_HEADER)
+        + "\r\n"
+        + '2026-01-01T00:00:00+00:00,srv,server,C:\\certs\\srv.pem,2027-01-01,"CN=srv, O=Planta",CN=CA,created\r\n',
+        encoding="utf-8",
+    )
+
+
+def test_legacy_project_is_upgraded(tmp_path: Path) -> None:
+    folder = tmp_path / "old"
+    _make_legacy_project(folder)
+
+    assert pm.is_valid_project(folder)
+    assert not (folder / pm.LEGACY_PROJECT_CONFIG_FILE).exists()
+    assert not (folder / pm.LEGACY_CERT_LOG_FILE).exists()
+    assert pm.load_project_config(folder)["project_name"] == "Old Plant"
+    entries = pm.get_certificate_log(folder)
+    assert entries == [
+        {
+            "timestamp": "2026-01-01T00:00:00+00:00",
+            "certificate_name": "srv",
+            "certificate_type": "server",
+            "file_path": "C:\\certs\\srv.pem",
+            "expires_at": "2027-01-01",
+            "subject": "CN=srv, O=Planta",
+            "issuer": "CN=CA",
+            "status": "created",
+        }
+    ]
+
+    pm.log_certificate(folder, "cli", "client", "cli.pem", "2027-01-01", "CN=cli", "CN=CA")
+    assert [entry["certificate_name"] for entry in pm.get_certificate_log(folder)] == ["srv", "cli"]
+
+
+def test_upgrade_never_overwrites_new_files(tmp_path: Path) -> None:
+    folder = tmp_path / "both"
+    _make_legacy_project(folder)
+    (folder / pm.PROJECT_CONFIG_FILE).write_text(json.dumps({"project_name": "New"}), encoding="utf-8")
+
+    pm.upgrade_project_files(folder)
+
+    assert pm.load_project_config(folder)["project_name"] == "New"
+    assert (folder / pm.LEGACY_PROJECT_CONFIG_FILE).exists()
+    assert (folder / pm.CERT_LOG_FILE).exists()
+    assert not pm.upgrade_project_files(folder)

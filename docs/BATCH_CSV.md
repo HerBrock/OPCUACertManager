@@ -69,7 +69,7 @@ Check the ApplicationUri in each product before generating. [Installing certific
 
 - Rows whose type equals the **Default Type** are written to the **Output Folder** chosen in the Batch tab.
 - Rows of the other type are written to the project folder for that type: `certs\server` or `certs\client`.
-- Every row writes `<cert_name><extension>` and `<cert_name>_key.pem`. The format (PEM or DER) and the extension come from **Options → Global Settings**.
+- Every row writes `<cert_name><extension>` and `<cert_name>_key.pem`. The format (PEM or DER) and the extension come from **Options → Settings**.
 - A batch never overwrites files. If `<cert_name>` files already exist in the target folder, that row fails and the others continue.
 - Every certificate created is added to the project's certificate log.
 

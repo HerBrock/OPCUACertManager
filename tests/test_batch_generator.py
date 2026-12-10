@@ -1,4 +1,4 @@
-"""Tests for src.core.batch_generator."""
+"""Tests for opcuacertmanager.core.batch_generator."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from cryptography import x509
 
-from src.core.batch_generator import BatchGenerator, CertType, import_batch_csv, read_batch_csv
-from src.core.project_manager import get_certificate_log
+from opcuacertmanager.core.batch_generator import BatchGenerator, CertType, import_batch_csv, read_batch_csv
+from opcuacertmanager.core.project_manager import get_certificate_log
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -30,9 +30,12 @@ def test_each_row_gets_its_own_files(project: Path, ca_folder: Path, write_csv) 
     assert all(result.success for result in results), [result.error for result in results]
     files = sorted(path.name for path in (project / "certs" / "server").iterdir())
     assert files == [
-        "Server_A.pem", "Server_A_key.pem",
-        "Server_B.pem", "Server_B_key.pem",
-        "Server_C.pem", "Server_C_key.pem",
+        "Server_A.pem",
+        "Server_A_key.pem",
+        "Server_B.pem",
+        "Server_B_key.pem",
+        "Server_C.pem",
+        "Server_C_key.pem",
     ]
     cert_a = x509.load_pem_x509_certificate((project / "certs" / "server" / "Server_A.pem").read_bytes())
     assert cert_a.subject.rfc4514_string().startswith("CN=a.local")
@@ -43,9 +46,9 @@ def test_rows_are_logged(project: Path, ca_folder: Path, write_csv) -> None:
     generator.load_from_csv(write_csv(ROW_A, ROW_B))
     generator.generate_all()
 
-    entries = [entry for entry in get_certificate_log(project) if entry["tipo"] == "client"]
-    assert [entry["nombre_certificado"] for entry in entries] == ["Server_A", "Server_B"]
-    assert all(entry["estado"] == "created" for entry in entries)
+    entries = [entry for entry in get_certificate_log(project) if entry["certificate_type"] == "client"]
+    assert [entry["certificate_name"] for entry in entries] == ["Server_A", "Server_B"]
+    assert all(entry["status"] == "created" for entry in entries)
 
 
 def test_der_export(project: Path, ca_folder: Path, write_csv) -> None:
@@ -53,8 +56,8 @@ def test_der_export(project: Path, ca_folder: Path, write_csv) -> None:
     generator.load_from_csv(write_csv(ROW_A))
     [result] = generator.generate_all()
     assert result.success
-    assert Path(result.ruta_completa).name == "Server_A.crt"
-    x509.load_der_x509_certificate(Path(result.ruta_completa).read_bytes())
+    assert Path(result.file_path).name == "Server_A.crt"
+    x509.load_der_x509_certificate(Path(result.file_path).read_bytes())
 
 
 def test_existing_files_are_not_overwritten(project: Path, ca_folder: Path, write_csv) -> None:
@@ -90,7 +93,7 @@ def test_existing_files_are_not_overwritten(project: Path, ca_folder: Path, writ
 )
 def test_invalid_rows_are_reported_and_skipped(row: str, expected: str, write_csv) -> None:
     certificates, errors = read_batch_csv(write_csv(ROW_A, row))
-    assert [cert["nombre_certificado"] for cert in certificates] == ["Server_A"]
+    assert [cert["certificate_name"] for cert in certificates] == ["Server_A"]
     assert len(errors) == 1
     assert errors[0].row_number == 3
     assert any(expected in message for message in errors[0].errors), errors[0].errors
@@ -105,12 +108,12 @@ def test_duplicate_names_are_rejected(write_csv) -> None:
 def test_excel_bom_and_blank_lines_are_accepted(write_csv) -> None:
     certificates, errors = read_batch_csv(write_csv(ROW_A, "", ROW_B, encoding="utf-8-sig"))
     assert errors == []
-    assert [cert["nombre_certificado"] for cert in certificates] == ["Server_A", "Server_B"]
+    assert [cert["certificate_name"] for cert in certificates] == ["Server_A", "Server_B"]
 
 
 def test_wrong_header_raises(write_csv) -> None:
     with pytest.raises(ValueError, match="missing column"):
-        read_batch_csv(write_csv("a,1", header="nombre_certificado,cantidad"))
+        read_batch_csv(write_csv("a,1", header="certificate_name,cantidad"))
 
 
 def test_import_batch_csv_alias(write_csv) -> None:
@@ -147,17 +150,17 @@ def test_progress_callback_and_summary(project: Path, ca_folder: Path, write_csv
 
 def test_load_from_list_uses_defaults(project: Path, ca_folder: Path) -> None:
     generator = _generator(project, ca_folder, country="AR", organization="Acme")
-    item = {"nombre_certificado": "plc_01", "common_name": "plc-01", "san_list": ["URI:urn:plc-01"]}
+    item = {"certificate_name": "plc_01", "common_name": "plc-01", "san_list": ["URI:urn:plc-01"]}
     assert generator.load_from_list([item]) == 1
     [cert] = generator.certificates
     assert (cert.country, cert.organization) == ("AR", "Acme")
     [result] = generator.generate_all()
-    assert result.success and Path(result.ruta_completa).name == "plc_01.pem"
+    assert result.success and Path(result.file_path).name == "plc_01.pem"
 
 
 def test_encrypted_ca_and_pfx_in_batch(tmp_path: Path, write_csv) -> None:
-    from src.core.ca import create_ca
-    from src.core.project_manager import create_project_structure
+    from opcuacertmanager.core.ca import create_ca
+    from opcuacertmanager.core.project_manager import create_project_structure
 
     project = create_project_structure(tmp_path / "secure", "Secure")
     ca = project / "certs" / "ca"
@@ -186,28 +189,34 @@ def test_type_column_routes_rows(project: Path, ca_folder: Path, write_csv) -> N
         header=header,
     )
     generator = BatchGenerator(
-        project, ca_folder, project / "batch_out", CertType.CLIENT,
+        project,
+        ca_folder,
+        project / "batch_out",
+        CertType.CLIENT,
         folders={CertType.SERVER: project / "certs" / "server", CertType.CLIENT: project / "certs" / "client"},
     )
     count, errors = generator.load_from_csv(csv_path)
     assert count == 3
     assert "Type must be 'server' or 'client'" in errors[0].errors[0]
 
-    results = {result.nombre_certificado: result for result in generator.generate_all()}
+    results = {result.certificate_name: result for result in generator.generate_all()}
     assert all(result.success for result in results.values())
-    assert Path(results["Srv"].ruta_completa).parent == project / "certs" / "server"
-    assert results["Srv"].tipo == "server"
-    assert Path(results["Cli"].ruta_completa).parent == project / "batch_out"
-    assert Path(results["Def"].ruta_completa).parent == project / "batch_out"
-    assert results["Def"].tipo == "client"
+    assert Path(results["Srv"].file_path).parent == project / "certs" / "server"
+    assert results["Srv"].certificate_type == "server"
+    assert Path(results["Cli"].file_path).parent == project / "batch_out"
+    assert Path(results["Def"].file_path).parent == project / "batch_out"
+    assert results["Def"].certificate_type == "client"
 
 
 def test_documented_example_mixes_servers_and_clients(project: Path, ca_folder: Path) -> None:
     generator = BatchGenerator(
-        project, ca_folder, project / "certs" / "server", CertType.SERVER,
+        project,
+        ca_folder,
+        project / "certs" / "server",
+        CertType.SERVER,
         folders={CertType.CLIENT: project / "certs" / "client"},
     )
     generator.load_from_csv(REPO_ROOT / "docs" / "batch_certificates_example.csv")
     results = generator.generate_all()
-    assert [result.tipo for result in results] == ["server", "server", "client", "client"]
+    assert [result.certificate_type for result in results] == ["server", "server", "client", "client"]
     assert all(result.success for result in results), [result.error for result in results]

@@ -4,7 +4,7 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>41c7d6a7-6fc1-4d5e-8ec4-4259190e2675</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>src\__main__.py</StartupFile>
+    <StartupFile>opcuacertmanager\__main__.py</StartupFile>
     <SearchPath>
     </SearchPath>
     <WorkingDirectory>.</WorkingDirectory>
@@ -23,29 +23,38 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="src\__init__.py" />
-    <Compile Include="src\__main__.py" />
-    <Compile Include="src\__version__.py" />
-    <Compile Include="src\core\__init__.py" />
-    <Compile Include="src\core\application_cert.py" />
-    <Compile Include="src\core\batch_generator.py" />
-    <Compile Include="src\core\ca.py" />
-    <Compile Include="src\core\client_cert.py" />
-    <Compile Include="src\core\project_manager.py" />
-    <Compile Include="src\core\server_cert.py" />
-    <Compile Include="src\ui\__init__.py" />
-    <Compile Include="src\ui\dialogs.py" />
-    <Compile Include="src\ui\help_window.py" />
-    <Compile Include="src\ui\main_window.py" />
-    <Compile Include="src\ui\menu_bar.py" />
-    <Compile Include="src\ui\settings_dialog.py" />
-    <Compile Include="src\ui\start_screen.py" />
-    <Compile Include="src\utils\__init__.py" />
-    <Compile Include="src\utils\cert_export.py" />
-    <Compile Include="src\utils\config.py" />
-    <Compile Include="src\utils\help_docs.py" />
-    <Compile Include="src\utils\i18n.py" />
-    <Compile Include="src\utils\paths.py" />
+    <Compile Include="opcuacertmanager\__init__.py" />
+    <Compile Include="opcuacertmanager\__main__.py" />
+    <Compile Include="opcuacertmanager\__version__.py" />
+    <Compile Include="opcuacertmanager\core\__init__.py" />
+    <Compile Include="opcuacertmanager\core\application_cert.py" />
+    <Compile Include="opcuacertmanager\core\batch_generator.py" />
+    <Compile Include="opcuacertmanager\core\ca.py" />
+    <Compile Include="opcuacertmanager\core\client_cert.py" />
+    <Compile Include="opcuacertmanager\core\project_manager.py" />
+    <Compile Include="opcuacertmanager\core\server_cert.py" />
+    <Compile Include="opcuacertmanager\ui\__init__.py" />
+    <Compile Include="opcuacertmanager\ui\context.py" />
+    <Compile Include="opcuacertmanager\ui\dialogs.py" />
+    <Compile Include="opcuacertmanager\ui\help_window.py" />
+    <Compile Include="opcuacertmanager\ui\main_window.py" />
+    <Compile Include="opcuacertmanager\ui\menu_bar.py" />
+    <Compile Include="opcuacertmanager\ui\settings_dialog.py" />
+    <Compile Include="opcuacertmanager\ui\start_screen.py" />
+    <Compile Include="opcuacertmanager\ui\theme.py" />
+    <Compile Include="opcuacertmanager\ui\widgets.py" />
+    <Compile Include="opcuacertmanager\ui\views\__init__.py" />
+    <Compile Include="opcuacertmanager\ui\views\base.py" />
+    <Compile Include="opcuacertmanager\ui\views\batch_view.py" />
+    <Compile Include="opcuacertmanager\ui\views\ca_view.py" />
+    <Compile Include="opcuacertmanager\ui\views\certificate_view.py" />
+    <Compile Include="opcuacertmanager\ui\views\log_view.py" />
+    <Compile Include="opcuacertmanager\utils\__init__.py" />
+    <Compile Include="opcuacertmanager\utils\cert_export.py" />
+    <Compile Include="opcuacertmanager\utils\config.py" />
+    <Compile Include="opcuacertmanager\utils\help_docs.py" />
+    <Compile Include="opcuacertmanager\utils\i18n.py" />
+    <Compile Include="opcuacertmanager\utils\paths.py" />
     <Compile Include="tests\__init__.py" />
     <Compile Include="tests\conftest.py" />
     <Compile Include="tests\test_batch_generator.py" />
@@ -69,6 +78,7 @@
     <Content Include="docs\BATCH_CSV.md" />
     <Content Include="docs\DEVELOPMENT.md" />
     <Content Include="docs\ROADMAP.md" />
+    <Content Include="docs\TESTING.md" />
     <Content Include="docs\UI_MODERNIZATION_PLAN.md" />
     <Content Include="docs\USER_GUIDE.md" />
     <Content Include="docs\batch_certificates_example.csv" />
@@ -80,18 +90,19 @@
     <Content Include="pyproject.toml" />
     <Content Include="requirements-dev.txt" />
     <Content Include="requirements.txt" />
-    <Content Include="src\locales\en.json" />
-    <Content Include="src\locales\es.json" />
+    <Content Include="opcuacertmanager\locales\en.json" />
+    <Content Include="opcuacertmanager\locales\es.json" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="docs\" />
     <Folder Include="docs\es\" />
     <Folder Include="docs\images\" />
-    <Folder Include="src\" />
-    <Folder Include="src\core\" />
-    <Folder Include="src\locales\" />
-    <Folder Include="src\ui\" />
-    <Folder Include="src\utils\" />
+    <Folder Include="opcuacertmanager\" />
+    <Folder Include="opcuacertmanager\core\" />
+    <Folder Include="opcuacertmanager\locales\" />
+    <Folder Include="opcuacertmanager\ui\" />
+    <Folder Include="opcuacertmanager\ui\views\" />
+    <Folder Include="opcuacertmanager\utils\" />
     <Folder Include="tests\" />
     <Folder Include="tools\" />
   </ItemGroup>

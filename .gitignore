@@ -7,6 +7,7 @@
 # older versions wrote them into the repository)
 config.json
 proyectos_recientes.json
+recent_projects.json
 
 # Python
 __pycache__/

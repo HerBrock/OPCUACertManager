@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark-128.png">
+    <img src="assets/brand/logo-128.png" width="96" height="96" alt="OPC UA Certificate Manager logo">
+  </picture>
+</p>
+
 # OPC UA Certificate Manager
 
 **Secure identities for industrial machines, in a few clicks.**
@@ -6,6 +13,9 @@
 ![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
 ![Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE.txt)
+
+> [!NOTE]
+> This is a learning project. I use it to learn GitHub, Claude Code, VS Code, and Visual Studio while building a tool I need at work. Every suggestion is welcome: open an [issue](https://github.com/HerBrock/OPCUACertManager/issues) or a pull request.
 
 ## What is it?
 
@@ -51,7 +61,7 @@ cd OPCUACertManager
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m src
+python -m opcuacertmanager
 ```
 
 The start screen lets you create your first project. Press **F1** at any time to open the manual. A Windows installer is planned (see the [roadmap](docs/ROADMAP.md)).
@@ -80,26 +90,27 @@ The start screen lets you create your first project. Press **F1** at any time to
 
 ### Built with
 
-Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · ruff · GitHub Actions (Linux and Windows)
+Python 3.14 · Tkinter · [cryptography](https://cryptography.io/) · pytest · ruff · mypy · GitHub Actions (Linux and Windows)
 
 ### Project layout on disk
 
 ```text
 <project>/
-├── config_proyecto.json        # Project settings
-├── registro_certificados.csv   # Certificate log (append-only)
+├── project_config.json         # Project settings
+├── certificate_log.csv         # Certificate log (append-only)
 └── certs/
     ├── ca/        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
     └── client/    <name>.pem|.cer|.crt|.der, <name>_key.pem, optional <name>.pfx
 ```
 
-Global settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
+Settings and the recent-projects list are stored per user in `%APPDATA%\OPCUACertManager`.
 
 ### Developer documentation
 
 - [Architecture](docs/ARCHITECTURE.md): modules, data flow, certificate profiles, design rules.
 - [Development Guide](docs/DEVELOPMENT.md): setup, tests, coding conventions, versioning, and releases.
+- [Testing](docs/TESTING.md): test layers, feature coverage, and the manual release checklist.
 - [UI Modernization Plan](docs/UI_MODERNIZATION_PLAN.md): decisions, brand, and phases for the new interface.
 
 </details>
@@ -114,8 +125,10 @@ Issues and pull requests are welcome. Before opening a pull request:
 
 ```bash
 pip install -r requirements-dev.txt
-ruff check src tests tools
-python -m pytest
+ruff check opcuacertmanager tests tools
+ruff format --check opcuacertmanager tests tools
+mypy
+python -m pytest --cov
 ```
 
 See the [Development Guide](docs/DEVELOPMENT.md) for details.

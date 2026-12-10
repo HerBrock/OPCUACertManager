@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src import __version__, __version_info__
+from opcuacertmanager import __version__, __version_info__
 from tools.bump_version import bump, parse_version, read_version
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +27,7 @@ def test_pyproject_reads_version_from_source():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'dynamic = ["version"]' in pyproject
     assert not re.search(r"^version = \"", pyproject, re.MULTILINE)
-    assert 'version = {attr = "src.__version__.__version__"}' in pyproject
+    assert 'version = {attr = "opcuacertmanager.__version__.__version__"}' in pyproject
 
 
 @pytest.fixture

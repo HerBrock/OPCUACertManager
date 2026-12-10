@@ -12,7 +12,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 6. [Issuing a server or client certificate](#issuing-a-server-or-client-certificate)
 7. [Issuing certificates in batch](#issuing-certificates-in-batch)
 8. [Certificate log and revocation](#certificate-log-and-revocation)
-9. [Menus and global settings](#menus-and-global-settings)
+9. [Menus and settings](#menus-and-settings)
 10. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
 11. [Files the application writes](#files-the-application-writes)
 12. [Troubleshooting](#troubleshooting)
@@ -34,7 +34,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 
 ## Starting the application
 
-From the repository folder, run `python -m src`. The start screen offers:
+From the repository folder, run `python -m opcuacertmanager`. The start screen offers:
 
 - **Create New Project**: asks for a name and a parent folder, creates the project, then asks you to create the CA.
 - **Open Existing Project**: opens a folder that contains a project.
@@ -53,9 +53,9 @@ This manual is built into the application. Open it with **F1**, with **Help → 
 | Back and Forward | Return to topics you opened before (also Alt+Left and Alt+Right). |
 | Esc | Closes the help window. |
 
-The manual is shown in the language selected in **Options → Global Settings**: English, or Spanish (`docs/es/`). Other languages show the English manual.
+The manual is shown in the language selected in **Options → Settings**: English, or Spanish (`docs/es/`). Other languages show the English manual.
 
-**Help → Batch CSV Reference** and the **CSV Format Help** button in the Batch Certificates tab open the batch file reference directly.
+The **CSV Format Help** button in the Batch Certificates tab opens the batch file reference directly.
 
 ## Creating a project and its CA
 
@@ -128,7 +128,7 @@ Batch mode creates many server and client certificates in one run from a CSV fil
 
 - The project must have a CA. If the CA key is password-protected, have the password ready.
 - Prepare the CSV file. Start from the sample [`batch_certificates_example.csv`](batch_certificates_example.csv), which creates two servers and two clients. Every column is explained in the [Batch CSV reference](BATCH_CSV.md); **CSV Format Help** in the tab opens it.
-- Check the export format in **Options → Global Settings**. A batch writes every certificate in that format (PEM `.pem` or DER `.cer`).
+- Check the export format in **Options → Settings**. A batch writes every certificate in that format (PEM `.pem` or DER `.cer`).
 - Get the ApplicationUri of every application from its configuration. A wrong ApplicationUri is the most common reason why a product rejects a certificate.
 
 ### Step by step
@@ -152,7 +152,7 @@ For a row with `cert_name` `Ewon_Client`:
 
 | File | Content |
 |---|---|
-| `Ewon_Client.pem` (or `.cer`) | The certificate, in the export format of Global Settings. |
+| `Ewon_Client.pem` (or `.cer`) | The certificate, in the export format of Settings. |
 | `Ewon_Client_key.pem` | The private key, PEM, **not** password-protected. |
 
 The certificate has the same profile as one issued from the Server or Client tab: the subject from the row, the SAN with the ApplicationUri, host names, and IP addresses, and the server or client key usages.
@@ -164,7 +164,7 @@ The certificate has the same profile as one issued from the Server or Client tab
 | Existing files | Asks before replacing them | Never replaced: the row fails with "Output file already exists" |
 | Private key password | Optional | Not available: keys are written without a password |
 | PFX file | Optional | Not available |
-| Export format and extension | Chosen in the form | From Global Settings (PEM `.pem` or DER `.cer`) |
+| Export format and extension | Chosen in the form | From Settings (PEM `.pem` or DER `.cer`) |
 | File name | From the Common Name | From `cert_name` |
 
 To protect batch keys, or to get a PFX for one of them, issue that certificate again from the Server or Client tab with the same values; the tab asks before replacing the files.
@@ -195,7 +195,7 @@ The application keeps two logs:
 | Log | Where | Content | Kept |
 |---|---|---|---|
 | Activity Log | Panel at the bottom of the main window | Messages of this session: project loaded, certificates created, warnings, and errors (including failed batch rows). | Until you close the window or click **Clear Log**. |
-| Certificate Log | **Certificate Log** tab, file `registro_certificados.csv` in the project folder | One row for every certificate created or revoked in the project. | Permanently. It is the project's history. |
+| Certificate Log | **Certificate Log** tab, file `certificate_log.csv` in the project folder | One row for every certificate created or revoked in the project. | Permanently. It is the project's history. |
 
 ### The Certificate Log tab
 
@@ -235,9 +235,9 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 
 ### The log file
 
-`registro_certificados.csv` in the project folder is a comma-separated file with the columns `timestamp, nombre_certificado, tipo, ruta_completa, fecha_expiracion, sujeto, emisor, estado` (name, type, full path, expiry date, subject, issuer, status; the Spanish names are kept for compatibility with older projects). Open it or the exported copy in Excel or any spreadsheet. Do not edit it by hand while the application is open; to keep a record of a change, add it with the application.
+`certificate_log.csv` in the project folder is a comma-separated file with the columns `timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`. Projects made with version 0.3.x or earlier had Spanish file and column names (`config_proyecto.json`, `registro_certificados.csv`); they are renamed automatically the first time the project is opened, and no row is changed. Open it or the exported copy in Excel or any spreadsheet. Do not edit it by hand while the application is open; to keep a record of a change, add it with the application.
 
-## Menus and global settings
+## Menus and settings
 
 | Menu | Item | Shortcut | Action |
 |---|---|---|---|
@@ -245,13 +245,18 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 | Files | Open Project... | Ctrl+O | Open another project folder. |
 | Files | Recent Projects | | Open one of the last 10 projects. |
 | Files | Exit | Alt+F4 | Close the application. |
-| Options | Global Settings... | | Theme, language, and default export format. |
+| Options | Settings... | | Theme, language, and default export format. |
 | Help | User Manual | F1 | Open this manual in the help window, at the topic of the current tab. |
-| Help | Batch CSV Reference | | Open the batch CSV reference in the help window. |
 | Help | View Logs | | Switch to the Certificate Log tab. |
 | Help | About... | | Version and license. |
 
-**Global Settings** are saved in `config.json` in your user data folder (`%APPDATA%\OPCUACertManager` on Windows). On first start the language follows the operating system. Theme changes apply immediately; a language change applies after restarting.
+**Settings** are saved in `config.json` in your user data folder (`%APPDATA%\OPCUACertManager` on Windows).
+
+| Setting | Choices | Notes |
+|---|---|---|
+| Theme | Same as Windows, Light, Dark | Default: Same as Windows. Applies immediately when you save. |
+| Language | English, Spanish | On first start it follows the operating system. Applies after restarting. |
+| Default export format | PEM (`.pem`), DER (`.cer`) | Used by batch generation and as the default in the certificate forms. |
 
 ## Installing certificates in OPC UA products
 
@@ -320,16 +325,16 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 
 ```text
 <project>\
-├── config_proyecto.json        project settings: folders and default subject values
-├── registro_certificados.csv   certificate log (append-only)
+├── project_config.json         project settings: folders and default subject values
+├── certificate_log.csv         certificate log (append-only)
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     └── client\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
-├── config.json                 global settings
-└── proyectos_recientes.json    recent projects
+├── config.json                 settings
+└── recent_projects.json        recent projects
 ```
 
 ## Troubleshooting
