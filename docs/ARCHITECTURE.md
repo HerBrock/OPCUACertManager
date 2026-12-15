@@ -11,8 +11,8 @@ OPC UA Certificate Manager is a single-process desktop application with three la
                 │ calls functions, reads result dictionaries
 ┌───────────────▼───────────────────────────────────────────────┐
 │ Core layer (opcuacertmanager/core)                            │
-│ ca · application_cert · server_cert · client_cert ·           │
-│ batch_generator · project_manager · inventory                 │
+│ ca · keys · application_cert · server_cert · client_cert ·    │
+│ user_cert · batch_generator · project_manager · inventory     │
 └───────────────┬───────────────────────────────────────────────┘
                 │
 ┌───────────────▼───────────────────────────────────────────────┐
@@ -42,6 +42,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `opcuacertmanager/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
 | `opcuacertmanager/core/client_cert.py` | `create_client_certificate()`: application certificate with clientAuth. |
+| `opcuacertmanager/core/user_cert.py` | `create_user_certificate()`: OPC UA user certificate (OPC 10000-6, Table 51): clientAuth, no ApplicationUri and no SAN. |
 | `opcuacertmanager/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
 | `opcuacertmanager/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `opcuacertmanager/core/inventory.py` | Read-only view of a project: CA status (valid, expiring, expired, missing), the latest state of each certificate from the log, counts, and what expires soon. |

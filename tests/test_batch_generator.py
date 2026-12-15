@@ -197,7 +197,7 @@ def test_type_column_routes_rows(project: Path, ca_folder: Path, write_csv) -> N
     )
     count, errors = generator.load_from_csv(csv_path)
     assert count == 3
-    assert "Type must be 'server' or 'client'" in errors[0].errors[0]
+    assert "Type must be 'server', 'client', or 'user'" in errors[0].errors[0]
 
     results = {result.certificate_name: result for result in generator.generate_all()}
     assert all(result.success for result in results.values())

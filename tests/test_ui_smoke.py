@@ -253,3 +253,21 @@ def test_file_and_help_menus_replace_the_menu_bar(root, project: Path) -> None:
     assert str(app.menus.files.cget("background")) == theme.color("surface")
     # Only Windows lets the application recolour the title bar.
     assert theme.style_title_bar(root) == (sys.platform == "win32")
+
+
+def test_user_screen_creates_a_user_certificate(root, dialogs, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    user = app.views["user"]
+    assert not hasattr(user, "app_uri")  # no ApplicationUri, host names, or IP addresses
+    assert user.help_anchor == "issuing-a-user-certificate"
+    _set(user.common_name, "operator1")
+    root.update()
+    assert str(user.create_button.cget("state")) == "normal"
+    user.create()
+    app.context.wait_for_tasks()
+    root.update()
+    assert user.last_result and user.last_result["success"], user.last_result
+    assert (project / "certs" / "user" / "operator1.pem").is_file()
+    assert app.navigator.items["user"].badge == "1"

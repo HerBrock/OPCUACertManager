@@ -39,7 +39,7 @@ class BatchView(View):
         self.type_var = form.combo(
             "type",
             tr("batch.default_type"),
-            (tr("kind.server"), tr("kind.client")),
+            (tr("kind.server"), tr("kind.client"), tr("kind.user")),
             tr("kind.client"),
             "help.batch.type",
         )
@@ -99,7 +99,8 @@ class BatchView(View):
 
     @property
     def kind(self) -> str:
-        return "server" if self.type_var.get() == tr("kind.server") else "client"
+        selected = self.type_var.get()
+        return next((kind for kind in ("server", "user") if selected == tr(f"kind.{kind}")), "client")
 
     @property
     def rows(self) -> list[Any]:
@@ -152,7 +153,7 @@ class BatchView(View):
                 project_path=self.context.project_path,
                 ca_folder=str(self.context.ca_folder),
                 output_folder=self.output_var.get(),
-                cert_type=CertType.SERVER if self.kind == "server" else CertType.CLIENT,
+                cert_type=CertType(self.kind),
                 export_format=self.context.global_config.get("default_export_format", "PEM"),
                 folders={kind: self.context.project_folder(kind.value) for kind in CertType},
             )

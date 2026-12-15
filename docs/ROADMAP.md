@@ -31,7 +31,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 The application only makes certificates for OPC UA; certificates for other uses are out of scope.
 
 - [x] ECC certificates for the OPC UA ECC security policies (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1), and RSA 3072.
-- [ ] OPC UA user certificates (log in to a server with a certificate) and combined client and server certificates.
+- [x] OPC UA user certificates (log in to a server with a certificate) and combined client and server certificates (a server certificate already carries serverAuth and clientAuth).
 - [ ] Intermediate CAs and signing of device certificate requests (CSR).
 
 ## 1.0.0: Lifecycle and release

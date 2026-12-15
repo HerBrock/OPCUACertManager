@@ -43,6 +43,7 @@
     "ca": "CA",
     "server": "Servers",
     "client": "Clients",
+    "user": "Users",
     "batch": "Batch",
     "log": "Certificate Log",
     "needs_ca": "Create the project CA first.",
@@ -62,6 +63,7 @@
   "kind": {
     "server": "server",
     "client": "client",
+    "user": "user",
     "ca": "CA"
   },
   "buttons": {
@@ -74,6 +76,7 @@
     "copy_path": "Copy Path",
     "create_ca": "Create CA",
     "create_client": "Create Client Certificate",
+    "create_user": "Create User Certificate",
     "create_crl": "Create CRL",
     "create_project": "Create Project",
     "create_server": "Create Server Certificate",
@@ -82,6 +85,7 @@
     "import_csv": "Import CSV",
     "new_batch": "Batch from CSV",
     "new_client": "New Client Certificate",
+    "new_user": "New User Certificate",
     "new_project": "Create New Project",
     "new_server": "New Server Certificate",
     "ok": "OK",
@@ -123,10 +127,12 @@
     "protect_ca_key": "Protect the CA private key with a password (recommended)",
     "protect_key": "Protect the private key with a password",
     "state": "State / Province",
+    "user_name": "User name (CN)",
     "validity_days": "Validity (days)"
   },
   "hint": {
-    "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas."
+    "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas.",
+    "user": "The server shows this name and maps the certificate to a user and its roles. A user certificate has no ApplicationUri, host names, or IP addresses."
   },
   "summary": {
     "empty": "(empty)",
@@ -163,6 +169,7 @@
     "count": {
       "server": "Server certificates",
       "client": "Client certificates",
+      "user": "User certificates",
       "revoked": "Revoked"
     },
     "expiring": "Expiring in the next {days} days",
@@ -212,6 +219,11 @@
     "title": "New client certificate",
     "subtitle": "For an OPC UA client, such as UaExpert, an HMI, or SCADA. Usually only the Identity section needs to be filled in.",
     "error_title": "Client Certificate Error"
+  },
+  "user": {
+    "title": "New user certificate",
+    "subtitle": "Identifies a person or service account that logs in to an OPC UA server with a certificate instead of a user name and password.",
+    "error_title": "User Certificate Error"
   },
   "overwrite": {
     "title": "Overwrite Files?",
@@ -345,6 +357,7 @@
     "select_ca_folder": "Select CA Folder",
     "select_server_folder": "Select Server Certificate Folder",
     "select_client_folder": "Select Client Certificate Folder",
+    "select_user_folder": "Select User Certificate Folder",
     "select_batch_folder": "Select Batch Output Folder",
     "select_csv": "Select Batch CSV File",
     "save_sample_csv": "Save Sample Batch CSV",

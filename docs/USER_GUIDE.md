@@ -1,6 +1,6 @@
 # User Guide
 
-How to use OPC UA Certificate Manager to create a project Certificate Authority (CA) and issue, export, and revoke OPC UA server and client certificates. For installation, see the [README](../README.md). For batch files, see the [Batch CSV reference](BATCH_CSV.md).
+How to use OPC UA Certificate Manager to create a project Certificate Authority (CA) and issue, export, and revoke OPC UA server, client, and user certificates. For installation, see the [README](../README.md). For batch files, see the [Batch CSV reference](BATCH_CSV.md).
 
 ## Contents
 
@@ -10,13 +10,14 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 4. [Creating a project and its CA](#creating-a-project-and-its-ca)
 5. [The main window](#the-main-window)
 6. [Issuing a server or client certificate](#issuing-a-server-or-client-certificate)
-7. [Issuing certificates in batch](#issuing-certificates-in-batch)
-8. [Certificate log and revocation](#certificate-log-and-revocation)
-9. [Menus, preferences, and shortcuts](#menus-and-settings)
-10. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
-11. [Files the application writes](#files-the-application-writes)
-12. [Troubleshooting](#troubleshooting)
-13. [Security recommendations](#security-recommendations)
+7. [Issuing a user certificate](#issuing-a-user-certificate)
+8. [Issuing certificates in batch](#issuing-certificates-in-batch)
+9. [Certificate log and revocation](#certificate-log-and-revocation)
+10. [Menus, preferences, and shortcuts](#menus-and-settings)
+11. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
+12. [Files the application writes](#files-the-application-writes)
+13. [Troubleshooting](#troubleshooting)
+14. [Security recommendations](#security-recommendations)
 
 ## Concepts
 
@@ -26,6 +27,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 | CA (Certificate Authority) | The project's self-signed root certificate. It signs every certificate in the project. It is created once and can never be replaced. |
 | Server certificate | Identifies an OPC UA server. It can also be used when that server connects to other servers (Extended Key Usage serverAuth and clientAuth). |
 | Client certificate | Identifies an OPC UA client such as an HMI, SCADA, or UaExpert (Extended Key Usage clientAuth). |
+| User certificate | Identifies a person or service account that logs in to an OPC UA server with a certificate instead of a user name and password. It has no ApplicationUri. |
 | ApplicationUri | The unique URI of an OPC UA application, for example `urn:kepware-server.local:Kepware.KEPServerEX.V6`. It must be identical in the certificate and in the application's configuration. |
 | SAN (Subject Alternative Name) | The identities in a certificate: exactly one ApplicationUri (`URI:`), plus host names (`DNS:`) and IP addresses (`IP:`). |
 | CRL (Certificate Revocation List) | A file signed by the CA that lists revoked certificates. Applications that trust the CA read it to reject revoked certificates. |
@@ -83,21 +85,21 @@ If you cancel the CA dialog the project is still created, without a CA. When you
 | Part | Content |
 |---|---|
 | Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** menu at the right. |
-| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Batch, and Certificate Log. Servers and Clients show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
+| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Users, Batch, and Certificate Log. Servers, Clients, and Users show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
 | Screen (centre) | The screen chosen in the sidebar. It scrolls when the window is small. |
 | Status bar (bottom) | The result of the last action. After a certificate is created it offers **Open Folder** and **Copy Path**. A moving bar shows that work is running in the background. **Activity Log** shows or hides the log of this session. |
 
 The **Activity log** lists what happened in this session: project loaded, certificates created, warnings, and errors. It opens by itself when an error occurs. **Clear Log** empties it; it does not change the certificate log of the project.
 
-Ctrl+1 to Ctrl+6 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
+Ctrl+1 to Ctrl+7 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
 
 ### Overview
 
 The first screen of a project with a CA:
 
 - the CA, its state, and the days until it expires (a warning colour from 180 days before);
-- the number of server and client certificates in use and the number revoked;
-- shortcuts to **New Server Certificate**, **New Client Certificate**, and **Batch from CSV**;
+- the number of server, client, and user certificates in use and the number revoked;
+- shortcuts to **New Server Certificate**, **New Client Certificate**, **New User Certificate**, and **Batch from CSV**;
 - the certificates that expire in the next 60 days or have expired, soonest first;
 - the last eight events of the certificate log.
 
@@ -156,7 +158,7 @@ The **Key** list sets the key of the CA or the certificate. It decides which OPC
 
 Rules:
 
-- **Use the same key type for the CA and its certificates.** An OPC UA policy checks every signature in the chain with its own algorithm, so most products reject an ECC certificate signed by an RSA CA, or an RSA certificate signed by an ECC CA. RSA sizes can be mixed. The CA key is chosen when the project is created and cannot be changed, so a project with RSA and ECC devices needs two projects: one with an RSA CA and one with an ECC CA. When the CA uses an ECC curve, the Servers and Clients screens start with that curve. A certificate whose key does not match the CA is still written, with a warning.
+- **Use the same key type for the CA and its certificates.** An OPC UA policy checks every signature in the chain with its own algorithm, so most products reject an ECC certificate signed by an RSA CA, or an RSA certificate signed by an ECC CA. RSA sizes can be mixed. The CA key is chosen when the project is created and cannot be changed, so a project with RSA and ECC devices needs two projects: one with an RSA CA and one with an ECC CA. When the CA uses an ECC curve, the Servers, Clients, and Users screens start with that curve. A certificate whose key does not match the CA is still written, with a warning.
 - An ECC certificate has KeyUsage digitalSignature only, as OPC UA requires for ECC keys; an RSA certificate also has nonRepudiation, keyEncipherment, and dataEncipherment.
 - An application that offers both RSA and ECC policies needs one certificate of each kind, each with the same ApplicationUri.
 - Not every product supports ECC yet. Check the product's list of security policies before choosing an ECC key; the Ewon Flexy, for example, only supports RSA.
@@ -179,9 +181,27 @@ The file name comes from the Common Name: spaces become underscores and characte
 
 After writing, the application reads the files back and checks the signature, the key pair, and the validity dates; problems appear in a warning.
 
+## Issuing a user certificate
+
+A user certificate identifies a person or a service account, not an application. An OPC UA client sends it to log in to a server (an `X509IdentityToken`), instead of a user name and password. The client's own application certificate still secures the connection; the user certificate only says who is logged in. The server maps the certificate to a user and its roles, usually by its thumbprint or its subject.
+
+The **Users** screen has the same form as the Servers and Clients screens, with one difference in the Identity section: it only asks for the **User name (CN)**, the name the server shows, such as `operator1` or `maintenance-service`. A user certificate has no ApplicationUri, host names, or IP addresses. The Subject, Key and validity, and Output sections are the same; the Organization should be filled in.
+
+Click **Create User Certificate**. The files are written to `certs\user` by default, with the same names and checks as other certificates. The certificate follows the OPC UA user certificate profile (OPC 10000-6, Table 51): the user name as Common Name, an Authority Key Identifier, and BasicConstraints `CA:FALSE`. It has the same KeyUsage as an application certificate and the Extended Key Usage clientAuth, so that products accept it in any place that checks these fields.
+
+To use it:
+
+1. Give the person the certificate and its private key, as a password-protected `.pfx` or as `<name>.pem` + `<name>_key.pem`. Clients such as UaExpert ask for both when you choose certificate authentication for a connection.
+2. On the server, trust the CA (or the user certificate itself) in the store for user certificates, which is often separate from the store for application certificates. Products built on the OPC Foundation .NET stack, for example, have the stores `TrustedUserCertificates` and `UserIssuerCertificates`; the product's manual has the exact place.
+3. Map the user certificate to a user or role in the server's user management.
+
+A revoked user certificate is listed in the CRL like any other certificate, so install the new CRL on the server after revoking one.
+
+There is no separate type for a combined client and server certificate: a **server** certificate already carries both serverAuth and clientAuth, so the same certificate works when a server also connects to other servers as a client.
+
 ## Issuing certificates in batch
 
-Batch mode creates many server and client certificates in one run from a CSV file, all signed by the project CA. Use it to commission a plant or a fleet of devices, or to keep the definition of every certificate in one file that you can review and keep under version control.
+Batch mode creates many server, client, and user certificates in one run from a CSV file, all signed by the project CA. Use it to commission a plant or a fleet of devices, or to keep the definition of every certificate in one file that you can review and keep under version control.
 
 ### Before you start
 
@@ -193,8 +213,8 @@ Batch mode creates many server and client certificates in one run from a CSV fil
 ### Step by step
 
 1. Open the **Batch** screen.
-2. Choose the **Default type** (server or client). It applies to rows whose `Type` column is empty, and to every row of a file without a `Type` column.
-3. Check the **Output folder** (**Browse...** changes it). Rows of the default type are written there. Rows of the other type are written to the project folder of that type (`certs\server` or `certs\client`), so one file can mix servers and clients.
+2. Choose the **Default type** (server, client, or user). It applies to rows whose `Type` column is empty, and to every row of a file without a `Type` column.
+3. Check the **Output folder** (**Browse...** changes it). Rows of the default type are written there. Rows of another type are written to the project folder of that type (`certs\server`, `certs\client`, or `certs\user`), so one file can mix servers, clients, and users.
 4. Click **Browse CSV...** and select the file, or type its path in **CSV file**.
 5. Click **Import CSV**. Every row is validated before anything is created:
    - valid rows appear in the list with their name, type, CN, validity in days, key, and the status `Ready`;
@@ -214,11 +234,11 @@ For a row with `cert_name` `Ewon_Client`:
 | `Ewon_Client.pem` (or `.cer`) | The certificate, in the default export format of Preferences. |
 | `Ewon_Client_key.pem` | The private key, PEM, **not** password-protected. |
 
-The certificate has the same profile as one issued from the Servers or Clients screen: the subject from the row, the SAN with the ApplicationUri, host names, and IP addresses, and the server or client key usages.
+The certificate has the same profile as one issued from the Servers or Clients screen: the subject from the row, the SAN with the ApplicationUri, host names, and IP addresses, and the server or client key usages. A user row has no SAN (leave the column empty) and its CN is the user name; the certificate is the same as one from the Users screen.
 
 ### Differences from issuing one certificate
 
-| Feature | Servers and Clients screens | Batch |
+| Feature | Servers, Clients, and Users screens | Batch |
 |---|---|---|
 | Existing files | Asks before replacing them | Never replaced: the row fails with "Output file already exists" |
 | Private key password | Optional | Not available: keys are written without a password |
@@ -226,7 +246,7 @@ The certificate has the same profile as one issued from the Servers or Clients s
 | Export format and extension | Chosen in the form | From Preferences (PEM `.pem` or DER `.cer`) |
 | File name | From the Common Name | From `cert_name` |
 
-To protect batch keys, or to get a PFX for one of them, issue that certificate again from the Servers or Clients screen with the same values; the screen asks before replacing the files.
+To protect batch keys, or to get a PFX for one of them, issue that certificate again from the Servers, Clients, or Users screen with the same values; the screen asks before replacing the files.
 
 ### Running a batch again
 
@@ -235,7 +255,7 @@ A batch never overwrites files, so you can run the same file again safely:
 - rows whose files exist fail with "Output file already exists", and the files are not touched;
 - rows whose files are missing are created.
 
-To add devices later, add rows to the file and run it again (the existing rows are reported as failed and can be ignored), or keep a separate file with only the new rows. To replace a certificate, delete or move its two files first, or issue it from the Servers or Clients screen.
+To add devices later, add rows to the file and run it again (the existing rows are reported as failed and can be ignored), or keep a separate file with only the new rows. To replace a certificate, delete or move its two files first, or issue it from the Servers, Clients, or Users screen.
 
 ### Common problems
 
@@ -324,7 +344,7 @@ Other shortcuts:
 
 | Key | Where | Action |
 |---|---|---|
-| Ctrl+1 to Ctrl+6 | Main window | Open the screens in sidebar order. |
+| Ctrl+1 to Ctrl+7 | Main window | Open the screens in sidebar order. |
 | Enter | A form field | Create the certificate (or the CA, or the project). |
 | Ctrl+Shift+O | Main window | Open the folder of the last file shown in the status bar. |
 | F1 | Anywhere | Open the manual at the current screen or field. |
@@ -401,7 +421,8 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
-    └── client\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
+    ├── client\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
+    └── user\      <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
 ├── config.json                 settings
@@ -412,7 +433,7 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 
 | Message or problem | Cause and solution |
 |---|---|
-| Servers, Clients, and Batch are disabled in the sidebar | The project has no CA. Create it in the CA screen. |
+| Servers, Clients, Users, and Batch are disabled in the sidebar | The project has no CA. Create it in the CA screen. |
 | "A CA already exists ... immutable" | The CA folder already has a CA. Create a new project for a different CA. |
 | "Country must be a two-letter code" | Use a two-letter code such as `AR`. |
 | "exactly one URI: SAN entry" | Enter the ApplicationUri once. Do not add another `URI:` in the CSV. |

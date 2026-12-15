@@ -42,6 +42,6 @@ def test_counts_and_expiring(project: Path) -> None:
     log_certificate(project, "ca_cert", "ca", "x", "2036-01-01", "", "", "created")
     records = inventory.certificates(project)
     assert [record.name for record in records] == ["s1", "s2", "c1", "c2"]
-    assert inventory.counts(records) == {"server": 2, "client": 1, "revoked": 1}
+    assert inventory.counts(records) == {"server": 2, "client": 1, "user": 0, "revoked": 1}
     assert [record.name for record in inventory.expiring(records)] == ["c1", "s2"]
     assert records[0].days_left() in (364, 365)

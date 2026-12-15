@@ -19,6 +19,7 @@ from opcuacertmanager.core.project_manager import get_ca_folder, get_certificate
 
 CA_WARNING_DAYS = 180  # the CA signs everything: warn early
 CERT_WARNING_DAYS = 60
+CERTIFICATE_KINDS = ("server", "client", "user")
 
 
 @dataclass(frozen=True)
@@ -80,11 +81,11 @@ def ca_status(project_path: str | Path, now: datetime | None = None) -> CAStatus
 
 
 def certificates(project_path: str | Path) -> list[CertificateRecord]:
-    """Return the latest state of every server and client certificate in the log, oldest first."""
+    """Return the latest state of every server, client, and user certificate in the log, oldest first."""
     latest: dict[str, CertificateRecord] = {}
     for row in get_certificate_log(project_path):
         kind = row.get("certificate_type", "")
-        if kind not in ("server", "client"):
+        if kind not in CERTIFICATE_KINDS:
             continue
         path = row.get("file_path", "")
         key = path or f"{kind}:{row.get('certificate_name', '')}"
@@ -108,7 +109,7 @@ def active(records: list[CertificateRecord]) -> list[CertificateRecord]:
 
 def counts(records: list[CertificateRecord]) -> dict[str, int]:
     """Number of active certificates per kind, plus ``revoked``."""
-    result = {"server": 0, "client": 0, "revoked": 0}
+    result = dict.fromkeys((*CERTIFICATE_KINDS, "revoked"), 0)
     for record in records:
         if record.status == "created":
             result[record.kind] += 1

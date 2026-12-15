@@ -60,16 +60,16 @@ def test_every_key_used_in_the_code_exists() -> None:
 def test_dynamic_keys_exist() -> None:
     english = _locale("en")
     for prefix, names in {
-        "nav": ("overview", "ca", "server", "client", "batch", "log", "preferences"),
-        "kind": ("server", "client"),
+        "nav": ("overview", "ca", "server", "client", "user", "batch", "log", "preferences"),
+        "kind": ("server", "client", "user"),
         "theme": ("system", "light", "dark"),
         "ca_state": ("missing", "unreadable", "valid_until", "expiring_until", "expired_until"),
-        "buttons": ("create_server", "create_client"),
-        "overview.count": ("server", "client", "revoked"),
+        "buttons": ("create_server", "create_client", "create_user", "new_user"),
+        "overview.count": ("server", "client", "user", "revoked"),
     }.items():
         for name in names:
             assert f"{prefix}.{name}" in english, f"{prefix}.{name}"
-    for kind in ("server", "client"):
+    for kind in ("server", "client", "user"):
         for name in ("title", "subtitle", "error_title"):
             assert f"{kind}.{name}" in english
         assert f"dialog.select_{kind}_folder" in english

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - RSA 3072-bit keys.
 - A warning when a certificate's key type does not match its CA (an ECC certificate under an RSA CA, or the other way round), shown after creation and in the batch activity log. With an ECC CA, the Servers and Clients screens start with the CA's curve.
 - User Guide section "Choosing a key type" (English and Spanish), with the security policies each key works with.
+- OPC UA user certificates (OPC 10000-6, Table 51), for clients that log in to a server with a certificate instead of a user name and password: a new **Users** screen in the sidebar (Ctrl+5; Batch and Certificate Log move to Ctrl+6 and Ctrl+7), the `user` type in the batch CSV (with an empty `SAN`), a user count and a **New User Certificate** shortcut in the Overview, and the `certs/user` project folder. A user certificate has the user name as Common Name, clientAuth, and no ApplicationUri or SAN.
+- User Guide chapter "Issuing a user certificate" (English and Spanish), which also explains that a server certificate already works as a combined client and server certificate.
 
 ### Changed
 

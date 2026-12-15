@@ -43,6 +43,7 @@
     "ca": "CA",
     "server": "Servidores",
     "client": "Clientes",
+    "user": "Usuarios",
     "batch": "Lotes",
     "log": "Registro de certificados",
     "needs_ca": "Primero crea la CA del proyecto.",
@@ -62,6 +63,7 @@
   "kind": {
     "server": "servidor",
     "client": "cliente",
+    "user": "usuario",
     "ca": "CA"
   },
   "buttons": {
@@ -74,6 +76,7 @@
     "copy_path": "Copiar ruta",
     "create_ca": "Crear CA",
     "create_client": "Crear certificado de cliente",
+    "create_user": "Crear certificado de usuario",
     "create_crl": "Crear CRL",
     "create_project": "Crear proyecto",
     "create_server": "Crear certificado de servidor",
@@ -82,6 +85,7 @@
     "import_csv": "Importar CSV",
     "new_batch": "Lote desde CSV",
     "new_client": "Nuevo certificado de cliente",
+    "new_user": "Nuevo certificado de usuario",
     "new_project": "Crear proyecto nuevo",
     "new_server": "Nuevo certificado de servidor",
     "ok": "Aceptar",
@@ -123,10 +127,12 @@
     "protect_ca_key": "Proteger la clave privada de la CA con contraseña (recomendado)",
     "protect_key": "Proteger la clave privada con contraseña",
     "state": "Provincia / Estado",
+    "user_name": "Nombre de usuario (CN)",
     "validity_days": "Validez (días)"
   },
   "hint": {
-    "endpoint": "Los nombres de host y las IP deben coincidir con la URL del endpoint que usan los clientes, por ejemplo opc.tcp://servidor.local:4840. Separa varios valores con comas."
+    "endpoint": "Los nombres de host y las IP deben coincidir con la URL del endpoint que usan los clientes, por ejemplo opc.tcp://servidor.local:4840. Separa varios valores con comas.",
+    "user": "El servidor muestra este nombre y asocia el certificado a un usuario y sus roles. Un certificado de usuario no lleva ApplicationUri, nombres de host ni IP."
   },
   "summary": {
     "empty": "(vacío)",
@@ -163,6 +169,7 @@
     "count": {
       "server": "Certificados de servidor",
       "client": "Certificados de cliente",
+      "user": "Certificados de usuario",
       "revoked": "Revocados"
     },
     "expiring": "Vencen en los próximos {days} días",
@@ -212,6 +219,11 @@
     "title": "Nuevo certificado de cliente",
     "subtitle": "Para un cliente OPC UA, como UaExpert, un HMI o un SCADA. Normalmente solo hace falta completar la sección Identidad.",
     "error_title": "Error del certificado de cliente"
+  },
+  "user": {
+    "title": "Nuevo certificado de usuario",
+    "subtitle": "Identifica a una persona o cuenta de servicio que inicia sesión en un servidor OPC UA con un certificado en lugar de usuario y contraseña.",
+    "error_title": "Error del certificado de usuario"
   },
   "overwrite": {
     "title": "¿Reemplazar archivos?",
@@ -345,6 +357,7 @@
     "select_ca_folder": "Elegir la carpeta de la CA",
     "select_server_folder": "Elegir la carpeta de certificados de servidor",
     "select_client_folder": "Elegir la carpeta de certificados de cliente",
+    "select_user_folder": "Elegir la carpeta de certificados de usuario",
     "select_batch_folder": "Elegir la carpeta de salida del lote",
     "select_csv": "Elegir el archivo CSV del lote",
     "save_sample_csv": "Guardar CSV de ejemplo",

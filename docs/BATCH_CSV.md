@@ -1,6 +1,6 @@
 # Batch CSV reference
 
-The **Batch** screen creates many server and client certificates in one run from a CSV file. This page explains the file format, field by field, using the sample file that ships with the application: [`docs/batch_certificates_example.csv`](batch_certificates_example.csv). **Save Sample CSV...** in the Batch screen writes a copy of it; edit that copy rather than starting from an empty file.
+The **Batch** screen creates many server, client, and user certificates in one run from a CSV file. This page explains the file format, field by field, using the sample file that ships with the application: [`docs/batch_certificates_example.csv`](batch_certificates_example.csv). **Save Sample CSV...** in the Batch screen writes a copy of it; edit that copy rather than starting from an empty file.
 
 For the steps in the application, see [Issuing certificates in batch](USER_GUIDE.md#issuing-certificates-in-batch) in the User Guide.
 
@@ -32,13 +32,13 @@ Imported into a project, this file creates two server certificates (a Kepware KE
 | Column | Required | Example (first row) | Meaning and rules |
 |---|---|---|---|
 | `cert_name` | Yes | `Kepware_Server` | Name of the output files: `Kepware_Server.pem` (or `.cer`, `.crt`, `.der`, depending on the export format) and `Kepware_Server_key.pem`. Letters, digits, `.`, `_`, and `-` are safe; path separators (`/`, `\`) and `..` are rejected. It does not appear inside the certificate. |
-| `Type` | No | `server` | `server` or `client` (any letter case). A server certificate has the Extended Key Usages serverAuth and clientAuth; a client certificate has clientAuth only. When the column or the value is empty, the row uses the **Default type** chosen in the Batch screen. |
+| `Type` | No | `server` | `server`, `client`, or `user` (any letter case). A server certificate has the Extended Key Usages serverAuth and clientAuth; a client certificate has clientAuth only. A user certificate identifies a person who logs in to a server with it; it has no ApplicationUri, its `CN` is the user name, and its `SAN` must be empty (see [Issuing a user certificate](USER_GUIDE.md#issuing-a-user-certificate)). When the column or the value is empty, the row uses the **Default type** chosen in the Batch screen. |
 | `Country` | Yes | `AR` | Two-letter ISO 3166 country code, written to the subject as `C`. It is converted to upper case. |
 | `State/Province` | Yes | `Buenos Aires` | State or province, written to the subject as `ST`. |
 | `Locality` | Yes | `Coronel Suarez` | City or town, written to the subject as `L`. |
 | `Organization` | Yes | `MyCompany` | Company or plant name, written to the subject as `O`. Use the same value as the CA so certificates are easy to identify. |
 | `CN` | Yes | `kepware-server.local` | Common Name, written to the subject as `CN`. Most products show it as the certificate's name. Use the host name of the machine, or the application name for clients. |
-| `SAN` | Yes | `URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100` | Subject Alternative Names, separated by commas. See [The SAN field](#the-san-field). |
+| `SAN` | Yes (empty for `user` rows) | `URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100` | Subject Alternative Names, separated by commas. See [The SAN field](#the-san-field). |
 | `Validity days` | Yes | `365` | Number of days the certificate is valid, a whole number greater than 0. It must not go past the CA's expiry date; such rows fail when generated. |
 | `key size` | Yes | `2048` | The key of the certificate: an RSA size in bits (`2048`, `3072`, or `4096`), or an ECC curve (`nistP256`, `nistP384`, `brainpoolP256r1`, `brainpoolP384r1`; `ECC nistP256` and `RSA 2048` are accepted too, and curve names may be in any letter case). Larger RSA keys are slower to generate and some older devices do not accept them. Use the key type of the project's CA: an ECC row under an RSA CA, or the other way round, is created with a warning in the activity log because most products reject it. See [Choosing a key type](USER_GUIDE.md#choosing-a-key-type). |
 
@@ -81,11 +81,12 @@ All rows are checked when the file is imported. Valid rows appear in the preview
 |---|---|
 | `The CSV header is missing column(s): ...` | The whole file is rejected. Copy the header line from the sample file and check that the delimiter is `;`. |
 | `Missing required field: Locality` | Fill in the column; only `Type` may be empty. |
-| `Type must be 'server' or 'client' (or empty)` | Use one of the two words. |
+| `Type must be 'server', 'client', or 'user' (or empty)` | Use one of the three words. |
+| `User certificates have no SAN: leave SAN empty` | Clear the `SAN` value of the user row. |
 | `Country must be a two-letter code` | Use `AR`, `ES`, `DE`, and so on. |
 | `key size must be 2048, 3072, or 4096 (RSA) or an ECC curve: ...` | Use one of the listed values. |
 | `Validity days must be greater than 0` | Use a whole number of days. |
-| `SAN must contain exactly one URI: entry...` | Add the product's ApplicationUri with the `URI:` prefix, or remove the extra one. |
+| `SAN must contain exactly one URI: entry...` | Add the product's ApplicationUri with the `URI:` prefix, or remove the extra one. Only server and client rows need it. |
 | `Duplicate cert_name (already used in row N)` | Give each row a different name. Names are compared without regard to letter case, because Windows file names are not case-sensitive. |
 
 ## Editing the file in Excel
