@@ -76,10 +76,10 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 | Identidad | Common Name (CN) | Sí | Un nombre descriptivo, por ejemplo `Planta 1 OPC UA CA`. Como máximo 64 caracteres. |
 | Identidad | Organización, País, Provincia / Estado, Localidad | No | Se completan con los valores por defecto del proyecto. País es un código de dos letras, como `AR` o `ES`. Los campos vacíos no se incluyen en el certificado. |
 | Clave y validez | Validez (días) | Sí | 3650 por defecto (10 años). Todos los certificados deben vencer antes que la CA. |
-| Clave y validez | Tamaño de clave | Sí | 2048 o 4096 bits. |
+| Clave y validez | Clave | Sí | RSA de 2048, 3072 o 4096 bits, o una curva ECC (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Todos los certificados del proyecto deberían usar el mismo tipo de clave que la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
 | Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. |
 
-3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
+3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave RSA de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
 
 Los campos se comprueban mientras escribes: un valor incorrecto lleva una marca ✗ y un mensaje en rojo debajo del campo, y el botón de crear queda desactivado hasta que todos los campos son válidos.
 
@@ -117,7 +117,7 @@ Las cantidades salen del registro de certificados: un certificado está en uso d
 
 Si el proyecto todavía no tiene CA, la pantalla muestra el mismo formulario que el diálogo de la CA (ver [Crear un proyecto y su CA](#creating-a-project-and-its-ca)) más una sección **Salida** con la carpeta de la CA, y un botón **Crear CA**. Cuando la CA existe, la pantalla muestra sus datos y el formulario ya no se puede usar.
 
-Con CA, la pantalla muestra su sujeto, las fechas de validez, el tamaño de clave, si su clave está protegida con contraseña, la lista de revocación con la cantidad de certificados revocados y la carpeta de la CA.
+Con CA, la pantalla muestra su sujeto, las fechas de validez, el tipo de clave (por ejemplo `RSA 2048 bits` o `ECC nistP256`), si su clave está protegida con contraseña, la lista de revocación con la cantidad de certificados revocados y la carpeta de la CA.
 
 - **Abrir carpeta de la CA** abre la carpeta en el explorador de archivos.
 - **Volver a firmar la CRL** firma otra vez la lista de revocación con las mismas entradas. Los proyectos creados con la versión 0.2.x muestran **Crear CRL**, que publica su primera lista.
@@ -150,8 +150,29 @@ País (dos letras), Provincia / Estado, Localidad y Organización, completados c
 | Campo | Notas |
 |---|---|
 | Validez (días) | Debe terminar antes de que venza la CA. Uno o dos años es lo habitual. Como máximo 36500. |
-| Tamaño de clave | 2048 (el más compatible) o 4096. |
+| Clave | RSA 2048 (la más compatible), 3072 o 4096, o una curva ECC. Usar el tipo de clave de la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
 | Proteger la clave privada con contraseña | La contraseña se elige después de hacer clic en Crear. Algunos productos no leen claves cifradas; para ellos usar un `.pfx`. |
+
+<a id="choosing-a-key-type"></a>
+### Elegir el tipo de clave
+
+La lista **Clave** fija la clave de la CA o del certificado. De ella dependen las políticas de seguridad OPC UA con las que funciona el certificado.
+
+| Clave | Políticas de seguridad | Firma | Cuándo usarla |
+|---|---|---|---|
+| RSA 2048 | Basic256Sha256, Aes128_Sha256_RsaOaep, Aes256_Sha256_RsaPss | SHA-256 | La opción por defecto. Todos los productos OPC UA la soportan. |
+| RSA 3072, RSA 4096 | Las mismas políticas RSA | SHA-256 | Cuando la política del sitio pide claves más largas. Tardan más en crearse y algunos equipos antiguos no las aceptan. |
+| ECC nistP256 | ECC_nistP256 | ECDSA SHA-256 | Productos que soportan las políticas ECC de OPC UA (OPC UA 1.05 o posterior). |
+| ECC nistP384 | ECC_nistP384 | ECDSA SHA-384 | Como nistP256, con una clave más larga. |
+| ECC brainpoolP256r1 | ECC_brainpoolP256r1 | ECDSA SHA-256 | Productos y sitios que exigen curvas Brainpool. |
+| ECC brainpoolP384r1 | ECC_brainpoolP384r1 | ECDSA SHA-384 | Como brainpoolP256r1, con una clave más larga. |
+
+Reglas:
+
+- **Usar el mismo tipo de clave en la CA y en sus certificados.** Una política OPC UA comprueba cada firma de la cadena con su propio algoritmo, así que la mayoría de los productos rechaza un certificado ECC firmado por una CA RSA, o un certificado RSA firmado por una CA ECC. Los tamaños RSA sí se pueden mezclar. La clave de la CA se elige al crear el proyecto y no se puede cambiar, así que una instalación con equipos RSA y ECC necesita dos proyectos: uno con una CA RSA y otro con una CA ECC. Cuando la CA usa una curva ECC, las pantallas Servidores y Clientes empiezan con esa curva. Un certificado cuya clave no coincide con la de la CA se escribe igual, con un aviso.
+- Un certificado ECC lleva KeyUsage digitalSignature solamente, como exige OPC UA para claves ECC; un certificado RSA lleva además nonRepudiation, keyEncipherment y dataEncipherment.
+- Una aplicación que ofrece políticas RSA y ECC necesita un certificado de cada tipo, los dos con el mismo ApplicationUri.
+- No todos los productos soportan ECC todavía. Revisar la lista de políticas de seguridad del producto antes de elegir una clave ECC; el Ewon Flexy, por ejemplo, solo soporta RSA.
 
 <a id="output"></a>
 ### Salida
@@ -194,7 +215,7 @@ El modo por lotes crea muchos certificados de servidor y de cliente en una sola 
 3. Revisar la **Carpeta de salida** (**Examinar...** la cambia). Las filas del tipo por defecto se escriben ahí. Las filas del otro tipo se escriben en la carpeta del proyecto de ese tipo (`certs\server` o `certs\client`), así un archivo puede mezclar servidores y clientes.
 4. Hacer clic en **Examinar CSV...** y elegir el archivo, o escribir su ruta en **Archivo CSV**.
 5. Hacer clic en **Importar CSV**. Todas las filas se validan antes de crear nada:
-   - las filas válidas aparecen en la lista con su nombre, tipo, CN, validez en días, tamaño de clave y el estado `Lista`;
+   - las filas válidas aparecen en la lista con su nombre, tipo, CN, validez en días, clave y el estado `Lista`;
    - las filas no válidas aparecen en el aviso **Filas del CSV no válidas** con su número de línea (la cabecera es la línea 1) y todos los problemas encontrados, y quedan fuera de la ejecución;
    - si la cabecera es incorrecta, se rechaza todo el archivo y no se lista nada.
 6. Corregir el archivo e importarlo de nuevo hasta que la lista muestre todas las filas esperadas. Importar de nuevo reemplaza la lista.

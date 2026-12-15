@@ -38,6 +38,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `opcuacertmanager/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
 | `opcuacertmanager/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
+| `opcuacertmanager/core/keys.py` | Key types: RSA sizes and the OPC UA ECC curves, key generation, the signature hash for a signer (SHA-384 for 384-bit curves, else SHA-256), and the CA/certificate key type mismatch warning. |
 | `opcuacertmanager/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `opcuacertmanager/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
 | `opcuacertmanager/core/client_cert.py` | `create_client_certificate()`: application certificate with clientAuth. |
@@ -72,7 +73,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | Server | digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical) | serverAuth, clientAuth | BasicConstraints `CA:FALSE` (critical), SKI, AKI, SAN with exactly one URI |
 | Client | digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical) | clientAuth | BasicConstraints `CA:FALSE` (critical), SKI, AKI, SAN with exactly one URI |
 
-All certificates use RSA (2048 or 4096 bits) and SHA-256 signatures, start 5 minutes in the past to tolerate clock drift, and application certificates may not outlive the CA. Private keys are PKCS#8 PEM, encrypted with the best available algorithm when a password is given.
+Certificates use RSA keys (2048, 3072, or 4096 bits) or ECC keys on an OPC UA curve (see `core/keys.py`); each is signed with SHA-256, or SHA-384 when the signing CA key is a 384-bit curve. Application certificates with ECC keys carry KeyUsage digitalSignature only (OPC 10000-6, Table 50). Certificates start 5 minutes in the past to tolerate clock drift, and application certificates may not outlive the CA. Private keys are PKCS#8 PEM, encrypted with the best available algorithm when a password is given.
 
 The CRL carries a CRL number and the CA's key identifier. Its `nextUpdate` is the CA's expiry date: this is an offline CA that re-publishes the list only when a certificate is revoked, so the list must not expire in between.
 

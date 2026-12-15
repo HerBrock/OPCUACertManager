@@ -10,7 +10,9 @@ CSV format (see ``docs/batch_certificates_example.csv``)::
     Kepware_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100;365;2048
 
 ``Type`` is optional (column or value): rows without it use the type chosen
-in the application. Each row's ``cert_name`` becomes the output filename
+in the application. ``key size`` is an RSA key size (2048, 3072, 4096) or the
+name of an OPC UA ECC curve (nistP256, nistP384, brainpoolP256r1,
+brainpoolP384r1). Each row's ``cert_name`` becomes the output filename
 (``<cert_name><extension>`` and ``<cert_name>_key.pem``). Existing files are
 never overwritten by a batch run: such rows are reported as failures.
 """
@@ -19,7 +21,7 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -27,8 +29,8 @@ from typing import Any
 from cryptography import x509
 
 from opcuacertmanager.core.application_cert import parse_san_entry, validate_certificate_name
-from opcuacertmanager.core.ca import VALID_KEY_SIZES
 from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.keys import RSA, parse_key_label
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.server_cert import create_server_certificate
 
@@ -74,6 +76,7 @@ class BatchCertificate:
     san_list: list[str] | None = None
     validity_days: int = 365
     key_size: int = 2048
+    key_type: str = RSA
 
 
 @dataclass
@@ -85,6 +88,7 @@ class BatchResult:
     success: bool
     file_path: str | None
     error: str | None = None
+    warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -154,10 +158,12 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
     key_size = value("key size")
     if key_size:
         try:
-            if int(key_size) not in VALID_KEY_SIZES:
-                errors.append("Key size must be 2048 or 4096")
+            parse_key_label(key_size)
         except ValueError:
-            errors.append("Key size must be a number")
+            errors.append(
+                "key size must be 2048, 3072, or 4096 (RSA) or an ECC curve: "
+                "nistP256, nistP384, brainpoolP256r1, brainpoolP384r1"
+            )
 
     validity = value("Validity days")
     if validity:
@@ -234,6 +240,7 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
                 continue
 
             seen_names[key] = row_number
+            key_type, key_size = parse_key_label(row["key size"])
             certificates.append(
                 {
                     "certificate_name": cert_name,
@@ -244,7 +251,8 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
                     "common_name": row["CN"].strip(),
                     "san_list": parse_san_field(row.get("SAN") or ""),
                     "validity_days": int(row["Validity days"].strip()),
-                    "key_size": int(row["key size"].strip()),
+                    "key_size": key_size,
+                    "key_type": key_type,
                     "cert_type": (row.get("Type") or "").strip().lower() or None,
                 }
             )
@@ -394,6 +402,7 @@ class BatchGenerator:
                 san_list=item.get("san_list"),
                 validity_days=item.get("validity_days", self.validity_days),
                 key_size=item.get("key_size", self.key_size),
+                key_type=item.get("key_type", RSA),
             )
             for item in cert_list
         ]
@@ -435,6 +444,7 @@ class BatchGenerator:
             common_args: dict[str, Any] = {
                 "ca_folder": str(self.ca_folder),
                 "key_size": cert.key_size,
+                "key_type": cert.key_type,
                 "country_name": cert.country,
                 "state_name": cert.state,
                 "locality_name": cert.locality,
@@ -476,6 +486,7 @@ class BatchGenerator:
                 success=result["success"],
                 file_path=cert_path,
                 error=result.get("error"),
+                warnings=list(result.get("warnings") or []),
             )
         except Exception as error:  # noqa: BLE001 - report any failure per row
             return BatchResult(

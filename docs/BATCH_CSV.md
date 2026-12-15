@@ -40,7 +40,7 @@ Imported into a project, this file creates two server certificates (a Kepware KE
 | `CN` | Yes | `kepware-server.local` | Common Name, written to the subject as `CN`. Most products show it as the certificate's name. Use the host name of the machine, or the application name for clients. |
 | `SAN` | Yes | `URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100` | Subject Alternative Names, separated by commas. See [The SAN field](#the-san-field). |
 | `Validity days` | Yes | `365` | Number of days the certificate is valid, a whole number greater than 0. It must not go past the CA's expiry date; such rows fail when generated. |
-| `key size` | Yes | `2048` | RSA key size in bits: `2048` or `4096`. 4096-bit keys are slower to generate and some older devices do not accept them. |
+| `key size` | Yes | `2048` | The key of the certificate: an RSA size in bits (`2048`, `3072`, or `4096`), or an ECC curve (`nistP256`, `nistP384`, `brainpoolP256r1`, `brainpoolP384r1`; `ECC nistP256` and `RSA 2048` are accepted too, and curve names may be in any letter case). Larger RSA keys are slower to generate and some older devices do not accept them. Use the key type of the project's CA: an ECC row under an RSA CA, or the other way round, is created with a warning in the activity log because most products reject it. See [Choosing a key type](USER_GUIDE.md#choosing-a-key-type). |
 
 ## The SAN field
 
@@ -83,7 +83,7 @@ All rows are checked when the file is imported. Valid rows appear in the preview
 | `Missing required field: Locality` | Fill in the column; only `Type` may be empty. |
 | `Type must be 'server' or 'client' (or empty)` | Use one of the two words. |
 | `Country must be a two-letter code` | Use `AR`, `ES`, `DE`, and so on. |
-| `Key size must be 2048 or 4096` | Change the value. |
+| `key size must be 2048, 3072, or 4096 (RSA) or an ECC curve: ...` | Use one of the listed values. |
 | `Validity days must be greater than 0` | Use a whole number of days. |
 | `SAN must contain exactly one URI: entry...` | Add the product's ApplicationUri with the `URI:` prefix, or remove the extra one. |
 | `Duplicate cert_name (already used in row N)` | Give each row a different name. Names are compared without regard to letter case, because Windows file names are not case-sensitive. |

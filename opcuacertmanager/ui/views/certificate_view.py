@@ -8,14 +8,16 @@ from tkinter import messagebox, ttk
 from typing import Any
 
 from opcuacertmanager.core.application_cert import suggest_application_uri
+from opcuacertmanager.core.ca import ca_key_type
 from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.keys import is_ecc, key_label
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.server_cert import create_server_certificate
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import BUSY_CHANGED, LOG_CHANGED, AppContext
 from opcuacertmanager.ui.views.base import View
 from opcuacertmanager.ui.views.ca_view import subject_summary
-from opcuacertmanager.ui.widgets import Form
+from opcuacertmanager.ui.widgets import Form, key_arguments
 from opcuacertmanager.utils import validation
 from opcuacertmanager.utils.cert_export import resolve_certificate_extension
 from opcuacertmanager.utils.i18n import tr
@@ -154,7 +156,11 @@ class CertificateView(View):
             "help.field.validity",
             10,
         )
-        self.key_size = form.key_size(config.get(f"key_size_{kind}", 2048))
+        default_key: int | str = config.get(f"key_size_{kind}", 2048)
+        ca_key = ca_key_type(self.context.ca_folder)
+        if ca_key and is_ecc(ca_key[0]):
+            default_key = key_label(*ca_key)  # an ECC CA needs certificates on its curve
+        self.key_size = form.key_size(default_key)
         self.protect_key = form.checkbox(tr("field.protect_key"), help_key="help.field.protect_key")
 
         form.section(tr("section.output"), self.output_summary, expanded=False)
@@ -183,7 +189,7 @@ class CertificateView(View):
 
     def key_summary(self) -> str:
         protected = tr("summary.key_protected" if self.protect_key.get() else "summary.key_not_protected")
-        return tr("summary.key", size=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
+        return tr("summary.key", algorithm=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
 
     def output_summary(self) -> str:
         try:
@@ -297,7 +303,7 @@ class CertificateView(View):
                 return
         creator = create_server_certificate if self.kind == "server" else create_client_certificate
         arguments: dict[str, Any] = {
-            "key_size": int(self.key_size.get()),
+            **key_arguments(self.key_size.get()),
             "country_name": self.country.get().strip().upper(),
             "state_name": self.state.get().strip(),
             "locality_name": self.locality.get().strip(),
@@ -318,7 +324,7 @@ class CertificateView(View):
         self.context.run_task(
             lambda: creator(folder, ca_folder, **arguments),
             self._created,
-            message=tr("status.creating", name=certificate_name, size=arguments["key_size"]),
+            message=tr("status.creating", name=certificate_name, algorithm=self.key_size.get()),
         )
 
     def _created(self, result: dict[str, Any]) -> None:

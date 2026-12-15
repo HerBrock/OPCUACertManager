@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
 from opcuacertmanager.core.batch_generator import BatchGenerator, BatchResult, CertType
+from opcuacertmanager.core.keys import key_label
 from opcuacertmanager.ui import theme
 from opcuacertmanager.ui.context import LOG_CHANGED, THEME_CHANGED
 from opcuacertmanager.ui.views.base import View
@@ -171,7 +172,7 @@ class BatchView(View):
                     tr(f"kind.{certificate.certificate_type.value}"),
                     certificate.common_name,
                     certificate.validity_days,
-                    certificate.key_size,
+                    key_label(certificate.key_type, certificate.key_size),
                     tr("batch.row_ready"),
                 ),
             )
@@ -261,6 +262,9 @@ class BatchView(View):
         self.context.emit(LOG_CHANGED)
         for result in failed:
             self.context.log(tr("batch.row_failed_log", name=result.certificate_name, error=result.error), "error")
+        for result in results:
+            for warning in result.warnings:
+                self.context.log(tr("batch.row_warning_log", name=result.certificate_name, warning=warning), "warning")
         level = "error" if failed else ("warning" if skipped else "success")
         output = self.output_var.get()
         self.context.report(summary, level, output)

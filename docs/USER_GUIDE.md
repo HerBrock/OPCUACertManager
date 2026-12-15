@@ -69,10 +69,10 @@ The manual is shown in the language selected in **Preferences**: English, or Spa
 | Identity | Common Name (CN) | Yes | A descriptive name, for example `Plant 1 OPC UA CA`. At most 64 characters. |
 | Identity | Organization, Country, State / Province, Locality | No | Prefilled from the project defaults. Country is a two-letter code such as `AR` or `ES`. Empty fields are left out of the certificate. |
 | Key and validity | Validity (days) | Yes | Default 3650 (10 years). Every certificate must expire before the CA. |
-| Key and validity | Key size | Yes | 2048 or 4096 bits. |
+| Key and validity | Key | Yes | RSA 2048, 3072, or 4096 bits, or an ECC curve (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Every certificate of the project should use the same key type as the CA; see [Choosing a key type](#choosing-a-key-type). |
 | Key and validity | Protect the CA private key with a password | Recommended (on by default) | After **Create CA** you choose a password of at least 8 characters. The application asks for it once per session, the first time it signs. It cannot be recovered. |
 
-3. Click **Create CA** (or press Enter). A 4096-bit key can take a few seconds; a moving bar shows the work and the window keeps responding. The CA certificate, its key, and an empty revocation list are written to `certs\ca`, and the main window opens.
+3. Click **Create CA** (or press Enter). A 4096-bit RSA key can take a few seconds; a moving bar shows the work and the window keeps responding. The CA certificate, its key, and an empty revocation list are written to `certs\ca`, and the main window opens.
 
 Fields are checked as you type: a wrong value gets a ✗ mark and a red message under the field, and the create button stays disabled until every field is valid.
 
@@ -108,7 +108,7 @@ The counts come from the certificate log: a certificate is in use from its `crea
 
 If the project has no CA yet, the screen shows the same form as the CA dialog (see [Creating a project and its CA](#creating-a-project-and-its-ca)) plus an **Output** section with the CA folder, and a **Create CA** button. Once the CA exists, the screen shows its details instead and the form cannot be used again.
 
-With a CA, the screen shows its subject, validity dates, key size, whether its key is password-protected, the revocation list with the number of revoked certificates, and the CA folder.
+With a CA, the screen shows its subject, validity dates, key type (for example `RSA 2048 bits` or `ECC nistP256`), whether its key is password-protected, the revocation list with the number of revoked certificates, and the CA folder.
 
 - **Open CA Folder** opens the folder in the file manager.
 - **Re-sign CRL** signs the revocation list again with the same entries. Projects created with version 0.2.x show **Create CRL** instead, which publishes their first list.
@@ -137,8 +137,29 @@ Country (two letters), State / Province, Locality, and Organization, prefilled f
 | Field | Notes |
 |---|---|
 | Validity (days) | Must end before the CA expires. One or two years is common. At most 36500. |
-| Key size | 2048 (most compatible) or 4096. |
+| Key | RSA 2048 (most compatible), 3072, or 4096, or an ECC curve. Use the CA's key type; see [Choosing a key type](#choosing-a-key-type). |
 | Protect the private key with a password | You choose the password after clicking Create. Some products cannot read encrypted keys; use a `.pfx` for them. |
+
+<a id="choosing-a-key-type"></a>
+### Choosing a key type
+
+The **Key** list sets the key of the CA or the certificate. It decides which OPC UA security policies the certificate works with.
+
+| Key | Security policies | Signature | When to use it |
+|---|---|---|---|
+| RSA 2048 | Basic256Sha256, Aes128_Sha256_RsaOaep, Aes256_Sha256_RsaPss | SHA-256 | The default. Every OPC UA product supports it. |
+| RSA 3072, RSA 4096 | The same RSA policies | SHA-256 | When a site policy asks for longer keys. Slower to create, and some older devices do not accept them. |
+| ECC nistP256 | ECC_nistP256 | ECDSA SHA-256 | Products that support the OPC UA ECC policies (OPC UA 1.05 or later). |
+| ECC nistP384 | ECC_nistP384 | ECDSA SHA-384 | As nistP256, with a longer key. |
+| ECC brainpoolP256r1 | ECC_brainpoolP256r1 | ECDSA SHA-256 | Products and sites that require Brainpool curves. |
+| ECC brainpoolP384r1 | ECC_brainpoolP384r1 | ECDSA SHA-384 | As brainpoolP256r1, with a longer key. |
+
+Rules:
+
+- **Use the same key type for the CA and its certificates.** An OPC UA policy checks every signature in the chain with its own algorithm, so most products reject an ECC certificate signed by an RSA CA, or an RSA certificate signed by an ECC CA. RSA sizes can be mixed. The CA key is chosen when the project is created and cannot be changed, so a project with RSA and ECC devices needs two projects: one with an RSA CA and one with an ECC CA. When the CA uses an ECC curve, the Servers and Clients screens start with that curve. A certificate whose key does not match the CA is still written, with a warning.
+- An ECC certificate has KeyUsage digitalSignature only, as OPC UA requires for ECC keys; an RSA certificate also has nonRepudiation, keyEncipherment, and dataEncipherment.
+- An application that offers both RSA and ECC policies needs one certificate of each kind, each with the same ApplicationUri.
+- Not every product supports ECC yet. Check the product's list of security policies before choosing an ECC key; the Ewon Flexy, for example, only supports RSA.
 
 ### Output
 
@@ -176,7 +197,7 @@ Batch mode creates many server and client certificates in one run from a CSV fil
 3. Check the **Output folder** (**Browse...** changes it). Rows of the default type are written there. Rows of the other type are written to the project folder of that type (`certs\server` or `certs\client`), so one file can mix servers and clients.
 4. Click **Browse CSV...** and select the file, or type its path in **CSV file**.
 5. Click **Import CSV**. Every row is validated before anything is created:
-   - valid rows appear in the list with their name, type, CN, validity in days, key size, and the status `Ready`;
+   - valid rows appear in the list with their name, type, CN, validity in days, key, and the status `Ready`;
    - invalid rows are listed in an **Invalid CSV Rows** warning with their line number (the header is line 1) and every problem found, and they are left out of the run;
    - if the header is wrong, the whole file is rejected and nothing is listed.
 6. Fix the file and import it again until the list shows every row you expect. Importing again replaces the list.

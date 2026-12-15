@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ECC keys for the OPC UA ECC security policies: the **Key** list of the CA, Servers, and Clients screens now offers ECC nistP256, nistP384, brainpoolP256r1, and brainpoolP384r1 next to RSA. ECC certificates follow the OPC UA profile for ECC keys (KeyUsage digitalSignature only) and are signed with ECDSA SHA-256, or SHA-384 for 384-bit curves. The batch CSV `key size` column accepts the curve names too.
+- RSA 3072-bit keys.
+- A warning when a certificate's key type does not match its CA (an ECC certificate under an RSA CA, or the other way round), shown after creation and in the batch activity log. With an ECC CA, the Servers and Clients screens start with the CA's curve.
+- User Guide section "Choosing a key type" (English and Spanish), with the security policies each key works with.
+
+### Changed
+
+- The **Key size** field is now **Key** and shows the algorithm (`RSA 2048`, `ECC nistP256`, ...). Existing projects keep their RSA defaults.
+- Private keys of any supported type load and export to PFX; the helper module `opcuacertmanager/core/keys.py` holds the key types.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

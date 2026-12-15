@@ -43,7 +43,7 @@ Importado en un proyecto, este archivo crea dos certificados de servidor (un ser
 | `CN` | Sí | `kepware-server.local` | Common Name, que va al sujeto como `CN`. La mayoría de los productos lo muestran como nombre del certificado. Usar el nombre de host del equipo, o el nombre de la aplicación para los clientes. |
 | `SAN` | Sí | `URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100` | Subject Alternative Names, separados por comas. Ver [El campo SAN](#the-san-field). |
 | `Validity days` | Sí | `365` | Cantidad de días de validez, un número entero mayor que 0. No puede pasar la fecha de vencimiento de la CA; esas filas fallan al generarse. |
-| `key size` | Sí | `2048` | Tamaño de la clave RSA en bits: `2048` o `4096`. Las claves de 4096 bits tardan más en generarse y algunos equipos antiguos no las aceptan. |
+| `key size` | Sí | `2048` | La clave del certificado: un tamaño RSA en bits (`2048`, `3072` o `4096`), o una curva ECC (`nistP256`, `nistP384`, `brainpoolP256r1`, `brainpoolP384r1`; también se aceptan `ECC nistP256` y `RSA 2048`, y las curvas pueden ir en mayúsculas o minúsculas). Las claves RSA más largas tardan más en generarse y algunos equipos antiguos no las aceptan. Usar el tipo de clave de la CA del proyecto: una fila ECC con una CA RSA, o al revés, se crea con un aviso en el registro de actividad porque la mayoría de los productos la rechaza. Ver [Elegir el tipo de clave](USER_GUIDE.md#choosing-a-key-type). |
 
 <a id="the-san-field"></a>
 ## El campo SAN
@@ -89,7 +89,7 @@ Todas las filas se revisan al importar el archivo. Las filas válidas aparecen e
 | `Missing required field: Locality` | Completar la columna; solo `Type` puede quedar vacía. |
 | `Type must be 'server' or 'client' (or empty)` | Usar una de las dos palabras. |
 | `Country must be a two-letter code` | Usar `AR`, `ES`, `DE`, etc. |
-| `Key size must be 2048 or 4096` | Cambiar el valor. |
+| `key size must be 2048, 3072, or 4096 (RSA) or an ECC curve: ...` | Usar uno de los valores de la lista. |
 | `Validity days must be greater than 0` | Usar un número entero de días. |
 | `SAN must contain exactly one URI: entry...` | Agregar el ApplicationUri del producto con el prefijo `URI:`, o quitar el que sobra. |
 | `Duplicate cert_name (already used in row N)` | Dar a cada fila un nombre distinto. Los nombres se comparan sin distinguir mayúsculas, porque en Windows los nombres de archivo no las distinguen. |

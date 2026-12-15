@@ -4,12 +4,15 @@ OPC UA application instance certificates signed by the project CA.
 The profile follows OPC UA Part 6 (application instance certificate):
 
 - BasicConstraints ``CA:FALSE`` (critical).
-- KeyUsage digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical).
-- ExtendedKeyUsage serverAuth and/or clientAuth.
+- KeyUsage (critical): digitalSignature, nonRepudiation, keyEncipherment,
+  dataEncipherment for RSA keys; digitalSignature only for ECC keys.
+- ExtendedKeyUsage serverAuth and/or clientAuth (optional for ECC, but kept,
+  because products use it to tell servers from clients).
 - SubjectAltName with exactly one ``URI`` (the ApplicationUri) plus the
   host names (``DNS``) and IP addresses (``IP``) the application is reached at.
 - Subject and Authority Key Identifiers.
-- RSA 2048 or 4096 with SHA-256.
+- RSA 2048, 3072, or 4096 bits, or an ECC key on an OPC UA curve (see
+  :mod:`opcuacertmanager.core.keys`), signed with the hash that fits the CA key.
 
 Server and client certificates differ only in their default Extended Key
 Usage, see :mod:`opcuacertmanager.core.server_cert` and :mod:`opcuacertmanager.core.client_cert`.
@@ -24,8 +27,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
 from opcuacertmanager.core.ca import (
@@ -33,8 +34,17 @@ from opcuacertmanager.core.ca import (
     VALID_KEY_SIZES,
     build_subject,
     format_name,
-    generate_ca_key,
     load_ca,
+)
+from opcuacertmanager.core.keys import (
+    RSA,
+    PrivateKey,
+    generate_private_key,
+    is_ecc,
+    issuer_mismatch,
+    key_type_of,
+    signature_hash,
+    validate_key_type,
 )
 from opcuacertmanager.utils.cert_export import (
     ExportFormat,
@@ -137,15 +147,30 @@ def suggest_application_uri(common_name: str, product: str = "opcua") -> str:
 # ---------------------------------------------------------------------------
 
 
-def generate_key(key_size: int = 2048) -> rsa.RSAPrivateKey:
-    """Generate an RSA application key."""
-    validate_key_size(key_size)
-    return generate_ca_key(key_size)
+def generate_key(key_size: int = 2048, key_type: str = RSA) -> PrivateKey:
+    """Generate an application key: RSA of ``key_size`` bits, or ECC on the curve ``key_type``."""
+    return generate_private_key(key_type, key_size)
+
+
+def application_key_usage(private_key: PrivateKey) -> x509.KeyUsage:
+    """Return the OPC UA KeyUsage for an application key (OPC 10000-6, Table 50)."""
+    rsa_key = not is_ecc(key_type_of(private_key)[0])
+    return x509.KeyUsage(
+        digital_signature=True,
+        content_commitment=rsa_key,
+        key_encipherment=rsa_key,
+        data_encipherment=rsa_key,
+        key_agreement=False,
+        key_cert_sign=False,
+        crl_sign=False,
+        encipher_only=False,
+        decipher_only=False,
+    )
 
 
 def build_application_certificate(
-    private_key: rsa.RSAPrivateKey,
-    ca_private_key: rsa.RSAPrivateKey,
+    private_key: PrivateKey,
+    ca_private_key: PrivateKey,
     ca_cert: x509.Certificate,
     country_name: str,
     state_name: str,
@@ -185,27 +210,14 @@ def build_application_certificate(
         .not_valid_before(now - CLOCK_SKEW_ALLOWANCE)
         .not_valid_after(not_after)
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-        .add_extension(
-            x509.KeyUsage(
-                digital_signature=True,
-                content_commitment=True,
-                key_encipherment=True,
-                data_encipherment=True,
-                key_agreement=False,
-                key_cert_sign=False,
-                crl_sign=False,
-                encipher_only=False,
-                decipher_only=False,
-            ),
-            critical=True,
-        )
+        .add_extension(application_key_usage(private_key), critical=True)
         .add_extension(x509.ExtendedKeyUsage(list(extended_key_usage)), critical=False)
         .add_extension(x509.SubjectKeyIdentifier.from_public_key(private_key.public_key()), critical=False)
         .add_extension(aki, critical=False)
     )
     if san_entries:
         builder = builder.add_extension(x509.SubjectAlternativeName(san_entries), critical=False)
-    return builder.sign(ca_private_key, hashes.SHA256())
+    return builder.sign(ca_private_key, signature_hash(ca_private_key))
 
 
 def self_check(
@@ -261,9 +273,14 @@ def create_application_certificate(
     pfx_password: str | None = None,
     create_pfx: bool = False,
     require_application_uri: bool = True,
+    key_type: str = RSA,
 ) -> dict:
     """
     Create, sign, save, and verify an application certificate.
+
+    ``key_type`` is ``"RSA"`` (with ``key_size`` bits) or an ECC curve such
+    as ``"nistP256"``; an ECC certificate signed by a CA with another key type
+    is still written, with a warning.
 
     Files written to ``output_folder``:
 
@@ -274,12 +291,12 @@ def create_application_certificate(
     Returns:
         ``success``, ``cert_path``, ``key_path``, ``pfx_path``,
         ``expires_at``, ``subject``, ``issuer``, ``serial_number``,
-        ``warnings`` (self-check problems), and ``error``.
+        ``warnings`` (self-check problems and key type mismatches), and ``error``.
     """
     if certificate_name is None:
         certificate_name = default_name
     try:
-        validate_key_size(key_size)
+        validate_key_type(key_type, key_size)
         validate_positive_days(validity_days)
         validate_certificate_name(certificate_name)
         validate_password(key_password)
@@ -299,7 +316,7 @@ def create_application_certificate(
             if existing:
                 raise FileExistsError(f"Output file already exists: {existing[0]}")
 
-        private_key = generate_key(key_size)
+        private_key = generate_key(key_size, key_type)
         cert = build_application_certificate(
             private_key,
             ca_private_key,
@@ -330,7 +347,10 @@ def create_application_certificate(
             "subject": format_name(cert.subject),
             "issuer": format_name(cert.issuer),
             "serial_number": format(cert.serial_number, "x"),
-            "warnings": self_check(cert_path, key_path, ca_cert, key_password),
+            "warnings": [
+                *([mismatch] if (mismatch := issuer_mismatch(key_type, ca_private_key)) else []),
+                *self_check(cert_path, key_path, ca_cert, key_password),
+            ],
             "error": None,
         }
     except Exception as error:  # noqa: BLE001 - returned to the UI as a message
