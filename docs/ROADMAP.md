@@ -33,7 +33,7 @@ The application only makes certificates for OPC UA; certificates for other uses 
 - [x] ECC certificates for the OPC UA ECC security policies (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1), and RSA 3072.
 - [x] OPC UA user certificates (log in to a server with a certificate) and combined client and server certificates (a server certificate already carries serverAuth and clientAuth).
 - [x] Signing of device certificate requests (CSR).
-- [x] Intermediate CAs: a root CA and an intermediate CA in new projects.
+- [ ] Intermediate CAs.
 
 ## 1.0.0: Lifecycle and release
 

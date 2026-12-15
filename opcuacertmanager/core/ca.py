@@ -7,16 +7,6 @@ Files in the CA folder:
 - ``ca_key.pem``: CA private key (PKCS#8 PEM, optionally password-protected).
 - ``ca_crl.pem`` and ``ca_crl.crl``: the Certificate Revocation List in PEM
   and DER. OPC UA applications that trust the CA usually need its CRL too.
-
-A project can also have a two-level CA. Then the files above belong to an
-*intermediate* CA, which issues every certificate exactly as a single CA
-does, and the CA folder also holds:
-
-- ``ca_chain.pem``: the intermediate and the root certificate, in that order.
-- ``root/root_ca_cert.pem``, ``root/root_ca_key.pem``, ``root/root_ca_crl.pem``,
-  and ``root/root_ca_crl.crl``: the self-signed root CA, which only signs the
-  intermediate CA and its own CRL. Its key can be moved to offline storage
-  once the project is created; it is only needed to re-sign the root CRL.
 """
 
 from __future__ import annotations
@@ -43,7 +33,6 @@ from opcuacertmanager.utils.cert_export import (
     load_private_key,
     restrict_permissions,
     same_public_key,
-    validate_password,
     write_private_key,
 )
 
@@ -52,17 +41,10 @@ CA_KEY_FILE = "ca_key.pem"
 CA_CERT_FILE = "ca_cert.pem"
 CRL_PEM_FILE = "ca_crl.pem"
 CRL_DER_FILE = "ca_crl.crl"
-CHAIN_FILE = "ca_chain.pem"
-ROOT_FOLDER = "root"
-ROOT_KEY_FILE = "root_ca_key.pem"
-ROOT_CERT_FILE = "root_ca_cert.pem"
-ROOT_CRL_PEM_FILE = "root_ca_crl.pem"
-ROOT_CRL_DER_FILE = "root_ca_crl.crl"
 
 # Certificates start this much in the past so that devices whose clock is a
 # little behind do not reject a certificate that was just issued.
 CLOCK_SKEW_ALLOWANCE = timedelta(minutes=5)
-MAX_ROOT_DAYS = 36500
 
 
 def restrict_key_permissions(path: Path) -> None:
@@ -114,41 +96,31 @@ def build_ca_certificate(
     organization_name: str = "MiEmpresa",
     common_name: str = "My OPC UA CA",
     validity_days: int = 3650,
-    path_length: int = 0,
-    issuer_key: PrivateKey | None = None,
-    issuer_cert: x509.Certificate | None = None,
 ) -> x509.Certificate:
     """
-    Build a CA certificate, self-signed or signed by ``issuer_key``/``issuer_cert``.
+    Build a self-signed CA certificate.
 
-    With the default ``path_length`` 0 the CA may sign application
-    certificates but not other CAs; a root CA of a two-level project has 1.
-    The certificate carries Subject and Authority Key Identifiers so that
-    OPC UA stacks can build the chain, and is signed with SHA-256, or SHA-384
-    for a 384-bit ECC signer.
+    The CA may sign application certificates but not other CAs
+    (``pathLenConstraint = 0``), and carries Subject and Authority Key
+    Identifiers so that OPC UA stacks can build the chain. It is signed with
+    SHA-256, or SHA-384 for a 384-bit ECC key.
     """
     if validity_days <= 0:
         raise ValueError("Validity days must be greater than zero.")
 
     subject = build_subject(country_name, state_name, locality_name, organization_name, common_name)
     now = datetime.now(UTC)
-    not_after = now + timedelta(days=validity_days)
     ski = x509.SubjectKeyIdentifier.from_public_key(private_key.public_key())
-    signer, issuer, aki_source = private_key, subject, ski
-    if issuer_key is not None and issuer_cert is not None:
-        signer, issuer = issuer_key, issuer_cert.subject
-        aki_source = x509.SubjectKeyIdentifier.from_public_key(issuer_key.public_key())
-        not_after = min(not_after, issuer_cert.not_valid_after_utc)
 
     return (
         x509.CertificateBuilder()
         .subject_name(subject)
-        .issuer_name(issuer)
+        .issuer_name(subject)
         .public_key(private_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - CLOCK_SKEW_ALLOWANCE)
-        .not_valid_after(not_after)
-        .add_extension(x509.BasicConstraints(ca=True, path_length=path_length), critical=True)
+        .not_valid_after(now + timedelta(days=validity_days))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
         .add_extension(
             x509.KeyUsage(
                 digital_signature=True,
@@ -165,10 +137,10 @@ def build_ca_certificate(
         )
         .add_extension(ski, critical=False)
         .add_extension(
-            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(aki_source),
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ski),
             critical=False,
         )
-        .sign(signer, signature_hash(signer))
+        .sign(private_key, signature_hash(private_key))
     )
 
     """Return a readable subject or issuer string such as ``C=AR, O=Acme, CN=host``."""
@@ -202,15 +174,9 @@ def create_ca(
     overwrite: bool = False,
     key_password: str | None = None,
     key_type: str = RSA,
-    two_level: bool = False,
 ) -> dict[str, Any]:
     """
     Create and save the project CA and an empty CRL.
-
-    With ``two_level`` a root CA is created first, in the ``root`` subfolder,
-    with the same subject (its Common Name ends in " Root"), key type, and key
-    password, and twice the validity. It signs the intermediate CA, which is
-    written as the project CA and issues every certificate.
 
     The project CA is immutable: if ``ca_key.pem`` or ``ca_cert.pem`` already
     exists in ``ca_folder`` the call fails unless ``overwrite`` is True.
@@ -232,62 +198,40 @@ def create_ca(
 
     Returns:
         ``success``, ``ca_key_path``, ``ca_cert_path``, ``crl_path``,
-        ``expires_at``, ``subject``, ``issuer``, ``error``, and for a
-        two-level CA ``root_cert_path``, ``chain_path``, ``root_expires_at``,
-        and ``root_subject`` (None otherwise).
+        ``expires_at``, ``subject``, ``issuer``, and ``error``.
     """
     try:
         folder_path = Path(ca_folder).resolve()
         key_path = folder_path / CA_KEY_FILE
         cert_path = folder_path / CA_CERT_FILE
-        root_path = folder_path / ROOT_FOLDER
-        existing = [key_path, cert_path, root_path / ROOT_CERT_FILE]
-        if not overwrite and any(path.exists() for path in existing):
+        if not overwrite and (key_path.exists() or cert_path.exists()):
             raise FileExistsError(f"A CA already exists in {folder_path}. The project CA is immutable.")
-        validate_password(key_password)
-
-        def build(key: PrivateKey, name: str, days: int, **options: Any) -> x509.Certificate:
-            return build_ca_certificate(
-                key, country_name, state_name, locality_name, organization_name, name, days, **options
-            )
-
-        build_subject(country_name, state_name, locality_name, organization_name, common_name)  # fail early
         folder_path.mkdir(parents=True, exist_ok=True)
 
-        root_key: PrivateKey | None = None
-        root_cert: x509.Certificate | None = None
-        if two_level:
-            root_key = generate_ca_key(key_size, key_type)
-            root_cert = build(
-                root_key, root_common_name(common_name), min(validity_days * 2, MAX_ROOT_DAYS), path_length=1
-            )
         private_key = generate_ca_key(key_size, key_type)
-        certificate = build(private_key, common_name, validity_days, issuer_key=root_key, issuer_cert=root_cert)
+        certificate = build_ca_certificate(
+            private_key=private_key,
+            country_name=country_name,
+            state_name=state_name,
+            locality_name=locality_name,
+            organization_name=organization_name,
+            common_name=common_name,
+            validity_days=validity_days,
+        )
 
-        if root_key is not None and root_cert is not None:
-            root_path.mkdir(parents=True, exist_ok=True)
-            write_private_key(root_key, root_path / ROOT_KEY_FILE, key_password)
-            (root_path / ROOT_CERT_FILE).write_bytes(root_cert.public_bytes(serialization.Encoding.PEM))
-            write_crl(root_path, root_key, root_cert, [], crl_number=1, prefix="root_ca")
-            (folder_path / CHAIN_FILE).write_bytes(
-                b"".join(cert.public_bytes(serialization.Encoding.PEM) for cert in (certificate, root_cert))
-            )
         write_private_key(private_key, key_path, key_password)
         cert_path.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
         crl_path = write_crl(folder_path, private_key, certificate, [], crl_number=1)
 
+        subject = format_name(certificate.subject)
         return {
             "success": True,
             "ca_key_path": str(key_path),
             "ca_cert_path": str(cert_path),
             "crl_path": str(crl_path),
             "expires_at": certificate.not_valid_after_utc.isoformat(),
-            "subject": format_name(certificate.subject),
-            "issuer": format_name(certificate.issuer),
-            "root_cert_path": str(root_path / ROOT_CERT_FILE) if root_cert else None,
-            "chain_path": str(folder_path / CHAIN_FILE) if root_cert else None,
-            "root_expires_at": root_cert.not_valid_after_utc.isoformat() if root_cert else None,
-            "root_subject": format_name(root_cert.subject) if root_cert else None,
+            "subject": subject,
+            "issuer": subject,
             "error": None,
         }
     except Exception as error:  # noqa: BLE001 - returned to the UI as a message
@@ -299,34 +243,8 @@ def create_ca(
             "expires_at": None,
             "subject": None,
             "issuer": None,
-            "root_cert_path": None,
-            "chain_path": None,
-            "root_expires_at": None,
-            "root_subject": None,
             "error": str(error),
         }
-
-
-def root_common_name(common_name: str) -> str:
-    """Common Name of the root CA of a two-level project, such as ``Plant 1 CA Root`` (at most 64 characters)."""
-    return f"{common_name.strip()[:59]} Root"
-
-
-def load_root_ca_certificate(ca_folder: str | Path) -> x509.Certificate | None:
-    """Return the root CA certificate of a two-level project, or None for a single CA."""
-    path = Path(ca_folder) / ROOT_FOLDER / ROOT_CERT_FILE
-    if not path.is_file():
-        return None
-    return x509.load_pem_x509_certificate(path.read_bytes())
-
-
-def ca_chain(ca_folder: str | Path) -> list[x509.Certificate]:
-    """The issuing CA certificate followed by its root, if any: the chain to put in a PFX file."""
-    chain = [x509.load_pem_x509_certificate((Path(ca_folder) / CA_CERT_FILE).read_bytes())]
-    root = load_root_ca_certificate(ca_folder)
-    if root is not None:
-        chain.append(root)
-    return chain
 
 
 def ca_key_is_encrypted(ca_folder: str | Path) -> bool:
@@ -421,20 +339,19 @@ def write_crl(
     ca_cert: x509.Certificate,
     revoked: list[RevokedEntry],
     crl_number: int,
-    prefix: str = "ca",
 ) -> Path:
-    """Build the CRL and write it as ``<prefix>_crl.pem`` and ``<prefix>_crl.crl``; return the PEM path."""
+    """Build the CRL and write it as ``ca_crl.pem`` and ``ca_crl.crl``; return the PEM path."""
     crl = build_crl(ca_key, ca_cert, revoked, crl_number)
     folder = Path(ca_folder)
-    pem_path = folder / f"{prefix}_crl.pem"
+    pem_path = folder / CRL_PEM_FILE
     pem_path.write_bytes(crl.public_bytes(serialization.Encoding.PEM))
-    (folder / f"{prefix}_crl.crl").write_bytes(crl.public_bytes(serialization.Encoding.DER))
+    (folder / CRL_DER_FILE).write_bytes(crl.public_bytes(serialization.Encoding.DER))
     return pem_path
 
 
-def load_crl(ca_folder: str | Path, prefix: str = "ca") -> x509.CertificateRevocationList | None:
-    """Return the project's CRL (or the root CA's, with ``prefix="root_ca"``), or None if it is missing."""
-    path = Path(ca_folder) / f"{prefix}_crl.pem"
+def load_crl(ca_folder: str | Path) -> x509.CertificateRevocationList | None:
+    """Return the project's CRL, or None if it has not been created."""
+    path = Path(ca_folder) / CRL_PEM_FILE
     if not path.is_file():
         return None
     return x509.load_pem_x509_crl(path.read_bytes())
@@ -459,22 +376,10 @@ def _crl_state(crl: x509.CertificateRevocationList | None) -> tuple[list[Revoked
 
 
 def refresh_crl(ca_folder: str | Path, ca_password: str | None = None) -> Path:
-    """
-    Re-sign the CRL with the same entries (creates it for CAs made before 0.3.0).
-
-    In a two-level project the root CA's CRL is re-signed too, when its key
-    is still in the ``root`` folder (it may have been moved offline).
-    """
+    """Re-sign the CRL with the same entries (creates it for CAs made before 0.3.0)."""
     ca_key, ca_cert = load_ca(ca_folder, ca_password)
     entries, number = _crl_state(load_crl(ca_folder))
-    path = write_crl(ca_folder, ca_key, ca_cert, entries, number + 1)
-    root_folder = Path(ca_folder) / ROOT_FOLDER
-    root_cert = load_root_ca_certificate(ca_folder)
-    if root_cert is not None and (root_folder / ROOT_KEY_FILE).is_file():
-        root_key = load_private_key(root_folder / ROOT_KEY_FILE, ca_password)
-        root_entries, root_number = _crl_state(load_crl(root_folder, "root_ca"))
-        write_crl(root_folder, root_key, root_cert, root_entries, root_number + 1, prefix="root_ca")
-    return path
+    return write_crl(ca_folder, ca_key, ca_cert, entries, number + 1)
 
 
 def is_revoked(ca_folder: str | Path, cert: x509.Certificate) -> bool:

@@ -25,7 +25,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 | Term | Meaning |
 |---|---|
 | Project | A folder that holds one CA, the certificates it issued, the project settings, and the certificate log. |
-| CA (Certificate Authority) | The project's self-signed root certificate. It signs every certificate in the project. It is created once and can never be replaced. A project can also have two levels: a root CA that only signs an intermediate CA, which then signs every certificate. |
+| CA (Certificate Authority) | The project's self-signed root certificate. It signs every certificate in the project. It is created once and can never be replaced. |
 | Server certificate | Identifies an OPC UA server. It can also be used when that server connects to other servers (Extended Key Usage serverAuth and clientAuth). |
 | Client certificate | Identifies an OPC UA client such as an HMI, SCADA, or UaExpert (Extended Key Usage clientAuth). |
 | User certificate | Identifies a person or service account that logs in to an OPC UA server with a certificate instead of a user name and password. It has no ApplicationUri. |
@@ -74,31 +74,12 @@ The manual is shown in the language selected in **Preferences**: English, or Spa
 | Key and validity | Validity (days) | Yes | Default 3650 (10 years). Every certificate must expire before the CA. |
 | Key and validity | Key | Yes | RSA 2048, 3072, or 4096 bits, or an ECC curve (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Every certificate of the project should use the same key type as the CA; see [Choosing a key type](#choosing-a-key-type). |
 | Key and validity | Protect the CA private key with a password | Recommended (on by default) | After **Create CA** you choose a password of at least 8 characters. The application asks for it once per session, the first time it signs. It cannot be recovered. |
-| Key and validity | Two levels | No (off by default) | A root CA signs an intermediate CA, which issues the certificates. See [Two-level CA](#two-level-ca). |
 
 3. Click **Create CA** (or press Enter). A 4096-bit RSA key can take a few seconds; a moving bar shows the work and the window keeps responding. The CA certificate, its key, and an empty revocation list are written to `certs\ca`, and the main window opens.
 
 Fields are checked as you type: a wrong value gets a ✗ mark and a red message under the field, and the create button stays disabled until every field is valid.
 
 If you cancel the CA dialog the project is still created, without a CA. When you open it later, the main window shows the CA screen with the same form, and Servers, Clients, Users, Sign Requests, and Batch stay disabled until the CA exists.
-
-<a id="two-level-ca"></a>
-### Two-level CA (root and intermediate)
-
-By default the project CA is a single self-signed CA that signs every certificate. Tick **Two levels: a root CA signs an intermediate CA, which issues the certificates** to create a hierarchy instead:
-
-| CA | Files | Signs | Validity |
-|---|---|---|---|
-| Root CA | `certs\ca\root\root_ca_cert.pem`, `root_ca_key.pem`, `root_ca_crl.pem`, `root_ca_crl.crl` | Only the intermediate CA and its own CRL | Twice the validity you enter |
-| Intermediate CA | `certs\ca\ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl`, and `ca_chain.pem` (intermediate + root) | Every certificate of the project | The validity you enter |
-
-Both CAs use the same subject, key type, and password; the root's Common Name ends in " Root". Everything else in the application works as with a single CA: the intermediate CA is "the CA" of the Servers, Clients, Users, Sign Requests, Batch, and Certificate Log screens, and `.pfx` files include both CA certificates.
-
-Why use two levels: the root key is only needed to re-sign the root CRL, so you can move `root_ca_key.pem` to offline storage (a USB key in a safe) after creating the project. If the intermediate key is ever lost or exposed, the plant's products keep trusting the root. **Re-sign CRL** re-signs the root CRL too while the root key is in the `root` folder.
-
-To install a two-level chain in an OPC UA product: trust `root_ca_cert.pem`, add `ca_cert.pem` to the trusted issuers (or the issuer list), and install both CRLs. Products that only accept one CA file can usually import `ca_chain.pem`.
-
-The choice is made when the project is created and cannot be changed, like the rest of the CA. Projects created before version 0.6.0 have a single CA.
 
 ## The main window
 
@@ -398,8 +379,8 @@ For every OPC UA application (server or client):
 1. **Find its ApplicationUri** in the product's OPC UA settings, and the host names and IP addresses used in endpoint URLs (`opc.tcp://<host>:<port>`).
 2. **Issue its certificate** in the Servers or Clients screen (or in a batch) with that ApplicationUri, and choose the format the product expects (see the table below).
 3. **Install the application instance certificate**: the certificate plus its private key (`<name>.pem` + `<name>_key.pem`, or `<name>.pfx`), usually in the product's "own" certificate store. The product may need a restart to use it.
-4. **Trust the CA**: add `ca_cert.pem` (or a DER copy) to the product's trusted certificates or trusted issuers, so it accepts every certificate signed by your CA. With a [two-level CA](#two-level-ca), trust `root\root_ca_cert.pem` and add `ca_cert.pem` as an issuer.
-5. **Install the CRL**: add `ca_crl.pem` or `ca_crl.crl` to the product's CRL folder (with a two-level CA, also `root\root_ca_crl.crl`). Many OPC UA stacks reject CA-signed certificates when the issuer's CRL is missing ("revocation status unknown").
+4. **Trust the CA**: add `ca_cert.pem` (or a DER copy) to the product's trusted certificates or trusted issuers, so it accepts every certificate signed by your CA.
+5. **Install the CRL**: add `ca_crl.pem` or `ca_crl.crl` to the product's CRL folder. Many OPC UA stacks reject CA-signed certificates when the issuer's CRL is missing ("revocation status unknown").
 6. **Connect** with security mode Sign or SignAndEncrypt and policy Basic256Sha256 (or newer). If the peer still rejects the connection, look at its "rejected" certificates list: the certificate there shows what it received.
 7. After every revocation, copy the new CRL to every application again.
 
@@ -457,8 +438,7 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 ├── project_config.json         project settings: folders and default subject values
 ├── certificate_log.csv         certificate log (append-only)
 └── certs\
-    ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl (two levels: also ca_chain.pem)
-    │   └── root\  two levels only: root_ca_cert.pem, root_ca_key.pem, root_ca_crl.pem, root_ca_crl.crl
+    ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     ├── client\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     └── user\      <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)

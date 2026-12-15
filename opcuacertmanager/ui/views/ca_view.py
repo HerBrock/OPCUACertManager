@@ -13,17 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.types import PublicKeyTypes
 
 from opcuacertmanager.core.application_cert import format_name
-from opcuacertmanager.core.ca import (
-    CHAIN_FILE,
-    CRL_PEM_FILE,
-    ROOT_FOLDER,
-    ROOT_KEY_FILE,
-    ca_key_is_encrypted,
-    create_ca,
-    load_crl,
-    load_root_ca_certificate,
-    refresh_crl,
-)
+from opcuacertmanager.core.ca import CRL_PEM_FILE, ca_key_is_encrypted, create_ca, load_crl, refresh_crl
 from opcuacertmanager.core.keys import key_label, key_type_of
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.ui import dialogs, theme
@@ -83,7 +73,6 @@ class CAForm:
                 "help.ca.validity",
                 "help.field.key_size",
                 "help.ca.protect_key",
-                "help.ca.two_level",
                 "help.ca.folder",
             ),
             CA_HELP_ANCHOR,
@@ -132,7 +121,6 @@ class CAForm:
         )
         self.key_size = form.key_size(config.get("key_size_ca", 2048))
         self.protect_key = form.checkbox(tr("field.protect_ca_key"), True, "help.ca.protect_key")
-        self.two_level = form.checkbox(tr("field.two_level_ca"), False, "help.ca.two_level")
         self.folder: tk.StringVar | None = None
         if folder is not None:
             form.section(tr("section.output"), lambda: str(self.folder.get() if self.folder else ""), expanded=False)
@@ -152,7 +140,6 @@ class CAForm:
             "organization_name": self.organization.get().strip(),
             "common_name": self.common_name.get().strip(),
             "validity_days": int(self.validity.get().strip()),
-            "two_level": self.two_level.get(),
         }
 
     def ask_key_password(self, parent: tk.Misc) -> tuple[bool, str | None]:
@@ -164,17 +151,6 @@ class CAForm:
 
 
 def log_new_ca(project_path: Path, result: dict[str, Any]) -> None:
-    if result.get("root_cert_path"):
-        log_certificate(
-            project_path,
-            "root_ca_cert",
-            "ca",
-            result["root_cert_path"],
-            result["root_expires_at"],
-            result["root_subject"],
-            result["root_subject"],
-            "created",
-        )
     log_certificate(
         project_path,
         "ca_cert",
@@ -304,25 +280,6 @@ class CAView(View):
                 ),
                 (tr("ca.row.folder"), str(ca_folder)),
             ]
-            root = load_root_ca_certificate(ca_folder)
-            if root is not None:
-                root_key = ca_folder / ROOT_FOLDER / ROOT_KEY_FILE
-                rows[-1:-1] = [
-                    (tr("ca.row.root"), format_name(root.subject)),
-                    (
-                        tr("ca.row.root_valid"),
-                        tr(
-                            "ca.valid_range",
-                            start=f"{root.not_valid_before_utc:%Y-%m-%d}",
-                            end=f"{root.not_valid_after_utc:%Y-%m-%d}",
-                        ),
-                    ),
-                    (
-                        tr("ca.row.root_key"),
-                        tr("ca.root_key_here", file=ROOT_KEY_FILE) if root_key.is_file() else tr("ca.root_key_offline"),
-                    ),
-                    (tr("ca.row.chain"), CHAIN_FILE),
-                ]
             for index, (label, value) in enumerate(rows):
                 ttk.Label(info, text=label, style=theme.MUTED).grid(
                     row=index, column=0, sticky="nw", padx=(0, theme.PAD_LARGE), pady=3
@@ -342,8 +299,9 @@ class CAView(View):
         ttk.Button(
             buttons, text=tr("buttons.create_crl" if crl is None else "buttons.resign_crl"), command=self.refresh_crl
         ).pack(side="left")
-        hint = "ca.install_hint_two" if (ca_folder / ROOT_FOLDER).is_dir() else "ca.install_hint"
-        ttk.Label(self.body, text=tr(hint), style=theme.MUTED, wraplength=720, justify="left").pack(anchor="w")
+        ttk.Label(self.body, text=tr("ca.install_hint"), style=theme.MUTED, wraplength=720, justify="left").pack(
+            anchor="w"
+        )
 
     def refresh_crl(self) -> None:
         """Create or re-sign the CRL."""
