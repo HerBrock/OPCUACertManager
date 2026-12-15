@@ -21,7 +21,7 @@ from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED, THE
 from opcuacertmanager.ui.help_window import open_help
 from opcuacertmanager.ui.menu_bar import AppMenus
 from opcuacertmanager.ui.navigation import Header, Sidebar
-from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView, OverviewView, View
+from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, CsrView, LogView, OverviewView, View
 from opcuacertmanager.ui.widgets import ActivityLog, StatusBar
 from opcuacertmanager.utils.config import load_config
 from opcuacertmanager.utils.i18n import set_language, tr
@@ -88,6 +88,7 @@ class CertApp:
             CertificateView(self.context, content, "server"),
             CertificateView(self.context, content, "client"),
             CertificateView(self.context, content, "user"),
+            CsrView(self.context, content),
             BatchView(self.context, content),
             LogView(self.context, content),
         ):

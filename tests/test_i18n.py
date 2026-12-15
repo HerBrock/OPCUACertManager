@@ -43,7 +43,7 @@ def test_locales_have_the_same_keys_and_placeholders() -> None:
 def test_spanish_is_translated() -> None:
     english, spanish = _locale("en"), _locale("es")
     allowed = {"app.title", "settings.error", "field.application_uri", "field.common_name", "header.ca", "kind.ca"}
-    allowed |= {"nav.ca", "batch.col.cn", "summary.key", "ca.crl_status", "batch.progress"}
+    allowed |= {"nav.ca", "batch.col.cn", "summary.key", "ca.crl_status", "batch.progress", "csr.detail.uri"}
     same = sorted(key for key in english if english[key] == spanish[key] and key not in allowed)
     assert not same, f"Not translated: {same}"
 

@@ -27,6 +27,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric.types import CertificatePublicKeyTypes
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
 from opcuacertmanager.core.ca import (
@@ -152,9 +153,9 @@ def generate_key(key_size: int = 2048, key_type: str = RSA) -> PrivateKey:
     return generate_private_key(key_type, key_size)
 
 
-def application_key_usage(private_key: PrivateKey) -> x509.KeyUsage:
+def application_key_usage(key: PrivateKey | CertificatePublicKeyTypes) -> x509.KeyUsage:
     """Return the OPC UA KeyUsage for an application key (OPC 10000-6, Table 50)."""
-    rsa_key = not is_ecc(key_type_of(private_key)[0])
+    rsa_key = not is_ecc(key_type_of(key)[0])
     return x509.KeyUsage(
         digital_signature=True,
         content_commitment=rsa_key,
@@ -183,10 +184,31 @@ def build_application_certificate(
     require_application_uri: bool = True,
 ) -> x509.Certificate:
     """Build an application certificate signed by the CA."""
-    validate_positive_days(validity_days)
     subject = build_subject(country_name, state_name, locality_name, organization_name, common_name)
     san_entries = build_san_entries(san_list, require_uri=require_application_uri)
+    return sign_public_key(
+        private_key.public_key(), subject, san_entries, ca_private_key, ca_cert, validity_days, extended_key_usage
+    )
 
+
+def sign_public_key(
+    public_key: CertificatePublicKeyTypes,
+    subject: x509.Name,
+    san_entries: Sequence[x509.GeneralName],
+    ca_private_key: PrivateKey,
+    ca_cert: x509.Certificate,
+    validity_days: int,
+    extended_key_usage: Sequence[x509.ObjectIdentifier],
+) -> x509.Certificate:
+    """
+    Issue an OPC UA end-entity certificate for ``public_key``.
+
+    Used for keys generated here and for keys of certificate signing requests
+    (CSR), whose private key never leaves the device. Adds the profile
+    extensions described in the module docstring; ``san_entries`` may be
+    empty (user certificates).
+    """
+    validate_positive_days(validity_days)
     now = datetime.now(UTC)
     not_after = now + timedelta(days=validity_days)
     if not_after > ca_cert.not_valid_after_utc:
@@ -205,14 +227,14 @@ def build_application_certificate(
         x509.CertificateBuilder()
         .subject_name(subject)
         .issuer_name(ca_cert.subject)
-        .public_key(private_key.public_key())
+        .public_key(public_key)
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - CLOCK_SKEW_ALLOWANCE)
         .not_valid_after(not_after)
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-        .add_extension(application_key_usage(private_key), critical=True)
+        .add_extension(application_key_usage(public_key), critical=True)
         .add_extension(x509.ExtendedKeyUsage(list(extended_key_usage)), critical=False)
-        .add_extension(x509.SubjectKeyIdentifier.from_public_key(private_key.public_key()), critical=False)
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(public_key), critical=False)
         .add_extension(aki, critical=False)
     )
     if san_entries:

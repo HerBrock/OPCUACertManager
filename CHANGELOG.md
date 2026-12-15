@@ -13,11 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - RSA 3072-bit keys.
 - A warning when a certificate's key type does not match its CA (an ECC certificate under an RSA CA, or the other way round), shown after creation and in the batch activity log. With an ECC CA, the Servers and Clients screens start with the CA's curve.
 - User Guide section "Choosing a key type" (English and Spanish), with the security policies each key works with.
-- OPC UA user certificates (OPC 10000-6, Table 51), for clients that log in to a server with a certificate instead of a user name and password: a new **Users** screen in the sidebar (Ctrl+5; Batch and Certificate Log move to Ctrl+6 and Ctrl+7), the `user` type in the batch CSV (with an empty `SAN`), a user count and a **New User Certificate** shortcut in the Overview, and the `certs/user` project folder. A user certificate has the user name as Common Name, clientAuth, and no ApplicationUri or SAN.
+- OPC UA user certificates (OPC 10000-6, Table 51), for clients that log in to a server with a certificate instead of a user name and password: a new **Users** screen in the sidebar, the `user` type in the batch CSV (with an empty `SAN`), a user count and a **New User Certificate** shortcut in the Overview, and the `certs/user` project folder. A user certificate has the user name as Common Name, clientAuth, and no ApplicationUri or SAN.
 - User Guide chapter "Issuing a user certificate" (English and Spanish), which also explains that a server certificate already works as a combined client and server certificate.
+- Signing of device certificate requests (CSR, PKCS#10, PEM or DER): a new **Sign Requests** screen shows what the request asks for (subject, key, ApplicationUri, host names, IP addresses), checks it, and signs it as a server, client, or user certificate. The public key, subject, and SAN come from the request; validity, key usages, and the other extensions follow the OPC UA profile. The private key never leaves the device. User Guide chapter "Signing a device request (CSR)" (English and Spanish).
 
 ### Changed
 
+- The sidebar has two new screens, **Users** and **Sign Requests**, before **Batch**; the shortcuts are now Ctrl+1 to Ctrl+8.
 - The **Key size** field is now **Key** and shows the algorithm (`RSA 2048`, `ECC nistP256`, ...). Existing projects keep their RSA defaults.
 - Private keys of any supported type load and export to PFX; the helper module `opcuacertmanager/core/keys.py` holds the key types.
 

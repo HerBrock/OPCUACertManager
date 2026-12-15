@@ -44,6 +44,7 @@
     "server": "Servidores",
     "client": "Clientes",
     "user": "Usuarios",
+    "csr": "Firmar solicitudes",
     "batch": "Lotes",
     "log": "Registro de certificados",
     "needs_ca": "Primero crea la CA del proyecto.",
@@ -70,6 +71,8 @@
     "activity_log": "Registro de actividad",
     "browse": "Examinar...",
     "browse_csv": "Examinar CSV...",
+    "browse_csr": "Examinar CSR...",
+    "sign_csr": "Firmar solicitud",
     "cancel": "Cancelar",
     "cancel_batch": "Detener",
     "clear_log": "Limpiar registro",
@@ -106,7 +109,8 @@
     "identity": "Identidad",
     "subject": "Sujeto",
     "key_validity": "Clave y validez",
-    "output": "Salida"
+    "output": "Salida",
+    "request": "Solicitud"
   },
   "field": {
     "application_uri": "ApplicationUri",
@@ -225,6 +229,27 @@
     "subtitle": "Identifica a una persona o cuenta de servicio que inicia sesión en un servidor OPC UA con un certificado en lugar de usuario y contraseña.",
     "error_title": "Error del certificado de usuario"
   },
+  "csr": {
+    "title": "Firmar una solicitud de certificado",
+    "subtitle": "Para equipos que crean su propia clave y exportan una solicitud de firma de certificado (CSR). La CA la firma; la clave privada nunca sale del equipo.",
+    "file": "Archivo de solicitud (CSR)",
+    "type": "Tipo de certificado",
+    "invalid_file": "No es una solicitud de firma de certificado válida (PEM o DER, PKCS#10).",
+    "no_cn": "La solicitud no tiene Common Name (CN).",
+    "bad_key": "Clave no soportada: {algorithm}.",
+    "uri_count": "La solicitud debe tener exactamente un ApplicationUri (tiene {count}). Corregirlo en el equipo y exportar la solicitud de nuevo, o elegir el tipo usuario.",
+    "none": "ninguno",
+    "detail": {
+      "subject": "Sujeto: {value}",
+      "key": "Clave: {value}",
+      "uri": "ApplicationUri: {value}",
+      "hosts": "Nombres de host: {value}",
+      "ips": "Direcciones IP: {value}"
+    },
+    "signing": "Firmando la solicitud de {name}...",
+    "signed": "Firmado: {name}",
+    "error_title": "Error al firmar la solicitud"
+  },
   "overwrite": {
     "title": "¿Reemplazar archivos?",
     "message": "Estos archivos ya existen y se van a reemplazar:\n\n{files}\n\n¿Continuar?"
@@ -263,7 +288,7 @@
   },
   "batch": {
     "title": "Certificados por lotes",
-    "subtitle": "Crea muchos certificados de servidor y de cliente desde un archivo CSV, todos firmados por la CA del proyecto.",
+    "subtitle": "Crea muchos certificados de servidor, de cliente y de usuario desde un archivo CSV, todos firmados por la CA del proyecto.",
     "default_type": "Tipo por defecto",
     "output_folder": "Carpeta de salida",
     "csv_file": "Archivo CSV",
@@ -360,6 +385,8 @@
     "select_user_folder": "Elegir la carpeta de certificados de usuario",
     "select_batch_folder": "Elegir la carpeta de salida del lote",
     "select_csv": "Elegir el archivo CSV del lote",
+    "select_csr": "Elegir la solicitud de certificado",
+    "csr_files": "Solicitudes de certificado",
     "save_sample_csv": "Guardar CSV de ejemplo",
     "export_log": "Exportar el registro de certificados a CSV",
     "csv_files": "Archivos CSV",

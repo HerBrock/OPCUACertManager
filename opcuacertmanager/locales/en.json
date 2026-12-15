@@ -44,6 +44,7 @@
     "server": "Servers",
     "client": "Clients",
     "user": "Users",
+    "csr": "Sign Requests",
     "batch": "Batch",
     "log": "Certificate Log",
     "needs_ca": "Create the project CA first.",
@@ -70,6 +71,8 @@
     "activity_log": "Activity Log",
     "browse": "Browse...",
     "browse_csv": "Browse CSV...",
+    "browse_csr": "Browse CSR...",
+    "sign_csr": "Sign Request",
     "cancel": "Cancel",
     "cancel_batch": "Stop",
     "clear_log": "Clear Log",
@@ -106,7 +109,8 @@
     "identity": "Identity",
     "subject": "Subject",
     "key_validity": "Key and validity",
-    "output": "Output"
+    "output": "Output",
+    "request": "Request"
   },
   "field": {
     "application_uri": "ApplicationUri",
@@ -225,6 +229,27 @@
     "subtitle": "Identifies a person or service account that logs in to an OPC UA server with a certificate instead of a user name and password.",
     "error_title": "User Certificate Error"
   },
+  "csr": {
+    "title": "Sign a certificate request",
+    "subtitle": "For devices that create their own key and export a certificate signing request (CSR). The CA signs it; the private key never leaves the device.",
+    "file": "Request file (CSR)",
+    "type": "Certificate type",
+    "invalid_file": "Not a valid certificate signing request (PEM or DER, PKCS#10).",
+    "no_cn": "The request has no Common Name (CN).",
+    "bad_key": "Unsupported key: {algorithm}.",
+    "uri_count": "The request must contain exactly one ApplicationUri (it has {count}). Fix it on the device and export the request again, or choose the user type.",
+    "none": "none",
+    "detail": {
+      "subject": "Subject: {value}",
+      "key": "Key: {value}",
+      "uri": "ApplicationUri: {value}",
+      "hosts": "Host names: {value}",
+      "ips": "IP addresses: {value}"
+    },
+    "signing": "Signing the request of {name}...",
+    "signed": "Signed: {name}",
+    "error_title": "Request Signing Error"
+  },
   "overwrite": {
     "title": "Overwrite Files?",
     "message": "These files already exist and will be replaced:\n\n{files}\n\nContinue?"
@@ -263,7 +288,7 @@
   },
   "batch": {
     "title": "Batch certificates",
-    "subtitle": "Create many server and client certificates from a CSV file, all signed by the project CA.",
+    "subtitle": "Create many server, client, and user certificates from a CSV file, all signed by the project CA.",
     "default_type": "Default type",
     "output_folder": "Output folder",
     "csv_file": "CSV file",
@@ -360,6 +385,8 @@
     "select_user_folder": "Select User Certificate Folder",
     "select_batch_folder": "Select Batch Output Folder",
     "select_csv": "Select Batch CSV File",
+    "select_csr": "Select Certificate Request",
+    "csr_files": "Certificate requests",
     "save_sample_csv": "Save Sample Batch CSV",
     "export_log": "Export Certificate Log to CSV",
     "csv_files": "CSV files",

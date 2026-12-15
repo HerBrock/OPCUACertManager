@@ -11,13 +11,14 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 5. [The main window](#the-main-window)
 6. [Issuing a server or client certificate](#issuing-a-server-or-client-certificate)
 7. [Issuing a user certificate](#issuing-a-user-certificate)
-8. [Issuing certificates in batch](#issuing-certificates-in-batch)
-9. [Certificate log and revocation](#certificate-log-and-revocation)
-10. [Menus, preferences, and shortcuts](#menus-and-settings)
-11. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
-12. [Files the application writes](#files-the-application-writes)
-13. [Troubleshooting](#troubleshooting)
-14. [Security recommendations](#security-recommendations)
+8. [Signing a device request (CSR)](#signing-a-device-request-csr)
+9. [Issuing certificates in batch](#issuing-certificates-in-batch)
+10. [Certificate log and revocation](#certificate-log-and-revocation)
+11. [Menus, preferences, and shortcuts](#menus-and-settings)
+12. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
+13. [Files the application writes](#files-the-application-writes)
+14. [Troubleshooting](#troubleshooting)
+15. [Security recommendations](#security-recommendations)
 
 ## Concepts
 
@@ -78,20 +79,20 @@ The manual is shown in the language selected in **Preferences**: English, or Spa
 
 Fields are checked as you type: a wrong value gets a ✗ mark and a red message under the field, and the create button stays disabled until every field is valid.
 
-If you cancel the CA dialog the project is still created, without a CA. When you open it later, the main window shows the CA screen with the same form, and Servers, Clients, and Batch stay disabled until the CA exists.
+If you cancel the CA dialog the project is still created, without a CA. When you open it later, the main window shows the CA screen with the same form, and Servers, Clients, Users, Sign Requests, and Batch stay disabled until the CA exists.
 
 ## The main window
 
 | Part | Content |
 |---|---|
 | Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** menu at the right. |
-| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Users, Batch, and Certificate Log. Servers, Clients, and Users show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
+| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Users, Sign Requests, Batch, and Certificate Log. Servers, Clients, and Users show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
 | Screen (centre) | The screen chosen in the sidebar. It scrolls when the window is small. |
 | Status bar (bottom) | The result of the last action. After a certificate is created it offers **Open Folder** and **Copy Path**. A moving bar shows that work is running in the background. **Activity Log** shows or hides the log of this session. |
 
 The **Activity log** lists what happened in this session: project loaded, certificates created, warnings, and errors. It opens by itself when an error occurs. **Clear Log** empties it; it does not change the certificate log of the project.
 
-Ctrl+1 to Ctrl+7 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
+Ctrl+1 to Ctrl+8 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
 
 ### Overview
 
@@ -198,6 +199,24 @@ To use it:
 A revoked user certificate is listed in the CRL like any other certificate, so install the new CRL on the server after revoking one.
 
 There is no separate type for a combined client and server certificate: a **server** certificate already carries both serverAuth and clientAuth, so the same certificate works when a server also connects to other servers as a client.
+
+## Signing a device request (CSR)
+
+Some devices create their own key pair and only export a certificate signing request (CSR, PKCS#10): a `.csr`, `.req`, `.p10`, `.pem`, or `.der` file. The private key never leaves the device. The **Sign Requests** screen signs such a request with the project CA; you then import the certificate (and the CA certificate and CRL) into the device.
+
+1. On the device, set its ApplicationUri, host names, and IP addresses, and export the request. Many products have a "Create CSR" or "Certificate request" button in their OPC UA security settings.
+2. Click **Browse CSR...** and select the file, or type its path in **Request file (CSR)**. The screen shows what the request asks for: the subject, the key, the ApplicationUri, the host names, and the IP addresses. A request that was changed after the device signed it is rejected.
+3. Choose the **Certificate type**: server, client, or user. It sets the Extended Key Usage, as on the other screens.
+4. Check the **Validity (days)**, the output **Folder** (the project folder of the type), and the **Export format**; most devices import DER.
+5. Click **Sign Request**. Only the certificate is written, named after the request's Common Name. It is listed in the certificate log like any other certificate and can be revoked the same way.
+
+What the certificate contains:
+
+| Comes from the request | Decided by the CA |
+|---|---|
+| The public key, the subject, and the SAN (ApplicationUri, host names, IP addresses) | The validity, the KeyUsage for the key type, the Extended Key Usage of the type, the key identifiers, and `CA:FALSE`. Other extensions in the request are ignored. |
+
+A server or client request must have a Common Name and exactly one ApplicationUri; otherwise fix it on the device and export the request again. For a user certificate the request's SAN is left out, with a warning. The key must be RSA or one of the OPC UA ECC curves, and should match the CA's key type (see [Choosing a key type](#choosing-a-key-type)).
 
 ## Issuing certificates in batch
 
@@ -344,7 +363,7 @@ Other shortcuts:
 
 | Key | Where | Action |
 |---|---|---|
-| Ctrl+1 to Ctrl+7 | Main window | Open the screens in sidebar order. |
+| Ctrl+1 to Ctrl+8 | Main window | Open the screens in sidebar order. |
 | Enter | A form field | Create the certificate (or the CA, or the project). |
 | Ctrl+Shift+O | Main window | Open the folder of the last file shown in the status bar. |
 | F1 | Anywhere | Open the manual at the current screen or field. |
@@ -433,7 +452,7 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 
 | Message or problem | Cause and solution |
 |---|---|
-| Servers, Clients, Users, and Batch are disabled in the sidebar | The project has no CA. Create it in the CA screen. |
+| Servers, Clients, Users, Sign Requests, and Batch are disabled in the sidebar | The project has no CA. Create it in the CA screen. |
 | "A CA already exists ... immutable" | The CA folder already has a CA. Create a new project for a different CA. |
 | "Country must be a two-letter code" | Use a two-letter code such as `AR`. |
 | "exactly one URI: SAN entry" | Enter the ApplicationUri once. Do not add another `URI:` in the CSV. |

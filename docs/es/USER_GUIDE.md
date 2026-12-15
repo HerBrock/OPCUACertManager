@@ -14,13 +14,14 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 5. [La ventana principal](#the-main-window)
 6. [Emitir un certificado de servidor o de cliente](#issuing-a-server-or-client-certificate)
 7. [Emitir un certificado de usuario](#issuing-a-user-certificate)
-8. [Emitir certificados por lotes](#issuing-certificates-in-batch)
-9. [Registro de certificados y revocación](#certificate-log-and-revocation)
-10. [Menús, preferencias y atajos](#menus-and-settings)
-11. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
-12. [Archivos que escribe la aplicación](#files-the-application-writes)
-13. [Solución de problemas](#troubleshooting)
-14. [Recomendaciones de seguridad](#security-recommendations)
+8. [Firmar la solicitud de un equipo (CSR)](#signing-a-device-request-csr)
+9. [Emitir certificados por lotes](#issuing-certificates-in-batch)
+10. [Registro de certificados y revocación](#certificate-log-and-revocation)
+11. [Menús, preferencias y atajos](#menus-and-settings)
+12. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
+13. [Archivos que escribe la aplicación](#files-the-application-writes)
+14. [Solución de problemas](#troubleshooting)
+15. [Recomendaciones de seguridad](#security-recommendations)
 
 <a id="concepts"></a>
 ## Conceptos
@@ -85,7 +86,7 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 
 Los campos se comprueban mientras escribes: un valor incorrecto lleva una marca ✗ y un mensaje en rojo debajo del campo, y el botón de crear queda desactivado hasta que todos los campos son válidos.
 
-Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirlo más tarde, la ventana principal muestra la pantalla CA con el mismo formulario, y Servidores, Clientes, Usuarios y Lotes quedan desactivados hasta que la CA exista.
+Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirlo más tarde, la ventana principal muestra la pantalla CA con el mismo formulario, y Servidores, Clientes, Usuarios, Firmar solicitudes y Lotes quedan desactivados hasta que la CA exista.
 
 <a id="the-main-window"></a>
 ## La ventana principal
@@ -93,13 +94,13 @@ Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirl
 | Parte | Contenido |
 |---|---|
 | Cabecera (arriba) | El nombre del proyecto, el nombre de la CA y su estado (válida hasta una fecha, vence pronto, vencida o todavía no creada) y, a la derecha, el menú **Ayuda**. |
-| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Usuarios, Lotes y Registro de certificados. Servidores, Clientes y Usuarios muestran cuántos certificados de cada tipo están en uso. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
+| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados. Servidores, Clientes y Usuarios muestran cuántos certificados de cada tipo están en uso. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
 | Pantalla (centro) | La pantalla elegida en la barra lateral. Se desplaza cuando la ventana es pequeña. |
 | Barra de estado (abajo) | El resultado de la última acción. Después de crear un certificado ofrece **Abrir carpeta** y **Copiar ruta**. Una barra en movimiento indica que hay trabajo en segundo plano. **Registro de actividad** muestra u oculta el registro de esta sesión. |
 
 El **Registro de actividad** lista lo que pasó en esta sesión: proyecto cargado, certificados creados, avisos y errores. Se abre solo cuando hay un error. **Limpiar registro** lo vacía; no cambia el registro de certificados del proyecto.
 
-Ctrl+1 a Ctrl+7 abren las pantallas en el orden de la barra lateral; las flechas Arriba y Abajo recorren la barra lateral cuando tiene el foco del teclado.
+Ctrl+1 a Ctrl+8 abren las pantallas en el orden de la barra lateral; las flechas Arriba y Abajo recorren la barra lateral cuando tiene el foco del teclado.
 
 <a id="overview"></a>
 ### Resumen
@@ -214,6 +215,25 @@ Para usarlo:
 Un certificado de usuario revocado aparece en la CRL como cualquier otro, así que hay que instalar la CRL nueva en el servidor después de revocarlo.
 
 No hay un tipo aparte para un certificado combinado de cliente y servidor: un certificado de **servidor** ya lleva serverAuth y clientAuth, así que el mismo certificado sirve cuando un servidor también se conecta a otros servidores como cliente.
+
+<a id="signing-a-device-request-csr"></a>
+## Firmar la solicitud de un equipo (CSR)
+
+Algunos equipos crean su propio par de claves y solo exportan una solicitud de firma de certificado (CSR, PKCS#10): un archivo `.csr`, `.req`, `.p10`, `.pem` o `.der`. La clave privada nunca sale del equipo. La pantalla **Firmar solicitudes** firma esa solicitud con la CA del proyecto; después se importa el certificado (y el certificado de la CA y la CRL) en el equipo.
+
+1. En el equipo, configurar su ApplicationUri, nombres de host y direcciones IP, y exportar la solicitud. Muchos productos tienen un botón "Create CSR" o "Certificate request" en la configuración de seguridad OPC UA.
+2. Hacer clic en **Examinar CSR...** y elegir el archivo, o escribir su ruta en **Archivo de solicitud (CSR)**. La pantalla muestra lo que pide la solicitud: el sujeto, la clave, el ApplicationUri, los nombres de host y las direcciones IP. Una solicitud modificada después de que el equipo la firmó se rechaza.
+3. Elegir el **Tipo de certificado**: servidor, cliente o usuario. Define el Extended Key Usage, igual que en las otras pantallas.
+4. Revisar la **Validez (días)**, la **Carpeta** de salida (la carpeta del proyecto para ese tipo) y el **Formato de exportación**; la mayoría de los equipos importan DER.
+5. Hacer clic en **Firmar solicitud**. Solo se escribe el certificado, con el nombre del Common Name de la solicitud. Aparece en el registro de certificados como cualquier otro y se puede revocar igual.
+
+Qué contiene el certificado:
+
+| Sale de la solicitud | Lo decide la CA |
+|---|---|
+| La clave pública, el sujeto y el SAN (ApplicationUri, nombres de host, direcciones IP) | La validez, el KeyUsage según el tipo de clave, el Extended Key Usage del tipo, los identificadores de clave y `CA:FALSE`. Las demás extensiones de la solicitud se ignoran. |
+
+Una solicitud de servidor o de cliente debe tener Common Name y exactamente un ApplicationUri; si no, corregirla en el equipo y exportarla de nuevo. Para un certificado de usuario el SAN de la solicitud se deja fuera, con un aviso. La clave debe ser RSA o una de las curvas ECC de OPC UA, y debería coincidir con el tipo de clave de la CA (ver [Elegir el tipo de clave](#choosing-a-key-type)).
 
 <a id="issuing-certificates-in-batch"></a>
 ## Emitir certificados por lotes
@@ -370,7 +390,7 @@ Otros atajos:
 
 | Tecla | Dónde | Acción |
 |---|---|---|
-| Ctrl+1 a Ctrl+7 | Ventana principal | Abren las pantallas en el orden de la barra lateral. |
+| Ctrl+1 a Ctrl+8 | Ventana principal | Abren las pantallas en el orden de la barra lateral. |
 | Intro | Un campo de un formulario | Crea el certificado (o la CA, o el proyecto). |
 | Ctrl+Mayús+O | Ventana principal | Abre la carpeta del último archivo mostrado en la barra de estado. |
 | F1 | En cualquier lugar | Abre el manual en la pantalla o el campo actual. |
@@ -467,7 +487,7 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 
 | Mensaje o problema | Causa y solución |
 |---|---|
-| Servidores, Clientes, Usuarios y Lotes están desactivados en la barra lateral | El proyecto no tiene CA. Crearla en la pantalla CA. |
+| Servidores, Clientes, Usuarios, Firmar solicitudes y Lotes están desactivados en la barra lateral | El proyecto no tiene CA. Crearla en la pantalla CA. |
 | "A CA already exists ... immutable" | La carpeta de la CA ya tiene una CA. Crear un proyecto nuevo para otra CA. |
 | "Country must be a two-letter code" | Usar un código de dos letras, como `AR`. |
 | "exactly one URI: SAN entry" | Escribir el ApplicationUri una sola vez. No agregar otro `URI:` en el CSV. |
