@@ -25,3 +25,7 @@ Rules:
 ## Regenerating the exports
 
 The SVG files are the sources. After changing one, export the PNG files at the same sizes (for example with Inkscape: `inkscape app-icon.svg -w 256 -o app-icon-256.png`) and rebuild the `.ico` from the PNG files (for example with Pillow: `Image.save("app-icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])`). `tests/test_brand.py` checks that every file is present and that the icon has all its sizes.
+
+## Widget theme
+
+The widgets use the Sun Valley theme (`sv-ttk`, MIT licence), which draws accent buttons, check boxes, radio buttons, switches, and progress bars from one PNG sprite sheet per theme in the Windows blue. `opcuacertmanager/ui/assets/spritesheet_light.png` and `spritesheet_dark.png` are those sheets with the blue replaced by graphite `#334155` (light) and slate `#CBD5E1` (dark), keeping the hover, pressed, and focus steps. They are made by `python tools/brand_sprites.py` (needs Pillow, a development dependency) from the installed `sv-ttk`; run it again after upgrading `sv-ttk`. If the layout of a future `sv-ttk` differs, the application keeps the stock blue images instead of showing broken ones.

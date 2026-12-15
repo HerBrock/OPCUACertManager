@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 from pathlib import Path
 from tkinter import messagebox, ttk
+from typing import Any
 
 from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
@@ -17,19 +19,10 @@ from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED
 from opcuacertmanager.ui.views.base import View
 from opcuacertmanager.ui.widgets import Form
+from opcuacertmanager.utils import validation
+from opcuacertmanager.utils.i18n import tr
 
-
-def read_positive_int(root: tk.Misc, entry: ttk.Entry, field_name: str) -> int | None:
-    """Read a positive integer from an entry, showing an error otherwise."""
-    try:
-        value = int(entry.get().strip())
-    except ValueError:
-        messagebox.showerror("Invalid Value", f"{field_name} must be an integer.", parent=root)
-        return None
-    if value <= 0:
-        messagebox.showerror("Invalid Value", f"{field_name} must be greater than zero.", parent=root)
-        return None
-    return value
+CA_HELP_ANCHOR = "creating-a-project-and-its-ca"
 
 
 def describe_public_key(key: PublicKeyTypes) -> str:
@@ -41,10 +34,136 @@ def describe_public_key(key: PublicKeyTypes) -> str:
     return type(key).__name__
 
 
+def subject_summary(country: str, state: str, locality: str, organization: str) -> str:
+    """One-line summary of subject fields, such as ``ES · Madrid · Madrid · MyCompany``."""
+    parts = [value.strip() for value in (country, state, locality, organization) if value.strip()]
+    return " · ".join(parts) or tr("summary.empty")
+
+
+class CAForm:
+    """The fields of a new CA, used by the CA screen and the new-project dialog.
+
+    Args:
+        parent: Where the form goes.
+        config: Project configuration with the default values.
+        on_change: Called with True or False (form valid) after every change.
+        on_help: Opens the manual at an anchor.
+        folder: The CA folder; when given, an Output section lets the user change it.
+        browse: Called by the folder's Browse button.
+    """
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        config: dict[str, Any],
+        on_change: Callable[[bool], None] | None = None,
+        on_help: Callable[[str], None] | None = None,
+        folder: Path | None = None,
+        browse: Callable[[], None] | None = None,
+    ) -> None:
+        anchors = dict.fromkeys(
+            (
+                "help.ca.common_name",
+                "help.field.organization",
+                "help.field.country",
+                "help.field.state",
+                "help.field.locality",
+                "help.ca.validity",
+                "help.field.key_size",
+                "help.ca.protect_key",
+                "help.ca.folder",
+            ),
+            CA_HELP_ANCHOR,
+        )
+        form = self.form = Form(parent, on_change=on_change, on_help=on_help, help_anchors=anchors)
+        form.section(tr("section.identity"))
+        self.common_name = form.entry(
+            "common_name",
+            tr("field.common_name"),
+            config.get("common_name_ca", ""),
+            validation.common_name,
+            "help.ca.common_name",
+        )
+        self.organization = form.entry(
+            "organization",
+            tr("field.organization"),
+            config.get("organization", ""),
+            validation.max_length(validation.MAX_ORGANIZATION),
+            "help.field.organization",
+        )
+        self.country = form.entry(
+            "country", tr("field.country"), config.get("country", ""), validation.country, "help.field.country", 6
+        )
+        self.state = form.entry(
+            "state",
+            tr("field.state"),
+            config.get("state", ""),
+            validation.max_length(validation.MAX_LOCALITY),
+            "help.field.state",
+        )
+        self.locality = form.entry(
+            "locality",
+            tr("field.locality"),
+            config.get("locality", ""),
+            validation.max_length(validation.MAX_LOCALITY),
+            "help.field.locality",
+        )
+        form.section(tr("section.key_validity"), self.key_summary, expanded=False)
+        self.validity = form.entry(
+            "validity",
+            tr("field.validity_days"),
+            config.get("validity_days_ca", 3650),
+            validation.positive_days,
+            "help.ca.validity",
+            10,
+        )
+        self.key_size = form.key_size(config.get("key_size_ca", 2048))
+        self.protect_key = form.checkbox(tr("field.protect_ca_key"), True, "help.ca.protect_key")
+        self.folder: tk.StringVar | None = None
+        if folder is not None:
+            form.section(tr("section.output"), lambda: str(self.folder.get() if self.folder else ""), expanded=False)
+            self.folder = form.folder(tr("field.ca_folder"), folder, browse or (lambda: None), "help.ca.folder")
+
+    def key_summary(self) -> str:
+        protected = tr("summary.key_protected" if self.protect_key.get() else "summary.key_not_protected")
+        return tr("summary.key", size=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
+
+    def values(self) -> dict[str, Any]:
+        """Keyword arguments for :func:`opcuacertmanager.core.ca.create_ca` (without folder and password)."""
+        return {
+            "key_size": int(self.key_size.get()),
+            "country_name": self.country.get().strip().upper(),
+            "state_name": self.state.get().strip(),
+            "locality_name": self.locality.get().strip(),
+            "organization_name": self.organization.get().strip(),
+            "common_name": self.common_name.get().strip(),
+            "validity_days": int(self.validity.get().strip()),
+        }
+
+    def ask_key_password(self, parent: tk.Misc) -> tuple[bool, str | None]:
+        """Ask for the CA key password if the box is ticked. Returns (go on, password)."""
+        if not self.protect_key.get():
+            return True, None
+        password = dialogs.ask_new_password(parent, tr("password.ca_key_title"), tr("password.ca_key_prompt"))
+        return password is not None, password
+
+
+def log_new_ca(project_path: Path, result: dict[str, Any]) -> None:
+    log_certificate(
+        project_path,
+        "ca_cert",
+        "ca",
+        result["ca_cert_path"],
+        result["expires_at"],
+        result["subject"],
+        result["issuer"],
+        "created",
+    )
+
+
 class CAView(View):
     key = "ca"
-    title = "CA Certificate"
-    title_key = "tabs.ca"
+    title_key = "nav.ca"
     help_anchor = "ca-certificate-tab"
 
     def build(self) -> None:
@@ -63,126 +182,124 @@ class CAView(View):
 
     # ------------------------------------------------------------ no CA yet
     def _build_form(self) -> None:
-        config = self.context.config
-        form = Form(self.frame)
-        form.frame.pack(fill="both", expand=True)
-        form.heading("Certificate Authority (CA)")
-        self.folder = form.folder(
-            "CA Folder:",
-            self.context.ca_folder,
-            lambda: self.context.browse_folder(self.folder, "Select CA Certificate Folder", "ca_folder"),
+        self.page_title(tr("ca.new_title"), tr("ca.new_subtitle"))
+        self.ca_form = CAForm(
+            self.body,
+            self.context.config,
+            on_change=self._on_form_change,
+            on_help=self.open_help,
+            folder=self.context.ca_folder,
+            browse=lambda: (
+                self.context.browse_folder(self.ca_form.folder, tr("dialog.select_ca_folder"), "ca_folder")
+                if self.ca_form.folder
+                else None
+            ),
         )
-        self.country = form.entry("Country (2 letters):", config.get("country", "ES"))
-        self.state = form.entry("State / Province:", config.get("state", "Madrid"))
-        self.locality = form.entry("Locality:", config.get("locality", "Madrid"))
-        self.organization = form.entry("Organization:", config.get("organization", "MiEmpresa"))
-        self.common_name = form.entry("Common Name (CN):", config.get("common_name_ca", "MiCA OPC UA"))
-        self.validity = form.entry("Validity (days):", config.get("validity_days_ca", 3650), 12)
-        self.key_size = form.key_size(config.get("key_size_ca", 2048))
-        self.protect_key = form.checkbox("Protect the CA private key with a password (recommended)", True)
-        form.button("Create CA Certificate", self.create_ca)
+        self.form = self.ca_form.form
+        self.form.frame.pack(fill="x")
+        buttons = self.form.end_sections()
+        self.create_button = ttk.Button(
+            buttons, text=tr("buttons.create_ca"), style=theme.ACCENT_BUTTON, command=self.create_ca
+        )
+        self.create_button.pack(side="right")
+        self.form_hint = ttk.Label(buttons, text="", style=theme.MUTED)
+        self.form_hint.pack(side="right", padx=theme.PAD_LARGE)
+        self.form.refresh()
+
+    def _on_form_change(self, valid: bool) -> None:
+        if not hasattr(self, "create_button"):
+            return
+        busy = self.context.busy
+        self.create_button.configure(state="normal" if valid and not busy else "disabled")
+        errors = len(self.form.errors)
+        self.form_hint.configure(text=tr("form.fix_fields", count=errors) if errors else "")
 
     def create_ca(self) -> None:
-        """Create the project's immutable CA from the form."""
+        """Create the project's immutable CA from the form, in the background."""
         if self.context.has_ca():
-            messagebox.showerror("CA Already Exists", "The CA is immutable and cannot be recreated.", parent=self.root)
+            messagebox.showerror(tr("ca.exists_title"), tr("ca.exists_message"), parent=self.root)
             return
-        validity = read_positive_int(self.root, self.validity, "CA validity")
-        common_name = self.common_name.get().strip()
-        if validity is None or not common_name:
-            messagebox.showerror(
-                "Invalid CA Data", "Common Name and a positive validity are required.", parent=self.root
-            )
+        if not self.form.refresh() or self.context.busy:
             return
-        key_password = None
-        if self.protect_key.get():
-            key_password = dialogs.ask_new_password(
-                self.root,
-                "CA Key Password",
-                "Choose a password for the CA private key. You will need it to issue and revoke certificates. It cannot be recovered.",
-            )
-            if key_password is None:
+        go_on, key_password = self.ca_form.ask_key_password(self.root)
+        if not go_on:
+            return
+        values = self.ca_form.values()
+        folder = Path(self.ca_form.folder.get()) if self.ca_form.folder else self.context.ca_folder
+        self.create_button.configure(state="disabled")
+
+        def done(result: dict[str, Any]) -> None:
+            if not result.get("success"):
+                self.form.refresh()
+                messagebox.showerror(
+                    tr("ca.error_title"), result.get("error") or tr("errors.unknown"), parent=self.root
+                )
                 return
-        result = create_ca(
-            ca_folder=Path(self.folder.get()),
-            key_size=int(self.key_size.get()),
-            country_name=self.country.get().strip(),
-            state_name=self.state.get().strip(),
-            locality_name=self.locality.get().strip(),
-            organization_name=self.organization.get().strip(),
-            common_name=common_name,
-            validity_days=validity,
-            key_password=key_password,
+            log_new_ca(self.context.project_path, result)
+            self.context.remember_ca_password(key_password)
+            self.context.report(tr("ca.created"), "success", result["ca_cert_path"])
+            self.rebuild()
+            self.context.emit(CA_CREATED)
+            self.context.emit(LOG_CHANGED)
+
+        self.context.run_task(
+            lambda: create_ca(ca_folder=folder, key_password=key_password, **values),
+            done,
+            message=tr("ca.creating", size=values["key_size"]),
         )
-        if not result.get("success"):
-            messagebox.showerror("CA Error", result.get("error", "Unknown error"), parent=self.root)
-            return
-        log_certificate(
-            self.context.project_path,
-            "ca_cert",
-            "ca",
-            result["ca_cert_path"],
-            result["expires_at"],
-            result["subject"],
-            result["issuer"],
-            "created",
-        )
-        self.context.remember_ca_password(key_password)
-        self.context.log("CA certificate created successfully.", "success")
-        self.rebuild()
-        self.context.emit(CA_CREATED)
-        self.context.emit(LOG_CHANGED)
 
     # ------------------------------------------------------------- CA exists
     def _build_info(self) -> None:
         ca_folder = self.context.ca_folder
-        container = ttk.Frame(self.frame, padding=theme.PAD)
-        container.pack(fill="both", expand=True)
-        ttk.Label(container, text="Certificate Authority (CA)", style=theme.HEADING).pack(
-            anchor="w", padx=theme.PAD, pady=(theme.PAD, theme.PAD_LARGE)
-        )
-        info = ttk.LabelFrame(container, text="CA Information (immutable)", padding=theme.PAD_LARGE)
-        info.pack(fill="x", padx=theme.PAD)
+        self.page_title(tr("ca.title"), tr("ca.subtitle"))
+        info = ttk.Frame(self.body)
+        info.pack(fill="x")
         crl = None
         try:
             cert = x509.load_pem_x509_certificate((ca_folder / "ca_cert.pem").read_bytes())
             crl = load_crl(ca_folder)
-            protected = "password-protected" if ca_key_is_encrypted(ca_folder) else "NOT password-protected"
+            protected = tr("ca.key_protected" if ca_key_is_encrypted(ca_folder) else "ca.key_not_protected")
             rows = [
-                ("Subject", format_name(cert.subject)),
-                ("Valid", f"{cert.not_valid_before_utc:%Y-%m-%d} to {cert.not_valid_after_utc:%Y-%m-%d}"),
-                ("Key", f"{describe_public_key(cert.public_key())}, {protected}"),
+                (tr("ca.row.subject"), format_name(cert.subject)),
                 (
-                    "Revocation list",
-                    f"{CRL_PEM_FILE} ({len(list(crl))} revoked)"
-                    if crl is not None
-                    else "missing. Click 'Create CRL' to publish one.",
+                    tr("ca.row.valid"),
+                    tr(
+                        "ca.valid_range",
+                        start=f"{cert.not_valid_before_utc:%Y-%m-%d}",
+                        end=f"{cert.not_valid_after_utc:%Y-%m-%d}",
+                    ),
                 ),
-                ("Folder", str(ca_folder)),
+                (tr("ca.row.key"), f"{describe_public_key(cert.public_key())}, {protected}"),
+                (
+                    tr("ca.row.crl"),
+                    tr("ca.crl_status", file=CRL_PEM_FILE, count=len(list(crl)))
+                    if crl is not None
+                    else tr("ca.crl_missing"),
+                ),
+                (tr("ca.row.folder"), str(ca_folder)),
             ]
             for index, (label, value) in enumerate(rows):
-                ttk.Label(info, text=f"{label}:", style=theme.MUTED).grid(
-                    row=index, column=0, sticky="nw", padx=(0, theme.PAD), pady=2
+                ttk.Label(info, text=label, style=theme.MUTED).grid(
+                    row=index, column=0, sticky="nw", padx=(0, theme.PAD_LARGE), pady=3
                 )
-                ttk.Label(info, text=value, wraplength=640).grid(row=index, column=1, sticky="w", pady=2)
+                ttk.Label(info, text=value, wraplength=620, justify="left").grid(
+                    row=index, column=1, sticky="w", pady=3
+                )
         except Exception as error:  # noqa: BLE001 - show whatever can be shown
-            ttk.Label(info, text=f"CA at {ca_folder} cannot be read: {error}", style=theme.ERROR).grid(
-                row=0, column=0, sticky="w"
-            )
-        buttons = ttk.Frame(container)
-        buttons.pack(pady=theme.PAD_LARGE)
-        ttk.Button(buttons, text="Open CA Folder", command=lambda: dialogs.open_in_file_manager(ca_folder)).pack(
-            side="left", padx=theme.PAD_SMALL
+            ttk.Label(
+                info, text=tr("ca.unreadable", folder=ca_folder, error=error), style=theme.ERROR, wraplength=700
+            ).grid(row=0, column=0, sticky="w")
+        buttons = ttk.Frame(self.body)
+        buttons.pack(fill="x", pady=theme.PAD_LARGE)
+        ttk.Button(
+            buttons, text=tr("buttons.open_ca_folder"), command=lambda: dialogs.open_in_file_manager(ca_folder)
+        ).pack(side="left", padx=(0, theme.PAD))
+        ttk.Button(
+            buttons, text=tr("buttons.create_crl" if crl is None else "buttons.resign_crl"), command=self.refresh_crl
+        ).pack(side="left")
+        ttk.Label(self.body, text=tr("ca.install_hint"), style=theme.MUTED, wraplength=720, justify="left").pack(
+            anchor="w"
         )
-        ttk.Button(buttons, text="Create CRL" if crl is None else "Re-sign CRL", command=self.refresh_crl).pack(
-            side="left", padx=theme.PAD_SMALL
-        )
-        ttk.Label(
-            container,
-            text="Install ca_cert.pem and ca_crl.pem (or .crl) in the trusted issuers list of every OPC UA application.",
-            style=theme.MUTED,
-            wraplength=760,
-        ).pack(padx=theme.PAD)
 
     def refresh_crl(self) -> None:
         """Create or re-sign the CRL."""
@@ -192,7 +309,7 @@ class CAView(View):
         try:
             path = refresh_crl(self.context.ca_folder, password)
         except Exception as error:  # noqa: BLE001
-            messagebox.showerror("CRL Error", str(error), parent=self.root)
+            messagebox.showerror(tr("ca.crl_error"), str(error), parent=self.root)
             return
-        self.context.log(f"CRL published: {path}", "success")
+        self.context.report(tr("ca.crl_published", path=path), "success", path)
         self.context.emit(CA_CHANGED)

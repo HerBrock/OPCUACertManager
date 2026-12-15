@@ -22,6 +22,9 @@ def isolated_app_files(tmp_path_factory: pytest.TempPathFactory, monkeypatch: py
         lambda: app_dir / "recent_projects.json",
     )
     monkeypatch.setattr("opcuacertmanager.utils.config.get_config_path", lambda: app_dir / "config.json")
+    from opcuacertmanager.utils.i18n import set_language
+
+    set_language("en")  # the translator is shared by the whole process
     return app_dir
 
 

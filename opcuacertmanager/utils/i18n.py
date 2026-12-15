@@ -205,6 +205,24 @@ def _(key: str, default: str | None = None) -> str:
     return translator._(key, default)
 
 
+def tr(key: str, **values: object) -> str:
+    """Return the text for ``key`` in the current language, with ``{name}`` fields filled in.
+
+    Every key must exist in ``locales/en.json`` (a test checks it); a missing
+    translation falls back to English.
+
+    Example:
+        ``tr("status.created", name="server.pem")``
+    """
+    text = get_translator().get(key)
+    return text.format(**values) if values else text
+
+
+def current_language() -> str:
+    """Return the code of the language in use, such as ``en`` or ``es``."""
+    return get_translator().lang_code
+
+
 def set_language(lang_code: str) -> None:
     """
     Set global language for translations.

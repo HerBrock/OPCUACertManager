@@ -9,7 +9,7 @@ from tkinter import messagebox, ttk
 
 from opcuacertmanager.ui import theme
 from opcuacertmanager.utils.config import load_config, save_config
-from opcuacertmanager.utils.i18n import get_translator, set_language
+from opcuacertmanager.utils.i18n import get_translator, set_language, tr
 
 EXPORT_FORMATS = ("PEM", "DER")
 
@@ -22,43 +22,39 @@ class SettingsDialog:
         self.on_settings_changed = on_settings_changed
         self.config = load_config()
         self.translator = get_translator(self.config.get("language", "en"))
-        t = self.translator.get
 
         self.dialog = tk.Toplevel(parent)
-        self.dialog.title(t("settings.dialog.title", "Settings"))
+        self.dialog.title(tr("settings.dialog.title"))
         self.dialog.resizable(False, False)
         self.dialog.transient(parent.winfo_toplevel())
 
         frame = ttk.Frame(self.dialog, padding=theme.PAD_LARGE)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text=t("settings.dialog.title", "Settings"), style=theme.HEADING).pack(
+        ttk.Label(frame, text=tr("settings.dialog.title"), style=theme.HEADING).pack(
             anchor="w", pady=(0, theme.PAD_LARGE)
         )
 
         # Appearance
-        self.theme_names = {
-            mode: t(f"theme.{mode}", default)
-            for mode, default in (("system", "Same as Windows"), ("light", "Light Mode"), ("dark", "Dark Mode"))
-        }
+        self.theme_names = {mode: tr(f"theme.{mode}") for mode in theme.THEME_MODES}
         current_theme = self.config.get("theme", theme.DEFAULT_MODE)
         self.theme_var = tk.StringVar(value=self.theme_names.get(current_theme, self.theme_names["system"]))
         self._combo(
             frame,
-            t("settings.appearance", "Appearance"),
-            t("settings.theme", "Theme") + ":",
+            tr("settings.appearance"),
+            tr("settings.theme"),
             self.theme_var,
             tuple(self.theme_names.values()),
         )
 
         # Language
         languages = self.translator.get_available_languages()
-        self.language_names = {item["code"]: f"{item['code']} - {item['name']}" for item in languages}
+        self.language_names = {item["code"]: item["name"] for item in languages}
         current_language = self.config.get("language", "en")
         self.language_var = tk.StringVar(value=self.language_names.get(current_language, current_language))
         self._combo(
             frame,
-            t("settings.language", "Language"),
-            t("settings.language_select", "Language:"),
+            tr("settings.language"),
+            tr("settings.language_select"),
             self.language_var,
             tuple(self.language_names.values()),
         )
@@ -67,18 +63,18 @@ class SettingsDialog:
         self.export_format_var = tk.StringVar(value=self.config.get("default_export_format", "PEM"))
         self._combo(
             frame,
-            t("settings.export", "Certificate Export"),
-            t("settings.export_format", "Default Format:"),
+            tr("settings.export"),
+            tr("settings.export_format"),
             self.export_format_var,
             EXPORT_FORMATS,
         )
 
         buttons = ttk.Frame(frame)
         buttons.pack(fill="x", pady=(theme.PAD_LARGE, 0))
-        ttk.Button(buttons, text=t("settings.save", "Save"), command=self._on_save, style=theme.ACCENT_BUTTON).pack(
+        ttk.Button(buttons, text=tr("settings.save"), command=self._on_save, style=theme.ACCENT_BUTTON).pack(
             side="right", padx=theme.PAD_SMALL
         )
-        ttk.Button(buttons, text=t("settings.cancel", "Cancel"), command=self.dialog.destroy).pack(
+        ttk.Button(buttons, text=tr("settings.cancel"), command=self.dialog.destroy).pack(
             side="right", padx=theme.PAD_SMALL
         )
         self.dialog.bind("<Escape>", lambda _event: self.dialog.destroy())
@@ -107,7 +103,6 @@ class SettingsDialog:
         return {"theme": theme_mode, "language": language, "default_export_format": self.export_format_var.get()}
 
     def _on_save(self) -> None:
-        t = self.translator.get
         try:
             settings = self.selected()
             self.config.update(settings)
@@ -115,8 +110,8 @@ class SettingsDialog:
             set_language(settings["language"])
         except Exception as error:  # noqa: BLE001 - report any problem writing the file
             messagebox.showerror(
-                t("settings.error", "Error"),
-                f"{t('settings.error_save', 'Error saving settings:')}\n\n{error}",
+                tr("settings.error"),
+                tr("settings.error_save", error=error),
                 parent=self.dialog,
             )
             return

@@ -1,128 +1,360 @@
 {
   "app": {
-    "title": "OPC UA Certificate Manager",
-    "version": "Version"
+    "title": "OPC UA Certificate Manager"
   },
   "menu": {
-    "files": "Files",
-    "options": "Options",
+    "files": "File",
     "help": "Help",
     "new_project": "New Project",
     "open_project": "Open Project...",
     "recent_projects": "Recent Projects",
+    "no_recent": "No recent projects",
     "exit": "Exit",
-    "settings": "Settings...",
-    "language": "Language",
-    "documentation": "Documentation",
+    "screen_help": "Help for This Screen",
     "user_manual": "User Manual",
-    "view_logs": "View Logs",
     "about": "About..."
-  },
-  "settings": {
-    "dialog": {
-      "title": "Settings"
-    },
-    "appearance": "Appearance",
-    "theme": "Theme",
-    "language": "Language",
-    "language_select": "Language:",
-    "export": "Certificate Export",
-    "export_format": "Default Format:",
-    "save": "Save",
-    "cancel": "Cancel",
-    "saved": "Settings Saved",
-    "saved_message": "Settings have been saved successfully.\n\nLanguage change will take effect on next restart.",
-    "error": "Error",
-    "error_save": "Error saving settings:"
-  },
-  "theme": {
-    "system": "Same as Windows",
-    "light": "Light Mode",
-    "dark": "Dark Mode"
-  },
-  "lang": {
-    "en": "English",
-    "es": "Español",
-    "de": "Deutsch",
-    "fr": "Français",
-    "pt": "Português",
-    "it": "Italiano"
-  },
-  "tabs": {
-    "ca": "CA Certificate",
-    "server": "Server Certificate",
-    "client": "Client Certificate",
-    "batch": "Batch Certificates",
-    "log": "📋 Certificate Log"
-  },
-  "labels": {
-    "country": "Country:",
-    "state": "State / Province:",
-    "locality": "Locality:",
-    "organization": "Organization:",
-    "common_name": "Common Name (CN):",
-    "validity_days": "Validity (days):",
-    "key_size": "Key size:",
-    "san": "SAN (one per line):",
-    "folder": "Folder:",
-    "browse": "Browse...",
-    "create": "Create",
-    "certificate": "Certificate"
-  },
-  "buttons": {
-    "create_ca": "Create CA Certificate",
-    "create_server": "Create Server Certificate",
-    "create_client": "Create Client Certificate",
-    "start_batch": "Start Batch Generation",
-    "import_csv": "Import CSV",
-    "browse_csv": "Browse CSV...",
-    "refresh": "Refresh",
-    "export_csv": "Export to CSV...",
-    "clear_log": "Clear Log"
-  },
-  "messages": {
-    "ca_required": "CA Required",
-    "ca_required_message": "This project does not have a Certificate Authority (CA).\n\nYou must create a CA before generating server or client certificates.\n\nThe CA will be immutable once created.",
-    "ca_exists": "CA already exists. Cannot create a new CA for this project.",
-    "ca_immutable": "✓ CA is immutable and cannot be modified or recreated.",
-    "batch_complete": "Batch completed: {successes} successes, {failures} failures",
-    "log_cleared": "Log cleared.",
-    "export_success": "Export Successful",
-    "export_success_message": "Certificate log exported to:\n\n{path}",
-    "export_failed": "Export Failed",
-    "export_failed_message": "Error exporting log:\n\n{error}",
-    "overwrite": "Certificate Already Exists",
-    "overwrite_message": "The {type} certificate already exists:\n\n{path}\n\nYes: overwrite the existing certificate.\nNo: skip this operation.\nCancel: cancel this operation."
-  },
-  "errors": {
-    "invalid_value": "Invalid Value",
-    "integer_required": "{field} must be an integer.",
-    "positive_required": "{field} must be greater than zero.",
-    "ca_not_found": "CA not found",
-    "ca_not_found_message": "Certificate Authority files not found. Please create a CA first."
-  },
-  "batch": {
-    "type": "Certificate Type:",
-    "output_folder": "Output Folder:",
-    "csv_file": "CSV File:",
-    "csv_format": "CSV format: cert_name;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size",
-    "preview": "Certificate List Preview",
-    "name": "Certificate Name",
-    "quantity": "Quantity",
-    "status": "Status"
-  },
-  "log": {
-    "title": "Certificate Log",
-    "history": "Certificate History",
-    "timestamp": "Timestamp",
-    "name": "Certificate Name",
-    "type": "Type",
-    "status": "Status",
-    "expiry": "Expiration Date",
-    "subject": "Subject"
   },
   "about": {
     "title": "About OPC UA Certificate Manager",
-    "description": "A professional X.509 certificate manager\nfor OPC UA environments.\n\nCreated for learning purposes.\n\nLicense: MIT"
+    "message": "OPC UA Certificate Manager\n\nVersion: {version}\n\nAn X.509 certificate manager for OPC UA applications.\n\nLicense: GNU AGPL-3.0"
+  },
+  "settings": {
+    "dialog": {
+      "title": "Preferences"
+    },
+    "appearance": "Appearance",
+    "theme": "Theme:",
+    "language": "Language",
+    "language_select": "Language:",
+    "export": "Certificate Export",
+    "export_format": "Default format:",
+    "save": "Save",
+    "cancel": "Cancel",
+    "error": "Error",
+    "error_save": "The settings could not be saved:\n\n{error}"
+  },
+  "theme": {
+    "system": "Same as Windows",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "nav": {
+    "overview": "Overview",
+    "ca": "CA",
+    "server": "Servers",
+    "client": "Clients",
+    "batch": "Batch",
+    "log": "Certificate Log",
+    "needs_ca": "Create the project CA first.",
+    "preferences": "Preferences"
+  },
+  "header": {
+    "ca": "CA: {name}",
+    "no_ca": "No CA"
+  },
+  "ca_state": {
+    "missing": "not created yet",
+    "unreadable": "cannot be read",
+    "valid_until": "valid until {date}",
+    "expiring_until": "expires soon, on {date}",
+    "expired_until": "expired on {date}"
+  },
+  "kind": {
+    "server": "server",
+    "client": "client",
+    "ca": "CA"
+  },
+  "buttons": {
+    "activity_log": "Activity Log",
+    "browse": "Browse...",
+    "browse_csv": "Browse CSV...",
+    "cancel": "Cancel",
+    "cancel_batch": "Stop",
+    "clear_log": "Clear Log",
+    "copy_path": "Copy Path",
+    "create_ca": "Create CA",
+    "create_client": "Create Client Certificate",
+    "create_crl": "Create CRL",
+    "create_project": "Create Project",
+    "create_server": "Create Server Certificate",
+    "csv_help": "CSV Format Help",
+    "export_csv": "Export to CSV...",
+    "import_csv": "Import CSV",
+    "new_batch": "Batch from CSV",
+    "new_client": "New Client Certificate",
+    "new_project": "Create New Project",
+    "new_server": "New Server Certificate",
+    "ok": "OK",
+    "open": "Open",
+    "open_ca_folder": "Open CA Folder",
+    "open_folder": "Open Folder",
+    "open_project": "Open Existing Project",
+    "refresh": "Refresh",
+    "resign_crl": "Re-sign CRL",
+    "revoke_selected": "Revoke Selected...",
+    "save_defaults": "Save as Project Defaults",
+    "save_sample_csv": "Save Sample CSV...",
+    "start_batch": "Start Batch Generation",
+    "suggest_uri": "Suggest from Common Name",
+    "user_manual": "User Manual (F1)"
+  },
+  "section": {
+    "identity": "Identity",
+    "subject": "Subject",
+    "key_validity": "Key and validity",
+    "output": "Output"
+  },
+  "field": {
+    "application_uri": "ApplicationUri",
+    "ca_folder": "CA folder",
+    "common_name": "Common Name (CN)",
+    "country": "Country",
+    "create_pfx": "Also create a .pfx file (PKCS#12, for Windows products)",
+    "export_format": "Export format",
+    "file_extension": "File extension",
+    "folder": "Folder",
+    "host_names": "Host names",
+    "ip_addresses": "IP addresses",
+    "key_size": "Key size",
+    "locality": "Locality",
+    "organization": "Organization",
+    "parent_folder": "Parent folder",
+    "project_name": "Project name",
+    "protect_ca_key": "Protect the CA private key with a password (recommended)",
+    "protect_key": "Protect the private key with a password",
+    "state": "State / Province",
+    "validity_days": "Validity (days)"
+  },
+  "hint": {
+    "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas."
+  },
+  "summary": {
+    "empty": "(empty)",
+    "key": "RSA {size} · {days} days",
+    "key_protected": "key protected by a password",
+    "key_not_protected": "key not protected",
+    "with_pfx": "with .pfx",
+    "no_pfx": "no .pfx"
+  },
+  "form": {
+    "fix_fields": "Fix {count} field(s) to continue."
+  },
+  "validation": {
+    "required": "Required.",
+    "too_long": "At most {limit} characters.",
+    "country": "Use a two-letter country code, such as ES or AR.",
+    "positive_integer": "Enter a whole number greater than zero.",
+    "too_many_days": "At most {limit} days.",
+    "uri": "Enter a URI with a scheme, such as urn:server.local:Product.",
+    "uri_spaces": "A URI cannot contain spaces.",
+    "host_name": "\"{value}\" is not a valid host name.",
+    "ip_in_host_names": "\"{value}\" is an IP address: put it in IP addresses.",
+    "ip_address": "\"{value}\" is not an IP address.",
+    "project_name": "A project name cannot contain \\ / : * ? \" < > |",
+    "folder_missing": "The folder does not exist."
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "The state of the project at a glance.",
+    "ca": "Certificate Authority",
+    "no_ca": "Create the CA before issuing certificates.",
+    "days": "{days} days left",
+    "expired": "expired",
+    "count": {
+      "server": "Server certificates",
+      "client": "Client certificates",
+      "revoked": "Revoked"
+    },
+    "expiring": "Expiring in the next {days} days",
+    "nothing_expiring": "No certificate expires soon.",
+    "col": {
+      "left": "Time left"
+    },
+    "recent": "Recent activity",
+    "no_activity": "Nothing has been issued yet."
+  },
+  "ca": {
+    "title": "Certificate Authority",
+    "subtitle": "The CA signs every certificate of the project. It cannot be changed or created again.",
+    "new_title": "Create the project CA",
+    "new_subtitle": "The CA signs every certificate of the project and cannot be changed later. Only the Common Name is required; the other sections have sensible defaults.",
+    "row": {
+      "subject": "Subject",
+      "valid": "Valid",
+      "key": "Key",
+      "crl": "Revocation list",
+      "folder": "Folder"
+    },
+    "valid_range": "{start} to {end}",
+    "key_protected": "password-protected",
+    "key_not_protected": "NOT password-protected",
+    "crl_status": "{file} ({count} revoked)",
+    "crl_missing": "missing. Click Create CRL to publish one.",
+    "unreadable": "The CA in {folder} cannot be read: {error}",
+    "install_hint": "Install ca_cert.pem and ca_crl.pem (or .crl) in the trusted issuers list of every OPC UA application.",
+    "exists_title": "CA Already Exists",
+    "exists_message": "The CA cannot be changed or created again.",
+    "creating": "Creating the CA ({size}-bit key)...",
+    "created": "CA created.",
+    "created_title": "CA Created",
+    "created_at": "The Certificate Authority was created:\n\n{path}",
+    "error_title": "CA Error",
+    "error": "The CA could not be created:\n\n{error}",
+    "crl_error": "CRL Error",
+    "crl_published": "CRL published: {path}"
+  },
+  "server": {
+    "title": "New server certificate",
+    "subtitle": "For an OPC UA server, such as Kepware, Ignition, or a PLC. Usually only the Identity section needs to be filled in.",
+    "error_title": "Server Certificate Error"
+  },
+  "client": {
+    "title": "New client certificate",
+    "subtitle": "For an OPC UA client, such as UaExpert, an HMI, or SCADA. Usually only the Identity section needs to be filled in.",
+    "error_title": "Client Certificate Error"
+  },
+  "overwrite": {
+    "title": "Overwrite Files?",
+    "message": "These files already exist and will be replaced:\n\n{files}\n\nContinue?"
+  },
+  "self_check": {
+    "title": "Self-Check Problems"
+  },
+  "password": {
+    "password": "Password:",
+    "confirm": "Confirm:",
+    "min_length": "At least {count} characters.",
+    "too_short_title": "Password Too Short",
+    "differ_title": "Passwords Differ",
+    "differ": "The two passwords do not match.",
+    "ca_title": "CA Password",
+    "ca_prompt": "Enter the password of the project CA key.",
+    "wrong": "Wrong Password",
+    "ca_key_title": "CA Key Password",
+    "ca_key_prompt": "Choose a password for the CA private key. You need it to issue and revoke certificates. It cannot be recovered.",
+    "key_title": "Private Key Password",
+    "key_prompt": "Choose a password for {name}.",
+    "pfx_title": "PFX Password",
+    "pfx_prompt": "Choose a password for {name}. The OPC UA product asks for it on import."
+  },
+  "status": {
+    "ready": "Ready.",
+    "working": "Working...",
+    "creating": "Creating {name} ({size}-bit key)...",
+    "created": "Created {names}",
+    "create_failed": "The certificate was not created: {error}",
+    "self_check": "Self-check: {warning}",
+    "copied": "Copied: {path}",
+    "defaults_saved": "Subject saved as the project defaults.",
+    "settings_saved": "Settings saved.",
+    "no_ca": "This project has no CA yet. Create it to issue certificates."
+  },
+  "batch": {
+    "title": "Batch certificates",
+    "subtitle": "Create many server and client certificates from a CSV file, all signed by the project CA.",
+    "default_type": "Default type",
+    "output_folder": "Output folder",
+    "csv_file": "CSV file",
+    "hint": "Columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server or client) is optional; empty rows use the default type and the output folder.",
+    "col": {
+      "name": "Name",
+      "type": "Type",
+      "cn": "CN",
+      "days": "Days",
+      "key": "Key",
+      "status": "Status"
+    },
+    "row_ready": "Ready",
+    "row_created": "Created",
+    "row_failed": "Failed: {error}",
+    "row_skipped": "Skipped",
+    "row_failed_log": "Batch: {name} failed: {error}",
+    "no_csv_title": "No CSV File",
+    "no_csv": "Choose a CSV file first.",
+    "import_failed": "Import Failed",
+    "import_error": "The CSV file could not be imported:\n\n{error}",
+    "import_failed_log": "CSV import failed: {error}",
+    "imported": "Imported {count} valid row(s).",
+    "invalid_rows_title": "Invalid CSV Rows",
+    "invalid_rows": "These rows will not be created:\n\n{summary}",
+    "nothing_title": "No Certificates",
+    "nothing": "Import a valid CSV file first.",
+    "running": "Creating the batch certificates...",
+    "cancelling": "Stopping after the current certificate...",
+    "progress": "{done} of {total}",
+    "completed": "Batch finished: {successes} created, {failures} failed, {skipped} skipped.",
+    "completed_title": "Batch Finished",
+    "sample_saved": "Sample CSV saved: {path}",
+    "sample_failed": "The sample file could not be saved"
+  },
+  "log": {
+    "title": "Certificate log",
+    "subtitle": "Every certificate created or revoked in this project, oldest first.",
+    "col": {
+      "timestamp": "Timestamp (UTC)",
+      "name": "Certificate Name",
+      "type": "Type",
+      "status": "Status",
+      "expiry": "Expiration Date",
+      "subject": "Subject",
+      "file": "File"
+    },
+    "no_selection_title": "No Selection",
+    "no_selection": "Select a certificate in the list first.",
+    "cannot_revoke_title": "Cannot Revoke",
+    "cannot_revoke_ca": "The CA cannot revoke itself. Create a new project to replace the CA.",
+    "file_missing_title": "File Not Found",
+    "file_missing": "The certificate file no longer exists:\n\n{path}",
+    "revoke_title": "Revoke Certificate?",
+    "revoke_confirm": "Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.",
+    "revoke_failed": "Revocation Failed",
+    "revoked": "Revoked {name}. Copy the new {file} to your OPC UA applications.",
+    "export_failed": "Export Failed",
+    "export_error": "The log could not be exported:\n\n{error}",
+    "export_failed_log": "Log export failed: {error}",
+    "exported": "Log exported to {path}"
+  },
+  "activity": {
+    "title": "Activity log",
+    "cleared": "Log cleared.",
+    "project_loaded": "Project loaded: {name}",
+    "project_folder": "Project folder: {path}",
+    "folder_selected": "Folder selected: {path}"
+  },
+  "start": {
+    "window_title": "Start",
+    "subtitle": "Create or open a project to continue.",
+    "recent": "Recent projects",
+    "no_recent": "No recent projects.",
+    "removed": "Removed {count} project(s) that no longer exist from the list.",
+    "last_opened": "Last opened: {date}",
+    "unknown_project": "Unknown project",
+    "new_project_title": "Create New Project",
+    "exists_title": "Project Already Exists",
+    "exists": "The project folder already exists:\n\n{folder}",
+    "fs_error_title": "File System Error",
+    "fs_error": "The project could not be created:\n\n{error}",
+    "invalid_title": "Invalid Project",
+    "invalid": "The selected folder is not a certificate project.",
+    "no_longer_valid": "The project is no longer valid:\n\n{path}"
+  },
+  "dialog": {
+    "select_project": "Select Project Folder",
+    "select_parent": "Select the Parent Folder of the New Project",
+    "select_ca_folder": "Select CA Folder",
+    "select_server_folder": "Select Server Certificate Folder",
+    "select_client_folder": "Select Client Certificate Folder",
+    "select_batch_folder": "Select Batch Output Folder",
+    "select_csv": "Select Batch CSV File",
+    "save_sample_csv": "Save Sample Batch CSV",
+    "export_log": "Export Certificate Log to CSV",
+    "csv_files": "CSV files",
+    "all_files": "All files"
+  },
+  "errors": {
+    "unknown": "Unknown error",
+    "unexpected": "Unexpected error: {error}",
+    "ca_missing_title": "CA Not Found",
+    "ca_missing": "Create the Certificate Authority first."
   }
 }

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+### Added
+
+- New interface: sv-ttk (Sun Valley) theme in the graphite and green brand, following the Windows light or dark mode, with the Interlock logo in the header and start screen.
+- Left sidebar navigation (Overview, CA, Server, Client, Batch, Certificate Log) with badges, Ctrl+1...Ctrl+6 shortcuts, and a **Preferences** button at the bottom for theme, language, and export format.
+- Overview screen with the CA status, certificate counts, and certificates that expire soon.
+- Inline validation: every field shows a mark and a message, and **Create** stays disabled until the form is valid. Forms are split into foldable sections with summaries.
+- F1 on a field opens the manual section that explains it; tooltips on buttons.
+- Status bar with progress, **Open Folder**, **Copy Path**, and a foldable activity log.
+- Batch screen: **Save Sample CSV**, a **Stop** button, and a status per row.
+
+### Changed
+
+- The CA and certificates are created in the background, so the window no longer freezes.
+- The whole interface is translated into Spanish (menus, dialogs, messages, and errors); changing the language applies at once.
+- **Options → Settings** is now **Preferences**, at the bottom of the sidebar.
+- The classic menu bar is gone, because Windows always draws it light: **File** opens from the bottom of the sidebar, above **Preferences**, and **Help** from the right of the header. The Windows title bar follows the dark theme too.
+- User Guide (English and Spanish) rewritten for the new screens.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added

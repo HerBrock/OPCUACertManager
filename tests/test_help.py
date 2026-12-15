@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -130,22 +129,35 @@ def test_real_manuals_load_and_every_internal_link_resolves(language):
 
 
 def test_every_view_has_a_help_topic():
-    from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView
+    from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView, OverviewView
 
     topics = load_manuals()
-    for view in (CAView, CertificateView, BatchView, LogView):
+    for view in (OverviewView, CAView, CertificateView, BatchView, LogView):
         assert find_topic(topics, view.help_manual, view.help_anchor), view.__name__
 
 
 @pytest.mark.parametrize("language", ["en", "es"])
 def test_user_guide_documents_every_button(language):
-    """Every button label in the UI is mentioned in the user manual."""
+    """Every button label of the interface, in that language, is mentioned in the manual."""
+    import json
+
     guide = "\n".join(topic.markdown for topic in load_manuals(language=language))
-    source = "\n".join(path.read_text(encoding="utf-8") for path in Path("opcuacertmanager/ui").glob("*.py"))
-    labels = set(re.findall(r'ttk\.Button\([^)]*?text="([^"{]+)"', source, re.DOTALL))
-    ignored = {"Browse...", "Cancel", "Create", "Clear", "< Back", "Forward >", "OK"}
-    missing = sorted(label for label in labels - ignored if label.rstrip(".") not in guide)
+    labels = json.loads(Path(f"opcuacertmanager/locales/{language}.json").read_text(encoding="utf-8"))["buttons"]
+    ignored = {"browse", "cancel", "ok", "help", "activity_log", "clear_log"}
+    missing = sorted(text for key, text in labels.items() if key not in ignored and text.rstrip(".") not in guide)
     assert not missing, f"Buttons not explained in the manual: {missing}"
+
+
+def test_field_help_anchors_exist():
+    """F1 in a field opens a topic that exists in both manuals."""
+    from opcuacertmanager.ui.views.batch_view import BatchView
+    from opcuacertmanager.ui.views.ca_view import CA_HELP_ANCHOR
+    from opcuacertmanager.ui.views.certificate_view import SECTION_ANCHORS
+
+    for language in ("en", "es"):
+        topics = load_manuals(language=language)
+        for anchor in (*SECTION_ANCHORS.values(), CA_HELP_ANCHOR, "step-by-step", BatchView.help_anchor):
+            assert find_topic(topics, "USER_GUIDE.md", anchor), (language, anchor)
 
 
 def _structure(language):

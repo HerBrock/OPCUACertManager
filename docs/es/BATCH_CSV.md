@@ -1,6 +1,6 @@
 # Referencia del CSV por lotes
 
-La pestaña **Batch Certificates** crea muchos certificados de servidor y de cliente en una sola ejecución a partir de un archivo CSV. Esta página explica el formato del archivo, campo por campo, usando el archivo de ejemplo que viene con la aplicación: [`docs/batch_certificates_example.csv`](../batch_certificates_example.csv). Conviene copiar ese archivo y editarlo en lugar de empezar de cero.
+La pantalla **Lotes** crea muchos certificados de servidor y de cliente en una sola ejecución a partir de un archivo CSV. Esta página explica el formato del archivo, campo por campo, usando el archivo de ejemplo que viene con la aplicación: [`docs/batch_certificates_example.csv`](../batch_certificates_example.csv). **Guardar CSV de ejemplo...** en la pantalla Lotes escribe una copia; conviene editar esa copia en lugar de empezar de cero.
 
 Los pasos dentro de la aplicación están en [Emitir certificados por lotes](USER_GUIDE.md#issuing-certificates-in-batch), en la guía de usuario. Esta es la traducción de la [referencia en inglés](../BATCH_CSV.md); los nombres de las columnas y los mensajes de error se mantienen en inglés porque son los que usan el archivo y la aplicación.
 
@@ -35,7 +35,7 @@ Importado en un proyecto, este archivo crea dos certificados de servidor (un ser
 | Columna | Obligatoria | Ejemplo (primera fila) | Significado y reglas |
 |---|---|---|---|
 | `cert_name` | Sí | `Kepware_Server` | Nombre de los archivos de salida: `Kepware_Server.pem` (o `.cer`, `.crt`, `.der`, según el formato de exportación) y `Kepware_Server_key.pem`. Letras, dígitos, `.`, `_` y `-` son seguros; los separadores de ruta (`/`, `\`) y `..` se rechazan. No aparece dentro del certificado. |
-| `Type` | No | `server` | `server` o `client` (mayúsculas o minúsculas). Un certificado de servidor tiene los Extended Key Usages serverAuth y clientAuth; uno de cliente solo clientAuth. Si la columna o el valor están vacíos, la fila usa el **Default Type** elegido en la pestaña Batch. |
+| `Type` | No | `server` | `server` o `client` (mayúsculas o minúsculas). Un certificado de servidor tiene los Extended Key Usages serverAuth y clientAuth; uno de cliente solo clientAuth. Si la columna o el valor están vacíos, la fila usa el **Tipo por defecto** elegido en la pantalla Lotes. |
 | `Country` | Sí | `AR` | Código de país ISO 3166 de dos letras, que va al sujeto como `C`. Se convierte a mayúsculas. |
 | `State/Province` | Sí | `Buenos Aires` | Provincia o estado, que va al sujeto como `ST`. |
 | `Locality` | Sí | `Coronel Suarez` | Ciudad o localidad, que va al sujeto como `L`. |
@@ -72,9 +72,9 @@ Verificar el ApplicationUri en cada producto antes de generar. [Instalar certifi
 <a id="where-the-files-go"></a>
 ## Dónde quedan los archivos
 
-- Las filas cuyo tipo es el **Default Type** se escriben en la **Output Folder** elegida en la pestaña Batch.
+- Las filas cuyo tipo es el **Tipo por defecto** se escriben en la **Carpeta de salida** elegida en la pantalla Lotes.
 - Las filas del otro tipo se escriben en la carpeta del proyecto para ese tipo: `certs\server` o `certs\client`.
-- Cada fila escribe `<cert_name><extensión>` y `<cert_name>_key.pem`. El formato (PEM o DER) y la extensión salen de **Options → Settings**.
+- Cada fila escribe `<cert_name><extensión>` y `<cert_name>_key.pem`. El formato (PEM o DER) y la extensión salen de **Preferencias**.
 - Un lote nunca sobrescribe archivos. Si los archivos de `<cert_name>` ya existen en la carpeta de destino, esa fila falla y las demás siguen.
 - Cada certificado creado se agrega al registro de certificados del proyecto.
 
