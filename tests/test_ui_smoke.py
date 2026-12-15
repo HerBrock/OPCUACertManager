@@ -308,3 +308,32 @@ def test_sign_requests_screen(root, dialogs, project: Path, ca_folder: Path, tmp
     assert view.last_result and view.last_result["success"], view.last_result
     assert (project / "certs" / "user" / "plc-7.pem").is_file()
     assert app.navigator.items["user"].badge == "1"
+
+
+def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> None:
+    from tkinter import ttk
+
+    from opcuacertmanager.core.project_manager import get_certificate_log
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    ca.ca_form.protect_key.set(False)
+    ca.ca_form.two_level.set(True)
+    _set(ca.ca_form.common_name, "Plant CA")
+    ca.create_ca()
+    app.context.wait_for_tasks()
+    root.update()
+    assert (project / "certs" / "ca" / "root" / "root_ca_cert.pem").is_file()
+
+    def labels(widget):
+        for child in widget.winfo_children():
+            if isinstance(child, ttk.Label):
+                yield str(child.cget("text"))
+            yield from labels(child)
+
+    texts = list(labels(ca.body))
+    assert any("CN=Plant CA Root" in text for text in texts), texts
+    assert any(text == "ca_chain.pem" for text in texts)
+    names = [entry["certificate_name"] for entry in get_certificate_log(project)]
+    assert names[-2:] == ["root_ca_cert", "ca_cert"]

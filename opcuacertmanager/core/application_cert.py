@@ -34,6 +34,7 @@ from opcuacertmanager.core.ca import (
     CLOCK_SKEW_ALLOWANCE,
     VALID_KEY_SIZES,
     build_subject,
+    ca_chain,
     format_name,
     load_ca,
 )
@@ -358,7 +359,7 @@ def create_application_certificate(
         cert_path.write_bytes(serialize_certificate(cert, export_format))
         write_private_key(private_key, key_path, key_password)
         if create_pfx:
-            export_pfx(cert, private_key, pfx_path, pfx_password, [ca_cert], friendly_name=common_name)
+            export_pfx(cert, private_key, pfx_path, pfx_password, ca_chain(ca_folder), friendly_name=common_name)
 
         return {
             "success": True,
