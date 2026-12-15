@@ -38,7 +38,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/ui/settings_dialog.py` | Preferences dialog (theme, language, default export format), opened from the bottom of the sidebar. |
 | `opcuacertmanager/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `opcuacertmanager/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
-| `opcuacertmanager/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
+| `opcuacertmanager/core/ca.py` | CA key and certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. With `two_level=True` it also creates a root CA in `ca/root/` that signs the project CA, which then works as an intermediate; `ca_chain()` returns the chain for PFX files. |
 | `opcuacertmanager/core/keys.py` | Key types: RSA sizes and the OPC UA ECC curves, key generation, the signature hash for a signer (SHA-384 for 384-bit curves, else SHA-256), and the CA/certificate key type mismatch warning. |
 | `opcuacertmanager/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `opcuacertmanager/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |

@@ -29,7 +29,7 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 | Término | Significado |
 |---|---|
 | Proyecto | Una carpeta con una CA, los certificados que emitió, la configuración del proyecto y el registro de certificados. |
-| CA (Autoridad Certificante) | El certificado raíz autofirmado del proyecto. Firma todos los certificados del proyecto. Se crea una sola vez y no se puede reemplazar. |
+| CA (Autoridad Certificante) | El certificado raíz autofirmado del proyecto. Firma todos los certificados del proyecto. Se crea una sola vez y no se puede reemplazar. Un proyecto también puede tener dos niveles: una CA raíz que solo firma una CA intermedia, que luego firma todos los certificados. |
 | Certificado de servidor | Identifica a un servidor OPC UA. También sirve cuando ese servidor se conecta a otros servidores (Extended Key Usage serverAuth y clientAuth). |
 | Certificado de cliente | Identifica a un cliente OPC UA, como un HMI, un SCADA o UaExpert (Extended Key Usage clientAuth). |
 | Certificado de usuario | Identifica a una persona o cuenta de servicio que inicia sesión en un servidor OPC UA con un certificado en lugar de usuario y contraseña. No lleva ApplicationUri. |
@@ -81,12 +81,31 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 | Clave y validez | Validez (días) | Sí | 3650 por defecto (10 años). Todos los certificados deben vencer antes que la CA. |
 | Clave y validez | Clave | Sí | RSA de 2048, 3072 o 4096 bits, o una curva ECC (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Todos los certificados del proyecto deberían usar el mismo tipo de clave que la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
 | Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. |
+| Clave y validez | Dos niveles | No (desactivado por defecto) | Una CA raíz firma una CA intermedia, que emite los certificados. Ver [CA de dos niveles](#two-level-ca). |
 
 3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave RSA de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
 
 Los campos se comprueban mientras escribes: un valor incorrecto lleva una marca ✗ y un mensaje en rojo debajo del campo, y el botón de crear queda desactivado hasta que todos los campos son válidos.
 
 Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirlo más tarde, la ventana principal muestra la pantalla CA con el mismo formulario, y Servidores, Clientes, Usuarios, Firmar solicitudes y Lotes quedan desactivados hasta que la CA exista.
+
+<a id="two-level-ca"></a>
+### CA de dos niveles (raíz e intermedia)
+
+Por defecto la CA del proyecto es una sola CA autofirmada que firma todos los certificados. Marcar **Dos niveles: una CA raíz firma una CA intermedia, que emite los certificados** crea en cambio una jerarquía:
+
+| CA | Archivos | Firma | Validez |
+|---|---|---|---|
+| CA raíz | `certs\ca\root\root_ca_cert.pem`, `root_ca_key.pem`, `root_ca_crl.pem`, `root_ca_crl.crl` | Solo la CA intermedia y su propia CRL | El doble de la validez indicada |
+| CA intermedia | `certs\ca\ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl` y `ca_chain.pem` (intermedia + raíz) | Todos los certificados del proyecto | La validez indicada |
+
+Las dos CA usan el mismo sujeto, tipo de clave y contraseña; el Common Name de la raíz termina en " Root". Todo lo demás funciona igual que con una sola CA: la CA intermedia es "la CA" de las pantallas Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados, y los archivos `.pfx` incluyen los dos certificados de CA.
+
+Para qué sirven dos niveles: la clave de la raíz solo hace falta para volver a firmar la CRL de la raíz, así que después de crear el proyecto se puede llevar `root_ca_key.pem` a un almacenamiento sin conexión (un pendrive en una caja fuerte). Si alguna vez se pierde o se expone la clave intermedia, los productos de la planta siguen confiando en la raíz. **Volver a firmar la CRL** también firma la CRL de la raíz mientras su clave esté en la carpeta `root`.
+
+Para instalar una cadena de dos niveles en un producto OPC UA: confiar en `root_ca_cert.pem`, agregar `ca_cert.pem` a los emisores de confianza (o a la lista de emisores) e instalar las dos CRL. Los productos que solo aceptan un archivo de CA normalmente pueden importar `ca_chain.pem`.
+
+La elección se hace al crear el proyecto y no se puede cambiar, como el resto de la CA. Los proyectos creados antes de la versión 0.6.0 tienen una sola CA.
 
 <a id="the-main-window"></a>
 ## La ventana principal
@@ -408,8 +427,8 @@ Para cada aplicación OPC UA (servidor o cliente):
 1. **Buscar su ApplicationUri** en la configuración OPC UA del producto, y los nombres de host y direcciones IP que se usan en las URL de endpoint (`opc.tcp://<host>:<puerto>`).
 2. **Emitir su certificado** en la pantalla Servidores o Clientes (o en un lote) con ese ApplicationUri, y elegir el formato que espera el producto (ver la tabla de abajo).
 3. **Instalar el certificado de instancia de la aplicación**: el certificado y su clave privada (`<nombre>.pem` + `<nombre>_key.pem`, o `<nombre>.pfx`), normalmente en el almacén "own" del producto. El producto puede necesitar un reinicio para usarlo.
-4. **Confiar en la CA**: agregar `ca_cert.pem` (o una copia DER) a los certificados de confianza o emisores de confianza del producto, para que acepte todos los certificados firmados por tu CA.
-5. **Instalar la CRL**: agregar `ca_crl.pem` o `ca_crl.crl` a la carpeta de CRL del producto. Muchas pilas OPC UA rechazan certificados firmados por una CA si falta la CRL del emisor ("revocation status unknown").
+4. **Confiar en la CA**: agregar `ca_cert.pem` (o una copia DER) a los certificados de confianza o emisores de confianza del producto, para que acepte todos los certificados firmados por tu CA. Con una [CA de dos niveles](#two-level-ca), confiar en `root\root_ca_cert.pem` y agregar `ca_cert.pem` como emisor.
+5. **Instalar la CRL**: agregar `ca_crl.pem` o `ca_crl.crl` a la carpeta de CRL del producto (con una CA de dos niveles, también `root\root_ca_crl.crl`). Muchas pilas OPC UA rechazan certificados firmados por una CA si falta la CRL del emisor ("revocation status unknown").
 6. **Conectar** con modo de seguridad Sign o SignAndEncrypt y política Basic256Sha256 (o más nueva). Si el otro extremo sigue rechazando la conexión, mirar su lista de certificados rechazados: el certificado que aparece ahí muestra lo que recibió.
 7. Después de cada revocación, volver a copiar la nueva CRL a todas las aplicaciones.
 
@@ -472,7 +491,8 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 ├── project_config.json         configuración del proyecto: carpetas y valores por defecto del sujeto
 ├── certificate_log.csv         registro de certificados (solo crece)
 └── certs\
-    ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
+    ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl (dos niveles: también ca_chain.pem)
+    │   └── root\  solo dos niveles: root_ca_cert.pem, root_ca_key.pem, root_ca_crl.pem, root_ca_crl.crl
     ├── server\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     ├── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     └── user\      <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)

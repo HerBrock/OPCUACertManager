@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Two-level CA for new projects: **Two levels** in the CA form creates a root CA (in `certs/ca/root`, twice the validity, path length 1) that signs an intermediate CA, which issues every certificate as the single CA did. `ca_chain.pem` holds both certificates, `.pfx` files include both, **Re-sign CRL** also re-signs the root CRL while the root key is present, and the CA screen shows the root and where its key is. The root key can be moved offline. User Guide section "Two-level CA" (English and Spanish). Existing projects keep their single CA.
+
 ## [0.6.0] - 2026-12-16
 
 ### Added

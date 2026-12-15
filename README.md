@@ -80,7 +80,7 @@ The start screen lets you create your first project. Press **F1** at any time to
 
 ### Features
 
-- One Certificate Authority per project, created once and never replaced, so every certificate in a project chains to the same root.
+- One Certificate Authority per project, created once and never replaced, so every certificate in a project chains to the same root; optionally two levels, a root CA that signs an intermediate CA.
 - OPC UA application certificates for servers and clients: exactly one ApplicationUri, host names and IP addresses in the Subject Alternative Name, server and client Extended Key Usages, and key identifiers.
 - OPC UA user certificates, to log in to a server with a certificate instead of a user name and password.
 - Signing of certificate requests (CSR) from devices that keep their private key.
