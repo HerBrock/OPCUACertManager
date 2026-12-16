@@ -162,6 +162,21 @@ Las pantallas Servidores y Clientes tienen el mismo formulario, en cuatro seccio
 
 Incluir todos los nombres y direcciones que los clientes usan en la URL del endpoint (`opc.tcp://<aquí>:4840`). Se aceptan las costumbres anteriores: los prefijos `DNS:` e `IP:` se quitan.
 
+<a id="product-presets"></a>
+### Presets por producto
+
+La lista **Producto** al principio de la sección Identidad completa el formulario con lo que espera un producto. **Genérico (sin preset)** no cambia nada.
+
+| Producto | Tipo | ApplicationUri | Clave y formato |
+|---|---|---|---|
+| Ewon Flexy, servidor OPC UA | Servidor | `urn:localhost:ewon:ewontags` (fijo) | RSA 2048, DER `.der`, clave sin contraseña |
+| Ewon Flexy, cliente OPC UA (IO server) | Cliente | `urn:HMS:IOServer:Client:C0` (fijo) | RSA 2048, DER `.der`, clave sin contraseña |
+| Kepware KEPServerEX, servidor OPC UA | Servidor | Sigue al Common Name; copiar el real del producto | RSA 2048, DER `.der` |
+| Ignition, servidor OPC UA | Servidor | Sigue al Common Name; copiar el real del producto | RSA 2048, PEM `.pem`, con `.pfx` |
+| UaExpert, cliente OPC UA | Cliente | Sigue al Common Name; copiar el que muestra UaExpert | RSA 2048, DER `.der`, clave sin contraseña |
+
+Un preset solo completa campos; cualquiera se puede cambiar después si la instalación lo necesita. Con una CA ECC la clave se mantiene en la curva de la CA. No se guarda nada con el certificado: el producto se vuelve a elegir al crear su [paquete de despliegue](#deployment-packages).
+
 <a id="subject"></a>
 ### Sujeto
 
@@ -347,8 +362,21 @@ Los avisos de vencimiento aparecen en tres lugares: la barra de estado al abrir 
 | Botón | Acción |
 |---|---|
 | Renovar... | Emitir un certificado nuevo que reemplaza al seleccionado (doble clic en una fila hace lo mismo). |
+| Paquete de despliegue... | Guardar un archivo ZIP con el certificado, su clave, la CA, las CRL y los pasos de instalación para un producto (ver abajo). |
 | Revocar seleccionado... | Revocar el certificado seleccionado, como en la [pantalla Registro de certificados](#revoking-a-certificate). |
 | Abrir carpeta | Abrir la carpeta que contiene el certificado seleccionado. |
+
+<a id="deployment-packages"></a>
+### Paquetes de despliegue
+
+**Paquete de despliegue...** guarda un archivo ZIP con todo lo que necesita una aplicación, en las carpetas que usa su producto:
+
+- el certificado, en el formato del producto (se convierte si hace falta);
+- su clave privada y su `.pfx`, cuando están en el proyecto (un certificado firmado a partir de la solicitud de un equipo no los tiene);
+- el certificado de la CA (y el de la CA raíz con una CA de dos niveles) y las CRL;
+- `README.txt` con los pasos de instalación para ese producto, en el idioma de la interfaz.
+
+Elegir el producto, hacer clic en **Guardar** y elegir dónde guardar el archivo. El archivo ZIP no está cifrado: si la clave no tiene contraseña, cualquiera con el archivo puede usarla. Copiarlo solo al equipo de destino y borrarlo una vez instalados los archivos.
 
 <a id="renewing-a-certificate"></a>
 ### Renovar un certificado
@@ -454,7 +482,7 @@ Otros atajos:
 <a id="installing-certificates-in-opc-ua-products"></a>
 ## Instalar certificados en productos OPC UA
 
-Los pasos son los mismos en todos los productos; solo cambian los nombres de los menús y los formatos de archivo. Las rutas de menú de abajo salen de la documentación de cada producto y pueden variar entre versiones: ante la duda, seguir el manual del producto.
+Los pasos son los mismos en todos los productos; solo cambian los nombres de los menús y los formatos de archivo. Un [paquete de despliegue](#deployment-packages) pone los archivos de una aplicación en las carpetas correctas, con estos pasos en un README. Las rutas de menú de abajo salen de la documentación de cada producto y pueden variar entre versiones: ante la duda, seguir el manual del producto.
 
 <a id="general-procedure"></a>
 ### Procedimiento general

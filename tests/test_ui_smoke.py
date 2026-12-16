@@ -397,3 +397,52 @@ def test_renew_dialog_builds(root, project: Path, ca_folder: Path) -> None:
     record = CertificateRecord("user_cert", "user", result["cert_path"], "created", None, "", "")
     root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
     assert RenewDialog(root, record, renewal_info(result["cert_path"])).result is None
+
+
+def test_product_preset_fills_the_form_and_package_is_saved(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path, tmp_path: Path
+) -> None:
+    import zipfile
+
+    from opcuacertmanager.core.presets import PRESETS
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.ui.views import inventory_view
+
+    app = CertApp(root, project)
+    server = app.views["server"]
+    _set(server.common_name, "flexy")
+    server._follow_cn()
+    server.product.set("Ewon Flexy, OPC UA server")
+    assert server.app_uri.get() == "urn:localhost:ewon:ewontags"
+    assert (server.format.get(), server.extension.get()) == ("DER", ".der")
+    _set(server.common_name, "flexy-2")
+    server._follow_cn()
+    assert server.app_uri.get() == "urn:localhost:ewon:ewontags"  # a fixed URI does not follow the CN
+    server.product.set("Generic (no preset)")
+    assert server.app_uri.get() == "urn:flexy-2:opcua"
+    server.product.set("Ewon Flexy, OPC UA server")
+    server.create()
+    app.context.wait_for_tasks()
+    assert server.last_result and server.last_result["success"], dialogs
+
+    view = app.views["inventory"]
+    view.refresh()
+    view.tree.selection_set(view.tree.get_children()[0])
+    monkeypatch.setattr(
+        inventory_view, "PackageDialog", lambda *args: type("D", (), {"result": PRESETS["ewon_server"]})()
+    )
+    target = tmp_path / "flexy.zip"
+    monkeypatch.setattr(inventory_view.filedialog, "asksaveasfilename", lambda **kwargs: str(target))
+    view.export_package()
+    with zipfile.ZipFile(target) as archive:
+        assert "own/flexy-2.der" in archive.namelist()
+        assert "urn:localhost:ewon:ewontags" in archive.read("README.txt").decode("utf-8-sig")
+    assert app.status.message.cget("text").startswith("Deployment package saved")
+
+
+def test_package_dialog_builds(root) -> None:
+    from opcuacertmanager.core.presets import presets_for
+    from opcuacertmanager.ui.views.inventory_view import PackageDialog
+
+    root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+    assert PackageDialog(root, "flexy", presets_for("server")).result is None

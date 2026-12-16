@@ -37,7 +37,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | ECC, user certificates, CSR signing | x | x | x | x | Covered (0.6.0) |
 | Two-level CA (root and intermediate) | x | x | x | x | Covered (1.0.0) |
 | Certificates screen, expiry warnings, renewal | x | x | x | | Covered (1.0.0) |
-| Product profiles | x | x | x | x | Planned (1.0.0) |
+| Product presets and deployment packages | x | x | x | | Covered (1.0.0); real devices by hand |
 
 ### Automated interoperability test
 

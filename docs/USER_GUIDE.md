@@ -151,6 +151,21 @@ The Servers and Clients screens have the same form, in four sections. Identity i
 
 Include every name and address that clients use in the endpoint URL (`opc.tcp://<here>:4840`). Old habits are accepted: `DNS:` and `IP:` prefixes are removed.
 
+<a id="product-presets"></a>
+### Product presets
+
+The **Product** list at the top of the Identity section fills the form with what a product expects. **Generic (no preset)** changes nothing.
+
+| Product | Type | ApplicationUri | Key and format |
+|---|---|---|---|
+| Ewon Flexy, OPC UA server | Server | `urn:localhost:ewon:ewontags` (fixed) | RSA 2048, DER `.der`, key without password |
+| Ewon Flexy, OPC UA client (IO server) | Client | `urn:HMS:IOServer:Client:C0` (fixed) | RSA 2048, DER `.der`, key without password |
+| Kepware KEPServerEX, OPC UA server | Server | Follows the Common Name; copy the real one from the product | RSA 2048, DER `.der` |
+| Ignition, OPC UA server | Server | Follows the Common Name; copy the real one from the product | RSA 2048, PEM `.pem`, with `.pfx` |
+| UaExpert, OPC UA client | Client | Follows the Common Name; copy the one UaExpert shows | RSA 2048, DER `.der`, key without password |
+
+A preset only fills fields; change any of them afterwards if your installation needs it. With an ECC CA the key stays on the CA's curve. Nothing is stored with the certificate: the product is chosen again when you make its [deployment package](#deployment-packages).
+
 ### Subject
 
 Country (two letters), State / Province, Locality, and Organization, prefilled from the project defaults. **Save as Project Defaults** stores the values in the project, so every new certificate starts with them.
@@ -323,8 +338,21 @@ Expiry warnings appear in three places: the status bar when a project is opened,
 | Button | Action |
 |---|---|
 | Renew... | Issue a new certificate that replaces the selected one (double-click a row does the same). |
+| Deployment Package... | Save a ZIP file with the certificate, its key, the CA, the CRLs, and install steps for one product (see below). |
 | Revoke Selected... | Revoke the selected certificate, as in the [Certificate Log screen](#revoking-a-certificate). |
 | Open Folder | Open the folder that holds the selected certificate. |
+
+<a id="deployment-packages"></a>
+### Deployment packages
+
+**Deployment Package...** saves a ZIP file with everything one application needs, in the folders its product uses:
+
+- the certificate, in the product's format (converted if needed);
+- its private key and `.pfx`, when they are in the project (a certificate signed from a device request has none);
+- the CA certificate (and the root CA with a two-level CA) and the CRLs;
+- `README.txt` with the install steps for that product, in the language of the interface.
+
+Choose the product, click **Save**, and choose where to save the file. The ZIP file is not encrypted: if the key has no password, anyone with the file can use it. Copy it only to the target device and delete it once the files are installed.
 
 <a id="renewing-a-certificate"></a>
 ### Renewing a certificate
@@ -426,7 +454,7 @@ Other shortcuts:
 
 ## Installing certificates in OPC UA products
 
-The steps are the same for every product; only the menu names and the file formats change. Menu paths below are from the products' documentation and can differ between versions: when in doubt, follow the product's manual.
+The steps are the same for every product; only the menu names and the file formats change. A [deployment package](#deployment-packages) puts the files of one application in the right folders, with these steps in a README. Menu paths below are from the products' documentation and can differ between versions: when in doubt, follow the product's manual.
 
 ### General procedure
 
