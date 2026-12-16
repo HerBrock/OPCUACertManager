@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Certificates** screen (sidebar, Ctrl+8): every server, client, and user certificate of the project with its state (valid, expires in *n* days, expired; revoked and deleted on request), soonest expiry first, with **Renew...**, **Revoke Selected...**, and **Open Folder**. The Certificate Log moves to Ctrl+9.
 - Expiry warnings: a status bar message when a project with certificates expiring within 60 days is opened, and their number next to **Certificates** in the sidebar.
 - Certificate renewal (`core/renewal.py`): a new certificate with the same subject, ApplicationUri, host names, IP addresses, and Extended Key Usage, a new key pair by default (CSR-signed certificates keep their key), the same file names and format, and optionally a new `.pfx` and revocation of the old certificate. The old files are moved to `archive/<name>_<date>`. User Guide chapter "Certificates, expiry, and renewal" (English and Spanish).
+- Product presets: a **Product** list in the Servers and Clients screens fills the form for Ewon Flexy (server and client, with their fixed ApplicationUris), Kepware KEPServerEX, Ignition, and UaExpert. User Guide section "Product presets" (English and Spanish).
+- Deployment packages: **Deployment Package...** in the Certificates screen saves a ZIP file with the certificate (in the product's format), its key and `.pfx`, the CA certificates, the CRLs, and a `README.txt` with the install steps for the chosen product, in the folders the product uses (`core/presets.py`).
 
 ## [0.6.0] - 2026-12-16
 

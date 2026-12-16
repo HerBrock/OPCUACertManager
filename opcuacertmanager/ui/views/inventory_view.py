@@ -5,11 +5,12 @@ from __future__ import annotations
 import tkinter as tk
 from datetime import UTC, datetime
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
 from opcuacertmanager.core import inventory
 from opcuacertmanager.core.keys import key_label
+from opcuacertmanager.core.presets import GENERIC, PRESETS, Preset, presets_for, write_package
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.renewal import renew_certificate, renewal_info
 from opcuacertmanager.ui import dialogs, theme
@@ -48,6 +49,7 @@ class InventoryView(View):
             side="left", padx=(0, theme.PAD)
         )
         for text, command in (
+            (tr("buttons.deployment_package"), self.export_package),
             (tr("buttons.revoke_selected"), self.revoke_selected),
             (tr("buttons.open_folder"), self.open_selected_folder),
         ):
@@ -133,6 +135,47 @@ class InventoryView(View):
         record = self.selected()
         if record is not None:
             revoke_with_confirmation(self, record.name, record.kind, record.path)
+
+    def export_package(self) -> None:
+        """Save a ZIP with the selected certificate, its key, the CA, and the CRLs, laid out for a product."""
+        record = self.selected()
+        if record is None:
+            return
+        if not record.path or not Path(record.path).is_file():
+            messagebox.showerror(
+                tr("log.file_missing_title"), tr("log.file_missing", path=record.path), parent=self.root
+            )
+            return
+        choices = presets_for(record.kind) if record.kind in ("server", "client") else [PRESETS[GENERIC]]
+        preset = PackageDialog(self.root, record.name, choices).result
+        if preset is None:
+            return
+        target = filedialog.asksaveasfilename(
+            title=tr("package.save_title"),
+            defaultextension=".zip",
+            filetypes=[(tr("package.zip_files"), "*.zip")],
+            initialdir=str(self.context.project_path),
+            initialfile=f"{record.name}_{preset.key}.zip",
+            parent=self.root,
+        )
+        if not target:
+            return
+        stem = Path(record.path).stem
+        readme = "\n\n".join(
+            (
+                tr("package.readme.header", product=tr(f"preset.{preset.key}"), name=record.name),
+                tr(f"package.readme.{preset.key}", cert=stem, uri=preset.application_uri),
+                tr("package.readme.footer"),
+            )
+        )
+        result = write_package(record.path, self.context.ca_folder, preset, target, readme)
+        if not result["success"]:
+            messagebox.showerror(tr("package.failed_title"), result["error"], parent=self.root)
+            self.context.report(tr("package.failed", error=result["error"]), "error")
+            return
+        self.context.report(tr("package.done", path=result["path"]), "success", result["path"])
+        if result["has_key"]:
+            self.context.log(tr("package.key_warning"), "warning")
 
     def renew_selected(self) -> None:
         """Ask how to renew the selected certificate and renew it in the background."""
@@ -326,4 +369,41 @@ class RenewDialog:
             "rebuild_pfx": self.rebuild_pfx.get(),
             "revoke_old": self.revoke_old.get(),
         }
+        self.top.destroy()
+
+
+class PackageDialog:
+    """Asks which product a deployment package is for. ``result`` is None when cancelled."""
+
+    def __init__(self, parent: tk.Misc, name: str, presets: list[Preset]) -> None:
+        self.result: Preset | None = None
+        self.presets = {tr(f"preset.{preset.key}"): preset for preset in presets}
+        self.top = tk.Toplevel(parent)
+        self.top.title(tr("package.title", name=name))
+        self.top.resizable(False, False)
+        self.top.transient(parent.winfo_toplevel())
+        theme.style_title_bar(self.top)
+        frame = ttk.Frame(self.top, padding=16)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=tr("field.product")).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self.product = tk.StringVar(value=next(iter(self.presets)))
+        ttk.Combobox(frame, textvariable=self.product, values=tuple(self.presets), state="readonly", width=40).grid(
+            row=0, column=1, sticky="w"
+        )
+        ttk.Label(frame, text=tr("package.hint"), style=theme.MUTED, wraplength=440, justify="left").grid(
+            row=1, column=0, columnspan=2, sticky="w", pady=(8, 0)
+        )
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=2, column=0, columnspan=2, pady=(12, 0), sticky="e")
+        ttk.Button(buttons, text=tr("buttons.save"), command=self._ok, style=theme.ACCENT_BUTTON).pack(
+            side="left", padx=4
+        )
+        ttk.Button(buttons, text=tr("buttons.cancel"), command=self.top.destroy, width=10).pack(side="left")
+        self.top.bind("<Return>", lambda _: self._ok())
+        self.top.bind("<Escape>", lambda _: self.top.destroy())
+        self.top.grab_set()
+        self.top.wait_window()
+
+    def _ok(self) -> None:
+        self.result = self.presets[self.product.get()]
         self.top.destroy()

@@ -106,7 +106,9 @@
     "suggest_uri": "Sugerir desde el Common Name",
     "user_manual": "Manual de usuario (F1)",
     "renew": "Renovar...",
-    "renew_now": "Renovar"
+    "renew_now": "Renovar",
+    "deployment_package": "Paquete de despliegue...",
+    "save": "Guardar"
   },
   "section": {
     "identity": "Identidad",
@@ -136,7 +138,8 @@
     "protect_key": "Proteger la clave privada con contraseña",
     "state": "Provincia / Estado",
     "user_name": "Nombre de usuario (CN)",
-    "validity_days": "Validez (días)"
+    "validity_days": "Validez (días)",
+    "product": "Producto:"
   },
   "hint": {
     "endpoint": "Los nombres de host y las IP deben coincidir con la URL del endpoint que usan los clientes, por ejemplo opc.tcp://servidor.local:4840. Separa varios valores con comas.",
@@ -445,5 +448,33 @@
     "archived": "Archivos anteriores movidos a {path}",
     "failed": "El certificado no se renovó: {error}",
     "failed_title": "Error al renovar"
+  },
+  "preset": {
+    "generic": "Genérico (sin preset)",
+    "ewon_server": "Ewon Flexy, servidor OPC UA",
+    "ewon_client": "Ewon Flexy, cliente OPC UA (IO server)",
+    "kepware_server": "Kepware KEPServerEX, servidor OPC UA",
+    "ignition_server": "Ignition, servidor OPC UA",
+    "uaexpert_client": "UaExpert, cliente OPC UA"
+  },
+  "package": {
+    "title": "Paquete de despliegue de {name}",
+    "hint": "El archivo ZIP contiene el certificado, su clave privada y el .pfx (si están en el proyecto), los certificados de la CA, las CRL y un README.txt con los pasos de instalación, en las carpetas que usa el producto.",
+    "save_title": "Guardar paquete de despliegue",
+    "zip_files": "Archivos ZIP",
+    "done": "Paquete de despliegue guardado: {path}",
+    "failed": "No se creó el paquete de despliegue: {error}",
+    "failed_title": "Error en el paquete",
+    "key_warning": "El paquete contiene una clave privada. Cópialo solo al equipo de destino y bórralo después.",
+    "readme": {
+      "header": "Paquete de despliegue para {product}\nCertificado: {name}\nCreado con OPC UA Certificate Manager.",
+      "generic": "Las carpetas siguen la estructura habitual de una PKI OPC UA:\n- own/certs: el certificado de la aplicación ({cert}.der)\n- own/private: su clave privada, si está en el proyecto\n- trusted/certs: los certificados de la CA; confiar en ellos para que la aplicación acepte todos los certificados de esta CA\n- trusted/crl: las listas de revocación; la mayoría de las pilas OPC UA las necesitan\n\nCopiar cada carpeta a la carpeta correspondiente de la PKI de la aplicación y reiniciarla.",
+      "ewon_server": "Ewon Flexy como servidor OPC UA (firmware 13.1s0 o posterior).\nApplicationUri del certificado: {uri}\n\n1. Subir own/{cert}.der y own/{cert}_key.pem al almacén \"own\" del servidor (interfaz web o FTP a /usr), reemplazando los archivos autofirmados.\n2. Subir trusted/ca_cert.der y los archivos de CRL al almacén \"trusted\".\n3. Reiniciar el Flexy.\n4. En cada cliente OPC UA, confiar en el certificado de la CA y conectar con Basic256Sha256, Sign & Encrypt.",
+      "ewon_client": "Ewon Flexy como cliente OPC UA (IO server, firmware 13.1s0 o posterior).\nApplicationUri del certificado: {uri}\n\n1. Subir own/{cert}.der y own/{cert}_key.pem al almacén \"own\" del cliente en /usr/pki_cli.\n2. Subir trusted/ca_cert.der y los archivos de CRL al almacén \"trusted\" en /usr/pki_cli.\n3. En el servidor OPC UA al que se conecta el Flexy, confiar en el mismo certificado de CA.",
+      "kepware_server": "Kepware KEPServerEX como servidor OPC UA.\n\n1. Abrir el OPC UA Configuration Manager (clic derecho en el icono de Administration).\n2. Pestaña Instance Certificates: importar instance/{cert}.der e instance/{cert}_key.pem (o el .pfx, si lo hay).\n3. Pestaña Trusted Clients: importar trusted/ca_cert.der para aceptar todos los certificados de cliente de esta CA.\n4. Reiniciar el runtime.",
+      "ignition_server": "Ignition como servidor OPC UA.\n\n1. En la página web del Gateway abrir Config > OPC UA > Security.\n2. Subir trusted/ca_cert.pem en la pestaña Server, para que el servidor de Ignition confíe en todos los clientes de esta CA.\n3. Para reemplazar el certificado propio del servidor de Ignition, usar server/{cert}.pem con su clave o el .pfx, según la documentación de tu versión de Ignition, y reiniciar el módulo OPC UA.",
+      "uaexpert_client": "UaExpert como cliente OPC UA.\n\n1. En UaExpert abrir Settings > Manage Certificates > Open Certificate Location.\n2. Copiar own/certs/{cert}.der a own/certs y own/private/{cert}_key.pem a own/private, con los nombres de archivo del certificado actual de UaExpert (la clave no debe tener contraseña).\n3. Copiar trusted/certs y trusted/crl a las carpetas correspondientes.\n4. Reiniciar UaExpert.",
+      "footer": "Después de cada revocación, volver a copiar la CRL nueva a la aplicación. Borrar este paquete una vez instalados los archivos: puede contener una clave privada."
+    }
   }
 }

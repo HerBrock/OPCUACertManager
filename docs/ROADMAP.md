@@ -38,6 +38,6 @@ The application only makes certificates for OPC UA; certificates for other uses 
 
 - [x] Intermediate CAs (moved from 0.6.0): an optional root CA and intermediate CA in new projects.
 - [x] Certificate inventory, expiry warnings, and renewal.
-- [ ] Product presets (Ewon, Kepware, Ignition, UaExpert) and per-application deployment packages.
+- [x] Product presets (Ewon, Kepware, Ignition, UaExpert) and per-application deployment packages.
 - [ ] Interoperability checked by hand with real products.
 - [ ] Windows `.exe` attached to each GitHub release.

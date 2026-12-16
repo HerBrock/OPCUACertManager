@@ -16,6 +16,7 @@ from opcuacertmanager.core.application_cert import suggest_application_uri
 from opcuacertmanager.core.ca import ca_key_type
 from opcuacertmanager.core.client_cert import create_client_certificate
 from opcuacertmanager.core.keys import is_ecc, key_label
+from opcuacertmanager.core.presets import GENERIC, Preset, presets_for
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.server_cert import create_server_certificate
 from opcuacertmanager.core.user_cert import create_user_certificate
@@ -93,6 +94,7 @@ class CertificateView(View):
         kind = self.kind
         self.page_title(tr(f"{kind}.title"), tr(f"{kind}.subtitle"))
         anchors = {key: SECTION_ANCHORS[section] for key, section in FIELD_SECTIONS.items()}
+        anchors["help.field.product"] = "product-presets"
         form = self.form = Form(
             self.body,
             on_change=self._on_form_change,
@@ -103,6 +105,17 @@ class CertificateView(View):
         form.frame.pack(fill="x")
 
         form.section(tr("section.identity"))
+        if not self.is_user:
+            self.presets = {tr(f"preset.{preset.key}"): preset for preset in presets_for(kind)}
+            self.product = form.combo(
+                "product",
+                tr("field.product"),
+                tuple(self.presets),
+                tr(f"preset.{GENERIC}"),
+                "help.field.product",
+                width=40,
+            )
+            self.product.trace_add("write", lambda *_args: self.apply_preset())
         default_cn = config.get(f"common_name_{kind}", "")
         self.common_name = form.entry(
             "common_name",
@@ -263,6 +276,30 @@ class CertificateView(View):
         """Fill the ApplicationUri from the Common Name."""
         self._uri_follows_cn = True
         self._set_uri(suggest_application_uri(self.common_name.get()))
+
+    def selected_preset(self) -> Preset:
+        return self.presets.get(self.product.get()) or presets_for(self.kind)[0]
+
+    def apply_preset(self) -> None:
+        """Fill the ApplicationUri, key, and output fields with what the chosen product expects."""
+        preset = self.selected_preset()
+        if preset.application_uri:
+            self._uri_follows_cn = False
+            self._set_uri(preset.application_uri)
+        else:
+            self._uri_follows_cn = True
+            self._follow_cn()
+        if preset.key == GENERIC:
+            self.form.refresh()
+            return
+        self.format.set(preset.export_format)
+        self.extension.set(preset.extension)
+        ca_key = ca_key_type(self.context.ca_folder)
+        if not (ca_key and is_ecc(ca_key[0])):
+            self.key_size.set(preset.key_label)
+        self.protect_key.set(preset.protect_key)
+        self.create_pfx.set(preset.create_pfx)
+        self.form.refresh()
 
     def save_subject_defaults(self) -> None:
         """Store the subject fields as the project defaults for every new certificate."""
