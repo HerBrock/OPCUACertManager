@@ -97,42 +97,8 @@ class LogView(View):
     def revoke_selected(self) -> None:
         """Revoke the selected certificate and publish the new CRL."""
         entry = self.selected()
-        if entry is None:
-            return
-        name, kind, path = entry
-        if kind == "ca":
-            messagebox.showerror(tr("log.cannot_revoke_title"), tr("log.cannot_revoke_ca"), parent=self.root)
-            return
-        if not path or not Path(path).is_file():
-            messagebox.showerror(tr("log.file_missing_title"), tr("log.file_missing", path=path), parent=self.root)
-            return
-        if not messagebox.askyesno(
-            tr("log.revoke_title"), tr("log.revoke_confirm", name=name), icon="warning", parent=self.root
-        ):
-            return
-        ok, ca_password = self.context.get_ca_password()
-        if not ok:
-            return
-        try:
-            cert = load_certificate(path)
-            revoke_certificate(self.context.ca_folder, cert, ca_password)
-        except Exception as error:  # noqa: BLE001
-            messagebox.showerror(tr("log.revoke_failed"), str(error), parent=self.root)
-            return
-        log_certificate(
-            self.context.project_path,
-            name,
-            kind,
-            path,
-            cert.not_valid_after_utc.isoformat(),
-            format_name(cert.subject),
-            format_name(cert.issuer),
-            "revoked",
-        )
-        crl = self.context.ca_folder / CRL_PEM_FILE
-        self.context.report(tr("log.revoked", name=name, file=CRL_PEM_FILE), "warning", crl)
-        self.context.emit(LOG_CHANGED)
-        self.context.emit(CA_CHANGED)
+        if entry is not None:
+            revoke_with_confirmation(self, *entry)
 
     def export_csv(self) -> None:
         file_path = filedialog.asksaveasfilename(
@@ -151,3 +117,42 @@ class LogView(View):
             self.context.report(tr("log.export_failed_log", error=error), "error")
             return
         self.context.report(tr("log.exported", path=file_path), "success", file_path)
+
+
+def revoke_with_confirmation(view: View, name: str, kind: str, path: str) -> bool:
+    """Ask, revoke the certificate at ``path``, publish the new CRL, and log it. Returns True when revoked."""
+    root, context = view.root, view.context
+    if kind == "ca":
+        messagebox.showerror(tr("log.cannot_revoke_title"), tr("log.cannot_revoke_ca"), parent=root)
+        return False
+    if not path or not Path(path).is_file():
+        messagebox.showerror(tr("log.file_missing_title"), tr("log.file_missing", path=path), parent=root)
+        return False
+    if not messagebox.askyesno(
+        tr("log.revoke_title"), tr("log.revoke_confirm", name=name), icon="warning", parent=root
+    ):
+        return False
+    ok, ca_password = context.get_ca_password()
+    if not ok:
+        return False
+    try:
+        cert = load_certificate(path)
+        revoke_certificate(context.ca_folder, cert, ca_password)
+    except Exception as error:  # noqa: BLE001
+        messagebox.showerror(tr("log.revoke_failed"), str(error), parent=root)
+        return False
+    log_certificate(
+        context.project_path,
+        name,
+        kind,
+        path,
+        cert.not_valid_after_utc.isoformat(),
+        format_name(cert.subject),
+        format_name(cert.issuer),
+        "revoked",
+    )
+    crl = context.ca_folder / CRL_PEM_FILE
+    context.report(tr("log.revoked", name=name, file=CRL_PEM_FILE), "warning", crl)
+    context.emit(LOG_CHANGED)
+    context.emit(CA_CHANGED)
+    return True

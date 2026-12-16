@@ -13,12 +13,13 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 7. [Issuing a user certificate](#issuing-a-user-certificate)
 8. [Signing a device request (CSR)](#signing-a-device-request-csr)
 9. [Issuing certificates in batch](#issuing-certificates-in-batch)
-10. [Certificate log and revocation](#certificate-log-and-revocation)
-11. [Menus, preferences, and shortcuts](#menus-and-settings)
-12. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
-13. [Files the application writes](#files-the-application-writes)
-14. [Troubleshooting](#troubleshooting)
-15. [Security recommendations](#security-recommendations)
+10. [Certificates, expiry, and renewal](#certificates-expiry-and-renewal)
+11. [Certificate log and revocation](#certificate-log-and-revocation)
+12. [Menus, preferences, and shortcuts](#menus-and-settings)
+13. [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products)
+14. [Files the application writes](#files-the-application-writes)
+15. [Troubleshooting](#troubleshooting)
+16. [Security recommendations](#security-recommendations)
 
 ## Concepts
 
@@ -105,13 +106,13 @@ The choice is made when the project is created and cannot be changed, like the r
 | Part | Content |
 |---|---|
 | Header (top) | The project name, the CA name and its state (valid until a date, expires soon, expired, or not created yet), and the **Help** menu at the right. |
-| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Users, Sign Requests, Batch, and Certificate Log. Servers, Clients, and Users show how many certificates of each kind are in use. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
+| Sidebar (left) | The screens: Overview, CA, Servers, Clients, Users, Sign Requests, Batch, Certificates, and Certificate Log. Servers, Clients, and Users show how many certificates of each kind are in use; Certificates shows how many expire within 60 days. At the bottom, **File** opens the project menu (new, open, recent, exit) and **Preferences** the theme and language settings. |
 | Screen (centre) | The screen chosen in the sidebar. It scrolls when the window is small. |
 | Status bar (bottom) | The result of the last action. After a certificate is created it offers **Open Folder** and **Copy Path**. A moving bar shows that work is running in the background. **Activity Log** shows or hides the log of this session. |
 
 The **Activity log** lists what happened in this session: project loaded, certificates created, warnings, and errors. It opens by itself when an error occurs. **Clear Log** empties it; it does not change the certificate log of the project.
 
-Ctrl+1 to Ctrl+8 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
+Ctrl+1 to Ctrl+9 open the screens in sidebar order; the Up and Down keys move through the sidebar when it has the keyboard focus.
 
 ### Overview
 
@@ -305,6 +306,42 @@ To add devices later, add rows to the file and run it again (the existing rows a
 | "The certificate would outlive the CA" | Lower `Validity days` so the certificate ends before the CA. |
 | Excel changed the file | See [Editing the file in Excel](BATCH_CSV.md#editing-the-file-in-excel). |
 
+<a id="certificates-expiry-and-renewal"></a>
+## Certificates, expiry, and renewal
+
+The **Certificates** screen lists every server, client, and user certificate of the project once, with its current state, soonest expiry first. It is read from the certificate log: the newest row of each certificate file decides its state.
+
+| State | Meaning |
+|---|---|
+| Valid, *n* days left | In use and more than 60 days from expiry. |
+| Expires in *n* days (orange) | In use and expiring within 60 days. Renew it now. |
+| Expired (red) | In use but past its last valid day. OPC UA peers reject it. |
+| Revoked, Deleted | No longer in use. Shown only with **Show revoked and deleted**. |
+
+Expiry warnings appear in three places: the status bar when a project is opened, the number next to **Certificates** in the sidebar, and the "Expiring in the next 60 days" list of the Overview. The CA gets its own warning in the header from 180 days before it expires.
+
+| Button | Action |
+|---|---|
+| Renew... | Issue a new certificate that replaces the selected one (double-click a row does the same). |
+| Revoke Selected... | Revoke the selected certificate, as in the [Certificate Log screen](#revoking-a-certificate). |
+| Open Folder | Open the folder that holds the selected certificate. |
+
+<a id="renewing-a-certificate"></a>
+### Renewing a certificate
+
+1. Select the certificate and click **Renew...**.
+2. Check the options and click **Renew**:
+   - **Validity (days)**: the validity of the new certificate, by default the one the old certificate had. It must end before the CA.
+   - **Generate a new key pair (recommended)**: a new private key of the same type and size replaces `<name>_key.pem`. Without it the old public key is signed again. A certificate signed from a device request (CSR) has no private key in the project, so it is always renewed with its own key; the device keeps using its key.
+   - **Protect the new private key with a password**: ticked when the old key had a password.
+   - **Create the .pfx file again**: ticked when the old certificate had a `.pfx` file. The application asks for its password.
+   - **Revoke the old certificate**: adds the old certificate to the CRL at once. Leave it off to replace certificates without downtime: the old certificate stays valid until it expires, and you can revoke it later from the Certificate Log.
+3. Enter the CA password and the new passwords if asked.
+
+The new certificate keeps the subject, the ApplicationUri, the host names, the IP addresses, and the Extended Key Usage of the old one, and gets a new serial number and the current OPC UA profile. It is written with the same file names and format, so the application that used the old files finds the new ones in the same place. The old files are moved first to `archive\<name>_<date>` in the same folder. The certificate log gets a new `created` row (and a `revoked` row for the old certificate when it was revoked).
+
+OPC UA applications usually trust each certificate itself, not only its CA. After a renewal, install the new certificate (and the new key, unless it was kept) on the application, and copy the new certificate into the trusted list of every peer that trusted the old one. See [Installing certificates in OPC UA products](#installing-certificates-in-opc-ua-products).
+
 ## Certificate log and revocation
 
 The application keeps two logs:
@@ -382,7 +419,7 @@ Other shortcuts:
 
 | Key | Where | Action |
 |---|---|---|
-| Ctrl+1 to Ctrl+8 | Main window | Open the screens in sidebar order. |
+| Ctrl+1 to Ctrl+9 | Main window | Open the screens in sidebar order. |
 | Enter | A form field | Create the certificate (or the CA, or the project). |
 | Ctrl+Shift+O | Main window | Open the folder of the last file shown in the status bar. |
 | F1 | Anywhere | Open the manual at the current screen or field. |
@@ -462,6 +499,7 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
     ├── server\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     ├── client\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     └── user\      <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
+        (each certificate folder: archive\<name>_<date>\ holds the files replaced by a renewal)
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
 ├── config.json                 settings

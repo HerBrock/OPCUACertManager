@@ -48,6 +48,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
 | `opcuacertmanager/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `opcuacertmanager/core/inventory.py` | Read-only view of a project: CA status (valid, expiring, expired, missing), the latest state of each certificate from the log, counts, and what expires soon. |
+| `opcuacertmanager/core/renewal.py` | `renew_certificate()`: re-issue a certificate with the same subject, SAN, and Extended Key Usage, with a new key (or the same public key for CSR-signed certificates), in the same files; the old files go to `archive/<name>_<date>`. |
 | `opcuacertmanager/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
 | `opcuacertmanager/utils/paths.py` | Per-user data folder and migration of files from older versions. |
 | `opcuacertmanager/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. |

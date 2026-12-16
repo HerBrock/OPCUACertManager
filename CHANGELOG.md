@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Two-level CA for new projects: **Two levels** in the CA form creates a root CA (in `certs/ca/root`, twice the validity, path length 1) that signs an intermediate CA, which issues every certificate as the single CA did. `ca_chain.pem` holds both certificates, `.pfx` files include both, **Re-sign CRL** also re-signs the root CRL while the root key is present, and the CA screen shows the root and where its key is. The root key can be moved offline. User Guide section "Two-level CA" (English and Spanish). Existing projects keep their single CA.
+- **Certificates** screen (sidebar, Ctrl+8): every server, client, and user certificate of the project with its state (valid, expires in *n* days, expired; revoked and deleted on request), soonest expiry first, with **Renew...**, **Revoke Selected...**, and **Open Folder**. The Certificate Log moves to Ctrl+9.
+- Expiry warnings: a status bar message when a project with certificates expiring within 60 days is opened, and their number next to **Certificates** in the sidebar.
+- Certificate renewal (`core/renewal.py`): a new certificate with the same subject, ApplicationUri, host names, IP addresses, and Extended Key Usage, a new key pair by default (CSR-signed certificates keep their key), the same file names and format, and optionally a new `.pfx` and revocation of the old certificate. The old files are moved to `archive/<name>_<date>`. User Guide chapter "Certificates, expiry, and renewal" (English and Spanish).
 
 ## [0.6.0] - 2026-12-16
 

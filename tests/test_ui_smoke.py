@@ -337,3 +337,63 @@ def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> Non
     assert any(text == "ca_chain.pem" for text in texts)
     names = [entry["certificate_name"] for entry in get_certificate_log(project)]
     assert names[-2:] == ["root_ca_cert", "ca_cert"]
+
+
+def test_certificates_screen_warns_and_renews(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path
+) -> None:
+    from opcuacertmanager.core.inventory import certificates
+    from opcuacertmanager.core.project_manager import log_certificate
+    from opcuacertmanager.core.server_cert import create_server_certificate
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.ui.views import inventory_view
+
+    result = create_server_certificate(
+        project / "certs" / "server", ca_folder, common_name="plc-9", san_list=["URI:urn:plc-9:app"], validity_days=20
+    )
+    assert result["success"], result["error"]
+    log_certificate(
+        project, "server_cert", "server", result["cert_path"], result["expires_at"], result["subject"], "", "created"
+    )
+    app = CertApp(root, project)
+    assert "1 certificate(s) expire" in app.status.message.cget("text")
+    assert app.navigator.items["inventory"].badge == "1 !"
+
+    view = app.views["inventory"]
+    rows = view.tree.get_children()
+    assert len(rows) == 1
+    assert view.tree.item(rows[0], "tags") == ("expiring",)
+
+    class Options:
+        def __init__(self, *args) -> None:
+            self.result = {
+                "validity_days": 365,
+                "new_key": True,
+                "protect_key": False,
+                "rebuild_pfx": False,
+                "revoke_old": True,
+            }
+
+    monkeypatch.setattr(inventory_view, "RenewDialog", Options)
+    view.tree.selection_set(rows[0])
+    view.renew_selected()
+    app.context.wait_for_tasks()
+    assert app.status.message.cget("text").startswith("Renewed server_cert"), dialogs
+    records = certificates(project)
+    assert [r.status for r in records] == ["created"]
+    assert records[0].days_left() >= 364
+    assert app.navigator.items["inventory"].badge == ""
+    assert view.tree.item(view.tree.get_children()[0], "tags") == ("valid",)
+    assert (project / "certs" / "server" / "archive").is_dir()
+
+
+def test_renew_dialog_builds(root, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.core.inventory import CertificateRecord
+    from opcuacertmanager.core.renewal import renewal_info
+    from opcuacertmanager.core.user_cert import create_user_certificate
+    from opcuacertmanager.ui.views.inventory_view import RenewDialog
+
+    result = create_user_certificate(project / "certs" / "user", ca_folder)
+    record = CertificateRecord("user_cert", "user", result["cert_path"], "created", None, "", "")
+    root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+    assert RenewDialog(root, record, renewal_info(result["cert_path"])).result is None

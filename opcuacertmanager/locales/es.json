@@ -46,6 +46,7 @@
     "user": "Usuarios",
     "csr": "Firmar solicitudes",
     "batch": "Lotes",
+    "inventory": "Certificados",
     "log": "Registro de certificados",
     "needs_ca": "Primero crea la CA del proyecto.",
     "preferences": "Preferencias"
@@ -103,7 +104,9 @@
     "save_sample_csv": "Guardar CSV de ejemplo...",
     "start_batch": "Generar el lote",
     "suggest_uri": "Sugerir desde el Common Name",
-    "user_manual": "Manual de usuario (F1)"
+    "user_manual": "Manual de usuario (F1)",
+    "renew": "Renovar...",
+    "renew_now": "Renovar"
   },
   "section": {
     "identity": "Identidad",
@@ -292,7 +295,8 @@
     "copied": "Copiado: {path}",
     "defaults_saved": "Sujeto guardado como valores por defecto del proyecto.",
     "settings_saved": "Configuración guardada.",
-    "no_ca": "Este proyecto todavía no tiene CA. Créala para emitir certificados."
+    "no_ca": "Este proyecto todavía no tiene CA. Créala para emitir certificados.",
+    "expiring": "{count} certificado(s) vencen en {days} días o ya vencieron. Mira Certificados."
   },
   "batch": {
     "title": "Certificados por lotes",
@@ -405,5 +409,41 @@
     "unexpected": "Error inesperado: {error}",
     "ca_missing_title": "No hay CA",
     "ca_missing": "Primero crea la Autoridad Certificante."
+  },
+  "inventory": {
+    "title": "Certificados",
+    "subtitle": "Todos los certificados del proyecto con su estado actual. Los que vencen en {days} días se muestran en naranja; renuévalos antes de que venzan.",
+    "show_inactive": "Mostrar revocados y eliminados",
+    "col": {
+      "state": "Estado"
+    },
+    "state": {
+      "valid": "Válido, quedan {days} días",
+      "expiring": "Vence en {days} días",
+      "expired": "Vencido",
+      "revoked": "Revocado",
+      "deleted": "Eliminado"
+    }
+  },
+  "renew": {
+    "title": "Renovar {name}",
+    "title_short": "Renovar",
+    "details": "Vence el {date}. Clave: {key_name}.",
+    "validity": "Validez (días):",
+    "new_key": "Generar un par de claves nuevo (recomendado)",
+    "no_key": "No hay clave privada junto a este certificado (se firmó a partir de una solicitud de un equipo), así que se vuelve a firmar la misma clave pública.",
+    "protect_key": "Proteger la nueva clave privada con contraseña",
+    "rebuild_pfx": "Volver a crear el archivo .pfx",
+    "revoke_old": "Revocar el certificado anterior",
+    "hint": "El certificado nuevo conserva el sujeto, el ApplicationUri, los nombres de host y las direcciones IP, y reemplaza los archivos en el mismo lugar; los archivos anteriores se mueven a la carpeta archive. Vuelve a instalarlo en la aplicación y en las listas de confianza de sus pares.",
+    "bad_validity": "Escribe la validez como un número entero de días mayor que cero.",
+    "not_active_title": "No se puede renovar",
+    "not_active": "Solo se pueden renovar certificados que no estén revocados ni eliminados.",
+    "existing_key_prompt": "Escribe la contraseña de {name} para crear el archivo .pfx.",
+    "working": "Renovando {name}...",
+    "done": "{name} renovado, válido hasta el {date}.",
+    "archived": "Archivos anteriores movidos a {path}",
+    "failed": "El certificado no se renovó: {error}",
+    "failed_title": "Error al renovar"
   }
 }

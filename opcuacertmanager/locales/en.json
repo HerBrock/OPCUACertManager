@@ -46,6 +46,7 @@
     "user": "Users",
     "csr": "Sign Requests",
     "batch": "Batch",
+    "inventory": "Certificates",
     "log": "Certificate Log",
     "needs_ca": "Create the project CA first.",
     "preferences": "Preferences"
@@ -103,7 +104,9 @@
     "save_sample_csv": "Save Sample CSV...",
     "start_batch": "Start Batch Generation",
     "suggest_uri": "Suggest from Common Name",
-    "user_manual": "User Manual (F1)"
+    "user_manual": "User Manual (F1)",
+    "renew": "Renew...",
+    "renew_now": "Renew"
   },
   "section": {
     "identity": "Identity",
@@ -292,7 +295,8 @@
     "copied": "Copied: {path}",
     "defaults_saved": "Subject saved as the project defaults.",
     "settings_saved": "Settings saved.",
-    "no_ca": "This project has no CA yet. Create it to issue certificates."
+    "no_ca": "This project has no CA yet. Create it to issue certificates.",
+    "expiring": "{count} certificate(s) expire within {days} days or have expired. See Certificates."
   },
   "batch": {
     "title": "Batch certificates",
@@ -405,5 +409,41 @@
     "unexpected": "Unexpected error: {error}",
     "ca_missing_title": "CA Not Found",
     "ca_missing": "Create the Certificate Authority first."
+  },
+  "inventory": {
+    "title": "Certificates",
+    "subtitle": "Every certificate of the project with its current state. Certificates that expire within {days} days are shown in orange; renew them before they expire.",
+    "show_inactive": "Show revoked and deleted",
+    "col": {
+      "state": "State"
+    },
+    "state": {
+      "valid": "Valid, {days} days left",
+      "expiring": "Expires in {days} days",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "deleted": "Deleted"
+    }
+  },
+  "renew": {
+    "title": "Renew {name}",
+    "title_short": "Renew",
+    "details": "Expires {date}. Key: {key_name}.",
+    "validity": "Validity (days):",
+    "new_key": "Generate a new key pair (recommended)",
+    "no_key": "There is no private key next to this certificate (it was signed from a device request), so the same public key is signed again.",
+    "protect_key": "Protect the new private key with a password",
+    "rebuild_pfx": "Create the .pfx file again",
+    "revoke_old": "Revoke the old certificate",
+    "hint": "The new certificate keeps the subject, ApplicationUri, host names, and IP addresses, and replaces the files in place; the old files are moved to the archive folder. Install it on the application and in the trust lists of its peers again.",
+    "bad_validity": "Enter the validity as a whole number of days greater than zero.",
+    "not_active_title": "Cannot Renew",
+    "not_active": "Only certificates that are not revoked or deleted can be renewed.",
+    "existing_key_prompt": "Type the password of {name} to create the .pfx file.",
+    "working": "Renewing {name}...",
+    "done": "Renewed {name}, valid until {date}.",
+    "archived": "Old files moved to {path}",
+    "failed": "The certificate was not renewed: {error}",
+    "failed_title": "Renewal Failed"
   }
 }
