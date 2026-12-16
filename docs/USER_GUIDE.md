@@ -38,7 +38,7 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 
 ## Starting the application
 
-From the repository folder, run `python -m opcuacertmanager`. The start screen offers:
+Run `OPCUACertManager-<version>-windows-x64.exe` from the GitHub release (no installation needed), or, from the repository folder, `python -m opcuacertmanager`. To open a project directly, give its folder as the first argument, for example in a Windows shortcut: `OPCUACertManager.exe C:\Projects\PlantA`. Otherwise the start screen offers:
 
 - **Create New Project**: asks for a name and a parent folder, creates the project, then asks you to create the CA.
 - **Open Existing Project**: opens a folder that contains a project.

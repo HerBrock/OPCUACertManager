@@ -40,4 +40,4 @@ The application only makes certificates for OPC UA; certificates for other uses 
 - [x] Certificate inventory, expiry warnings, and renewal.
 - [x] Product presets (Ewon, Kepware, Ignition, UaExpert) and per-application deployment packages.
 - [ ] Interoperability checked by hand with real products.
-- [ ] Windows `.exe` attached to each GitHub release.
+- [x] Windows `.exe` attached to each GitHub release.

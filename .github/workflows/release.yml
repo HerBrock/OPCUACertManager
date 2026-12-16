@@ -1,0 +1,64 @@
+name: Windows executable
+
+# Builds OPCUACertManager.exe with PyInstaller and checks it with its own
+# self-test. On a published GitHub release the executable and its SHA-256
+# checksum are attached to that release. Pull requests that change the
+# packaging, and manual runs, keep the build as a workflow artifact.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "requirements*.txt"
+      - ".github/workflows/release.yml"
+
+permissions:
+  contents: write  # upload the executable to the release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-build.txt
+      - name: Build
+        run: pyinstaller --noconfirm --clean packaging/opcuacertmanager.spec
+      - name: Self-test the executable
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath dist\OPCUACertManager.exe -ArgumentList '--self-test', "$PWD\self-test.txt" -Wait -PassThru
+          Get-Content self-test.txt
+          if ($process.ExitCode -ne 0) { throw "Self-test failed with exit code $($process.ExitCode)" }
+      - name: Name the files after the version
+        id: files
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path opcuacertmanager\__version__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          $exe = "OPCUACertManager-$version-windows-x64.exe"
+          Move-Item dist\OPCUACertManager.exe "dist\$exe"
+          $hash = (Get-FileHash "dist\$exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $exe" | Out-File -Encoding ascii "dist\$exe.sha256"
+          "exe=$exe" >> $env:GITHUB_OUTPUT
+          if ("${{ github.event.release.tag_name }}" -and "${{ github.event.release.tag_name }}" -ne "v$version") {
+            throw "Release tag ${{ github.event.release.tag_name }} does not match the version $version"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.files.outputs.exe }}
+          path: dist/${{ steps.files.outputs.exe }}*
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "dist/${{ steps.files.outputs.exe }}" "dist/${{ steps.files.outputs.exe }}.sha256" --clobber
