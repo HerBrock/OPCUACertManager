@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 ### Added
 
 - ECC keys for the OPC UA ECC security policies: the **Key** list of the CA, Servers, and Clients screens now offers ECC nistP256, nistP384, brainpoolP256r1, and brainpoolP384r1 next to RSA. ECC certificates follow the OPC UA profile for ECC keys (KeyUsage digitalSignature only) and are signed with ECDSA SHA-256, or SHA-384 for 384-bit curves. The batch CSV `key size` column accepts the curve names too.

@@ -8,7 +8,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 | 0.3.0 | OPC UA compliance, key security, in-app manual | Done |
 | 0.4.0 | Code ready for the new interface; code quality | Done |
 | 0.5.0 | New interface, brand, and help | Done |
-| 0.6.0 | Every OPC UA certificate type | Planned |
+| 0.6.0 | Every OPC UA certificate type | Done |
 | 1.0.0 | Certificate lifecycle and the Windows `.exe` | Planned |
 
 ## 0.4.0: Code ready for the new interface
