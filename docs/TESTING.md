@@ -38,6 +38,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | Two-level CA (root and intermediate) | x | x | x | x | Covered (1.0.0) |
 | Certificates screen, expiry warnings, renewal | x | x | x | | Covered (1.0.0) |
 | Product presets and deployment packages | x | x | x | | Covered (1.0.0); real devices by hand |
+| Windows executable (bundle contents, start-up, main window) | x | | x | x | Covered: `--self-test` in the release workflow and `tests/test_packaging.py` |
 
 ### Automated interoperability test
 

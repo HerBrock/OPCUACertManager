@@ -43,7 +43,7 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 <a id="starting-the-application"></a>
 ## Iniciar la aplicación
 
-Desde la carpeta del repositorio, ejecutar `python -m opcuacertmanager`. La pantalla de inicio ofrece:
+Ejecutar `OPCUACertManager-<versión>-windows-x64.exe` de la release de GitHub (no hace falta instalarlo) o, desde la carpeta del repositorio, `python -m opcuacertmanager`. Para abrir un proyecto directamente, pasar su carpeta como primer argumento, por ejemplo en un acceso directo de Windows: `OPCUACertManager.exe C:\Proyectos\PlantaA`. Si no, la pantalla de inicio ofrece:
 
 - **Crear proyecto nuevo**: pide un nombre y una carpeta padre, crea el proyecto y después pide crear la CA.
 - **Abrir proyecto existente**: abre una carpeta que contiene un proyecto.

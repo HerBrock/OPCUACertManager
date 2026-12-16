@@ -126,7 +126,22 @@ git tag -a v0.3.0 -m "Version 0.3.0"
 git push origin v0.3.0
 ```
 
-4. Create a GitHub release from the tag with the changelog section as its notes. From 1.0.0 the release workflow will attach the Windows `.exe`.
+4. Create a GitHub release from the tag with the changelog section as its notes. Publishing it starts the **Windows executable** workflow (`.github/workflows/release.yml`), which builds `OPCUACertManager-X.Y.Z-windows-x64.exe`, runs its self-test, and attaches it and its `.sha256` file to the release after a few minutes. The workflow stops if the tag does not match the version in `opcuacertmanager/__version__.py`.
+
+### Building the Windows executable
+
+The executable is built with [PyInstaller](https://pyinstaller.org/) from `packaging/opcuacertmanager.spec`: one file, no console window, the brand icon, Windows version information, and the files read at run time (translations, theme images, the brand folder, both manuals, and the sample CSV) at the same relative paths as in the repository.
+
+```powershell
+pip install -r requirements-build.txt
+pyinstaller --noconfirm --clean packaging/opcuacertmanager.spec
+dist\OPCUACertManager.exe --self-test self-test.txt
+Get-Content self-test.txt
+```
+
+`--self-test <file>` loads the translations, both manuals, the icon, and the theme, creates a project with a CA and a certificate in a temporary folder, opens the main window, and closes it; it writes the result to the file and exits with 0 when everything works. `tests/test_packaging.py` runs the same check without building. A folder given as the first argument (`OPCUACertManager.exe C:\Projects\PlantA`) opens that project directly.
+
+To check a build before a release, run the **Windows executable** workflow by hand (**Actions → Windows executable → Run workflow**) and download the artifact. Pull requests that change `packaging/`, the requirements, or the workflow build it too.
 
 ## Debugging
 

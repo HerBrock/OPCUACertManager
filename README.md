@@ -53,7 +53,9 @@ flowchart LR
 
 ## Get started
 
-You need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
+**Download:** from version 1.0.0, every [GitHub release](https://github.com/HerBrock/OPCUACertManager/releases) has `OPCUACertManager-<version>-windows-x64.exe`. It is one file that needs no installation and no Python: download it and run it. Its SHA-256 checksum is attached next to it. The executable is not code-signed, so Windows SmartScreen may warn the first time; choose **More info → Run anyway** if the checksum matches.
+
+**From source:** you need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
 
 ```powershell
 git clone https://github.com/HerBrock/OPCUACertManager.git
@@ -64,7 +66,7 @@ pip install -r requirements.txt
 python -m opcuacertmanager
 ```
 
-The start screen lets you create your first project. Press **F1** at any time to open the manual. A Windows installer is planned (see the [roadmap](docs/ROADMAP.md)).
+The start screen lets you create your first project. Press **F1** at any time to open the manual.
 
 ## Documentation
 
