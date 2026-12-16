@@ -38,7 +38,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/ui/settings_dialog.py` | Preferences dialog (theme, language, default export format), opened from the bottom of the sidebar. |
 | `opcuacertmanager/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `opcuacertmanager/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
-| `opcuacertmanager/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
+| `opcuacertmanager/core/ca.py` | CA key and certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. With `two_level=True` it also creates a root CA in `ca/root/` that signs the project CA, which then works as an intermediate; `ca_chain()` returns the chain for PFX files. |
 | `opcuacertmanager/core/keys.py` | Key types: RSA sizes and the OPC UA ECC curves, key generation, the signature hash for a signer (SHA-384 for 384-bit curves, else SHA-256), and the CA/certificate key type mismatch warning. |
 | `opcuacertmanager/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `opcuacertmanager/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
@@ -48,6 +48,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
 | `opcuacertmanager/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `opcuacertmanager/core/inventory.py` | Read-only view of a project: CA status (valid, expiring, expired, missing), the latest state of each certificate from the log, counts, and what expires soon. |
+| `opcuacertmanager/core/renewal.py` | `renew_certificate()`: re-issue a certificate with the same subject, SAN, and Extended Key Usage, with a new key (or the same public key for CSR-signed certificates), in the same files; the old files go to `archive/<name>_<date>`. |
 | `opcuacertmanager/utils/config.py` | Global settings in `config.json`; default language from the operating system. |
 | `opcuacertmanager/utils/paths.py` | Per-user data folder and migration of files from older versions. |
 | `opcuacertmanager/utils/help_docs.py` | Loads the manual from `docs/` (`USER_GUIDE.md`, `BATCH_CSV.md`), splits it into topics, parses its Markdown, and searches it. |
