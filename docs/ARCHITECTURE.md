@@ -11,8 +11,9 @@ OPC UA Certificate Manager is a single-process desktop application with three la
                 │ calls functions, reads result dictionaries
 ┌───────────────▼───────────────────────────────────────────────┐
 │ Core layer (opcuacertmanager/core)                            │
-│ ca · application_cert · server_cert · client_cert ·           │
-│ batch_generator · project_manager · inventory                 │
+│ ca · keys · application_cert · server_cert · client_cert ·    │
+│ user_cert · csr · batch_generator · project_manager ·         │
+│ inventory                                                     │
 └───────────────┬───────────────────────────────────────────────┘
                 │
 ┌───────────────▼───────────────────────────────────────────────┐
@@ -28,7 +29,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/__main__.py` | Entry point for `python -m opcuacertmanager`. |
 | `opcuacertmanager/ui/main_window.py` | `CertApp`: the shell (header, sidebar, current screen, activity log, status bar), F1 help, preferences, and `main()`. A language change calls `rebuild()`, which builds the window again on the same screen. |
 | `opcuacertmanager/ui/navigation.py` | `Header` (project, CA status, Help) and `Sidebar` (one entry per view with counts, Preferences at the bottom, Ctrl+1..6 and arrow keys). Only the sidebar knows how views are shown. |
-| `opcuacertmanager/ui/views/` | One module per screen: `overview_view`, `ca_view` (also `CAForm`, shared with the new-project CA dialog), `certificate_view` (server and client), `batch_view`, `log_view`. Each `View` subclass has a `key`, a `title_key`, `requires_ca`, its F1 topic (`help_manual`, `help_anchor`), and builds itself in `self.body`, which scrolls. |
+| `opcuacertmanager/ui/views/` | One module per screen: `overview_view`, `ca_view` (also `CAForm`, shared with the new-project CA dialog), `certificate_view` (server, client, and user), `csr_view` (sign device requests), `batch_view`, `log_view`. Each `View` subclass has a `key`, a `title_key`, `requires_ca`, its F1 topic (`help_manual`, `help_anchor`), and builds itself in `self.body`, which scrolls. |
 | `opcuacertmanager/ui/context.py` | `AppContext`, shared by every view: project path and settings, `t()`, the activity log and status bar (`report()`), background work (`run_task()`), folder pickers, the CA password cache, and a small event bus (`CA_CREATED`, `CA_CHANGED`, `LOG_CHANGED`, `BUSY_CHANGED`, `THEME_CHANGED`) so views do not call each other. |
 | `opcuacertmanager/ui/theme.py` | The single place for colours, fonts, spacing, and named ttk styles. `apply_theme()` loads the Sun Valley theme (`sv-ttk`) with the brand sprite sheets of `ui/assets/`, sets the brand palette for light, dark, or "same as Windows", and recolours classic Tk widgets registered with `register_widget(widget, background, foreground)`. sv-ttk labels always show the window background, so the header, sidebar, and status bar use classic Tk widgets. |
 | `opcuacertmanager/ui/widgets.py` | Reusable building blocks: `Form` (foldable sections with summaries, label + field + validity mark rows, inline validation, F1 per field, Enter to submit), `ActivityLog`, `StatusBar`, `Tooltip`, `ScrollableFrame`, and `make_table()`. |
@@ -38,9 +39,12 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | `opcuacertmanager/ui/dialogs.py` | Password dialogs and "open in file manager". |
 | `opcuacertmanager/ui/help_window.py` | In-app user manual: contents tree, search, links, history, and a renderer for the manual's Markdown. `open_help()` reuses one window per application. |
 | `opcuacertmanager/core/ca.py` | CA key and self-signed certificate, `load_ca()`, and the CRL (`write_crl`, `revoke_certificate`, `refresh_crl`, `is_revoked`). Refuses to replace an existing CA. |
+| `opcuacertmanager/core/keys.py` | Key types: RSA sizes and the OPC UA ECC curves, key generation, the signature hash for a signer (SHA-384 for 384-bit curves, else SHA-256), and the CA/certificate key type mismatch warning. |
 | `opcuacertmanager/core/application_cert.py` | The OPC UA application certificate profile: SAN parsing and validation, building, writing, PFX, and the self-check. |
 | `opcuacertmanager/core/server_cert.py` | `create_server_certificate()`: application certificate with serverAuth and clientAuth. |
 | `opcuacertmanager/core/client_cert.py` | `create_client_certificate()`: application certificate with clientAuth. |
+| `opcuacertmanager/core/csr.py` | Load, inspect, check, and sign device certificate requests (PKCS#10) with `sign_public_key()` from `application_cert.py`; the request gives the key, subject, and SAN, the CA the rest of the profile. |
+| `opcuacertmanager/core/user_cert.py` | `create_user_certificate()`: OPC UA user certificate (OPC 10000-6, Table 51): clientAuth, no ApplicationUri and no SAN. |
 | `opcuacertmanager/core/batch_generator.py` | CSV reading and validation, and the `BatchGenerator` loop. Each row's optional `Type` selects server or client and its output folder. |
 | `opcuacertmanager/core/project_manager.py` | Project folders, project configuration, certificate log, and the recent-projects list. |
 | `opcuacertmanager/core/inventory.py` | Read-only view of a project: CA status (valid, expiring, expired, missing), the latest state of each certificate from the log, counts, and what expires soon. |
@@ -72,7 +76,7 @@ OPC UA Certificate Manager is a single-process desktop application with three la
 | Server | digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical) | serverAuth, clientAuth | BasicConstraints `CA:FALSE` (critical), SKI, AKI, SAN with exactly one URI |
 | Client | digitalSignature, nonRepudiation, keyEncipherment, dataEncipherment (critical) | clientAuth | BasicConstraints `CA:FALSE` (critical), SKI, AKI, SAN with exactly one URI |
 
-All certificates use RSA (2048 or 4096 bits) and SHA-256 signatures, start 5 minutes in the past to tolerate clock drift, and application certificates may not outlive the CA. Private keys are PKCS#8 PEM, encrypted with the best available algorithm when a password is given.
+Certificates use RSA keys (2048, 3072, or 4096 bits) or ECC keys on an OPC UA curve (see `core/keys.py`); each is signed with SHA-256, or SHA-384 when the signing CA key is a 384-bit curve. Application certificates with ECC keys carry KeyUsage digitalSignature only (OPC 10000-6, Table 50). Certificates start 5 minutes in the past to tolerate clock drift, and application certificates may not outlive the CA. Private keys are PKCS#8 PEM, encrypted with the best available algorithm when a password is given.
 
 The CRL carries a CRL number and the CA's key identifier. Its `nextUpdate` is the CA's expiry date: this is an offline CA that re-publishes the list only when a certificate is revoked, so the list must not expire in between.
 

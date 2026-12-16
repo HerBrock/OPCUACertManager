@@ -35,6 +35,7 @@ DEFAULT_PROJECT_CONFIG = {
     "ca_folder": "certs/ca",
     "server_folder": "certs/server",
     "client_folder": "certs/client",
+    "user_folder": "certs/user",
     # Default certificate parameters (can be overridden per project)
     "country": "ES",
     "state": "Madrid",
@@ -43,16 +44,18 @@ DEFAULT_PROJECT_CONFIG = {
     "common_name_ca": "MiCA OPC UA",
     "common_name_server": "servidor-opcua.local",
     "common_name_client": "client1",
+    "common_name_user": "operator",
     "validity_days_ca": 3650,
     "validity_days_server": 365,
     "validity_days_client": 365,
+    "validity_days_user": 365,
 }
 
 # CSV header for certificate log (Phase 3.1: Full details)
 CERT_LOG_HEADER = [
     "timestamp",
     "certificate_name",
-    "certificate_type",  # "ca", "server", "client"
+    "certificate_type",  # "ca", "server", "client", "user"
     "file_path",
     "expires_at",  # ISO format
     "subject",  # Full subject string
@@ -188,6 +191,7 @@ def create_project_structure(
     (project_path / "certs" / "ca").mkdir(parents=True, exist_ok=True)
     (project_path / "certs" / "server").mkdir(parents=True, exist_ok=True)
     (project_path / "certs" / "client").mkdir(parents=True, exist_ok=True)
+    (project_path / "certs" / "user").mkdir(parents=True, exist_ok=True)
 
     # Create project_config.json
     config = DEFAULT_PROJECT_CONFIG.copy()
@@ -347,7 +351,7 @@ def log_certificate(
     Parameters:
         project_folder: Path to the project folder.
         certificate_name: Name of the certificate (e.g., "ca_cert", "server_cert_001").
-        certificate_type: Type of certificate ("ca", "server", "client").
+        certificate_type: Type of certificate ("ca", "server", "client", "user").
         file_path: Full path where the certificate was saved.
         expires_at: Expiration date of the certificate (ISO format).
         subject: Full subject string.

@@ -16,12 +16,22 @@ from pathlib import Path
 from tkinter import scrolledtext, ttk
 from typing import ClassVar
 
+from opcuacertmanager.core import keys
+from opcuacertmanager.core.keys import key_label, parse_key_label
 from opcuacertmanager.ui import theme
 from opcuacertmanager.utils import validation
 from opcuacertmanager.utils.i18n import tr
 
-KEY_SIZES = ("2048", "4096")
+KEY_CHOICES = tuple(key_label(key_type, key_size) for key_type, key_size in keys.KEY_CHOICES)
 EXPORT_FORMATS = ("PEM", "DER")
+
+
+def key_arguments(label: str) -> dict[str, str | int]:
+    """Turn a key choice such as ``ECC nistP256`` into ``key_type`` and ``key_size`` arguments."""
+    key_type, key_size = parse_key_label(label)
+    return {"key_type": key_type, "key_size": key_size or 2048}
+
+
 CERT_EXTENSIONS = (".pem", ".cer", ".crt", ".der")
 
 OK_MARK = "✓"
@@ -310,8 +320,12 @@ class Form:
         return variable
 
     def key_size(self, value: int | str = 2048, help_key: str = "help.field.key_size") -> tk.StringVar:
-        """Add the RSA key size selector."""
-        return self.combo("key_size", tr("field.key_size"), KEY_SIZES, str(value), help_key)
+        """Add the key selector (``RSA 2048`` ... ``ECC brainpoolP384r1``); ``value`` may be a size or a label."""
+        try:
+            label = key_label(*parse_key_label(value))
+        except ValueError:
+            label = KEY_CHOICES[0]
+        return self.combo("key_size", tr("field.key_size"), KEY_CHOICES, label, help_key, width=20)
 
     def export_format(
         self, value: str = "PEM", help_key: str = "help.field.export_format"

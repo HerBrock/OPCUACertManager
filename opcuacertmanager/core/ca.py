@@ -17,10 +17,17 @@ from pathlib import Path
 from typing import Any
 
 from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import NameOID
 
+from opcuacertmanager.core.keys import (
+    RSA,
+    RSA_KEY_SIZES,
+    PrivateKey,
+    generate_private_key,
+    key_type_of,
+    signature_hash,
+)
 from opcuacertmanager.utils.cert_export import (
     is_private_key_encrypted,
     load_private_key,
@@ -29,7 +36,7 @@ from opcuacertmanager.utils.cert_export import (
     write_private_key,
 )
 
-VALID_KEY_SIZES = (2048, 4096)
+VALID_KEY_SIZES = RSA_KEY_SIZES
 CA_KEY_FILE = "ca_key.pem"
 CA_CERT_FILE = "ca_cert.pem"
 CRL_PEM_FILE = "ca_crl.pem"
@@ -45,19 +52,18 @@ def restrict_key_permissions(path: Path) -> None:
     restrict_permissions(path)
 
 
-def generate_ca_key(key_size: int = 2048) -> rsa.RSAPrivateKey:
+def generate_ca_key(key_size: int = 2048, key_type: str = RSA) -> PrivateKey:
     """
-    Generate an RSA private key.
+    Generate a CA private key.
 
     Args:
-        key_size: RSA key size in bits, 2048 or 4096.
+        key_size: RSA key size in bits (2048, 3072, or 4096); ignored for ECC.
+        key_type: ``"RSA"`` or an OPC UA ECC curve name such as ``"nistP256"``.
 
     Raises:
-        ValueError: If the key size is not supported.
+        ValueError: If the key type or size is not supported.
     """
-    if key_size not in VALID_KEY_SIZES:
-        raise ValueError("Key size must be 2048 or 4096 bits.")
-    return rsa.generate_private_key(public_exponent=65537, key_size=key_size)
+    return generate_private_key(key_type, key_size)
 
 
 def build_subject(
@@ -83,7 +89,7 @@ def build_subject(
 
 
 def build_ca_certificate(
-    private_key: rsa.RSAPrivateKey,
+    private_key: PrivateKey,
     country_name: str = "ES",
     state_name: str = "Madrid",
     locality_name: str = "Madrid",
@@ -96,7 +102,8 @@ def build_ca_certificate(
 
     The CA may sign application certificates but not other CAs
     (``pathLenConstraint = 0``), and carries Subject and Authority Key
-    Identifiers so that OPC UA stacks can build the chain.
+    Identifiers so that OPC UA stacks can build the chain. It is signed with
+    SHA-256, or SHA-384 for a 384-bit ECC key.
     """
     if validity_days <= 0:
         raise ValueError("Validity days must be greater than zero.")
@@ -133,7 +140,7 @@ def build_ca_certificate(
             x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ski),
             critical=False,
         )
-        .sign(private_key, hashes.SHA256())
+        .sign(private_key, signature_hash(private_key))
     )
 
     """Return a readable subject or issuer string such as ``C=AR, O=Acme, CN=host``."""
@@ -166,6 +173,7 @@ def create_ca(
     validity_days: int = 3650,
     overwrite: bool = False,
     key_password: str | None = None,
+    key_type: str = RSA,
 ) -> dict[str, Any]:
     """
     Create and save the project CA and an empty CRL.
@@ -175,7 +183,7 @@ def create_ca(
 
     Args:
         ca_folder: Destination folder for the CA files.
-        key_size: RSA key size (2048 or 4096).
+        key_size: RSA key size (2048, 3072, or 4096); ignored for ECC.
         country_name: Two-letter country code.
         state_name: State or province (optional).
         locality_name: City or locality (optional).
@@ -184,6 +192,9 @@ def create_ca(
         validity_days: Validity period in days.
         overwrite: Replace an existing CA. Only for tests and tooling.
         key_password: Encrypts ``ca_key.pem`` when given (at least 8 characters).
+        key_type: ``"RSA"`` or an ECC curve (``nistP256``, ``nistP384``,
+            ``brainpoolP256r1``, ``brainpoolP384r1``). ECC certificates
+            should be issued by a CA on the same curve.
 
     Returns:
         ``success``, ``ca_key_path``, ``ca_cert_path``, ``crl_path``,
@@ -197,7 +208,7 @@ def create_ca(
             raise FileExistsError(f"A CA already exists in {folder_path}. The project CA is immutable.")
         folder_path.mkdir(parents=True, exist_ok=True)
 
-        private_key = generate_ca_key(key_size)
+        private_key = generate_ca_key(key_size, key_type)
         certificate = build_ca_certificate(
             private_key=private_key,
             country_name=country_name,
@@ -242,7 +253,16 @@ def ca_key_is_encrypted(ca_folder: str | Path) -> bool:
     return key_path.is_file() and is_private_key_encrypted(key_path)
 
 
-def load_ca(ca_folder: str | Path, password: str | None = None) -> tuple[rsa.RSAPrivateKey, x509.Certificate]:
+def ca_key_type(ca_folder: str | Path) -> tuple[str, int] | None:
+    """Return ``(key_type, key_size)`` of the CA in ``ca_folder``, or None when there is no readable CA."""
+    try:
+        certificate = x509.load_pem_x509_certificate((Path(ca_folder) / CA_CERT_FILE).read_bytes())
+        return key_type_of(certificate.public_key())
+    except (OSError, ValueError):
+        return None
+
+
+def load_ca(ca_folder: str | Path, password: str | None = None) -> tuple[PrivateKey, x509.Certificate]:
     """
     Load the CA key and certificate.
 
@@ -279,7 +299,7 @@ class RevokedEntry:
 
 
 def build_crl(
-    ca_key: rsa.RSAPrivateKey,
+    ca_key: PrivateKey,
     ca_cert: x509.Certificate,
     revoked: list[RevokedEntry],
     crl_number: int,
@@ -310,12 +330,12 @@ def build_crl(
         if entry.reason is not None:
             revoked_builder = revoked_builder.add_extension(x509.CRLReason(entry.reason), critical=False)
         builder = builder.add_revoked_certificate(revoked_builder.build())
-    return builder.sign(ca_key, hashes.SHA256())
+    return builder.sign(ca_key, signature_hash(ca_key))
 
 
 def write_crl(
     ca_folder: str | Path,
-    ca_key: rsa.RSAPrivateKey,
+    ca_key: PrivateKey,
     ca_cert: x509.Certificate,
     revoked: list[RevokedEntry],
     crl_number: int,

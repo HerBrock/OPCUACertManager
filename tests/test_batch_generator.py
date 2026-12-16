@@ -82,7 +82,7 @@ def test_existing_files_are_not_overwritten(project: Path, ca_folder: Path, writ
         ("X;AR;BA;CS;Co;;URI:urn:x;365;2048", "Missing required field: CN"),
         ("X;AR;BA;CS;Co;x;URI:urn:x;abc;2048", "Validity days must be a number"),
         ("X;AR;BA;CS;Co;x;URI:urn:x;0;2048", "Validity days must be greater than 0"),
-        ("X;AR;BA;CS;Co;x;URI:urn:x;365;1024", "Key size must be 2048 or 4096"),
+        ("X;AR;BA;CS;Co;x;URI:urn:x;365;1024", "key size must be 2048, 3072, or 4096"),
         ("X;ARG;BA;CS;Co;x;URI:urn:x;365;2048", "Country must be a two-letter code"),
         ("../evil;AR;BA;CS;Co;x;URI:urn:x;365;2048", "certificate_name must be a simple filename"),
         ("X;AR;BA;CS;Co;x;URI:urn:x,IP:300.1.1.1;365;2048", "not a valid IP address"),
@@ -197,7 +197,7 @@ def test_type_column_routes_rows(project: Path, ca_folder: Path, write_csv) -> N
     )
     count, errors = generator.load_from_csv(csv_path)
     assert count == 3
-    assert "Type must be 'server' or 'client'" in errors[0].errors[0]
+    assert "Type must be 'server', 'client', or 'user'" in errors[0].errors[0]
 
     results = {result.certificate_name: result for result in generator.generate_all()}
     assert all(result.success for result in results.values())
