@@ -19,8 +19,11 @@ from opcuacertmanager.core.ca import (
     refresh_crl,
     root_common_name,
 )
+from opcuacertmanager.core.csr import sign_csr
 from opcuacertmanager.core.server_cert import create_server_certificate
+from opcuacertmanager.core.user_cert import create_user_certificate
 from opcuacertmanager.utils.cert_export import load_certificate
+from tests.test_csr import _write_csr
 
 PASSWORD = "ca-password"
 
@@ -133,3 +136,28 @@ def test_failed_input_writes_nothing(tmp_path: Path) -> None:
     assert not result["success"]
     assert not (tmp_path / "ca" / "root").exists()
     assert "at least 8" in create_ca(tmp_path / "ca2", two_level=True, key_password="short")["error"]
+
+
+def test_signed_requests_and_user_certificates_chain_to_the_root(two_level: Path, tmp_path: Path) -> None:
+    root = load_root_ca_certificate(two_level)
+    intermediate = load_certificate(two_level / "ca_cert.pem")
+    assert root is not None
+    intermediate.verify_directly_issued_by(root)
+
+    csr_path, _ = _write_csr(tmp_path / "plc.csr")
+    signed = sign_csr(csr_path, tmp_path / "signed", two_level, ca_password=PASSWORD)
+    assert signed["success"], signed["error"]
+    load_certificate(signed["cert_path"]).verify_directly_issued_by(intermediate)
+
+    user = create_user_certificate(
+        tmp_path / "user",
+        two_level,
+        common_name="operator",
+        ca_password=PASSWORD,
+        create_pfx=True,
+        pfx_password="pfx-password",
+    )
+    assert user["success"], user["error"]
+    load_certificate(user["cert_path"]).verify_directly_issued_by(intermediate)
+    bundle = pkcs12.load_pkcs12(Path(user["pfx_path"]).read_bytes(), b"pfx-password")
+    assert [c.certificate.subject for c in bundle.additional_certs] == [intermediate.subject, root.subject]
