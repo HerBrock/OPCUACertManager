@@ -253,3 +253,58 @@ def test_file_and_help_menus_replace_the_menu_bar(root, project: Path) -> None:
     assert str(app.menus.files.cget("background")) == theme.color("surface")
     # Only Windows lets the application recolour the title bar.
     assert theme.style_title_bar(root) == (sys.platform == "win32")
+
+
+def test_user_screen_creates_a_user_certificate(root, dialogs, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    user = app.views["user"]
+    assert not hasattr(user, "app_uri")  # no ApplicationUri, host names, or IP addresses
+    assert user.help_anchor == "issuing-a-user-certificate"
+    _set(user.common_name, "operator1")
+    root.update()
+    assert str(user.create_button.cget("state")) == "normal"
+    user.create()
+    app.context.wait_for_tasks()
+    root.update()
+    assert user.last_result and user.last_result["success"], user.last_result
+    assert (project / "certs" / "user" / "operator1.pem").is_file()
+    assert app.navigator.items["user"].badge == "1"
+
+
+def test_sign_requests_screen(root, dialogs, project: Path, ca_folder: Path, tmp_path: Path) -> None:
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    from opcuacertmanager.ui.main_window import CertApp
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    csr = (
+        x509.CertificateSigningRequestBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "plc-7")]))
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName("plc-7.local")]), critical=False)
+        .sign(key, hashes.SHA256())
+    )
+    csr_path = tmp_path / "plc-7.csr"
+    csr_path.write_bytes(csr.public_bytes(serialization.Encoding.PEM))
+
+    app = CertApp(root, project)
+    view = app.views["csr"]
+    _set(view.csr_entry, str(csr_path))
+    root.update()
+    assert "plc-7.local" in view.details.cget("text")
+    assert view.form.field("csr").message  # no ApplicationUri: a server needs one
+    assert str(view.sign_button.cget("state")) == "disabled"
+    view.type_var.set("user")  # a user certificate does not
+    root.update()
+    assert not view.form.errors
+    assert view.folder.get().endswith("user")
+    view.sign()
+    app.context.wait_for_tasks()
+    root.update()
+    assert view.last_result and view.last_result["success"], view.last_result
+    assert (project / "certs" / "user" / "plc-7.pem").is_file()
+    assert app.navigator.items["user"].badge == "1"

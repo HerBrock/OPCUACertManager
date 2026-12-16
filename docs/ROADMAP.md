@@ -8,7 +8,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 | 0.3.0 | OPC UA compliance, key security, in-app manual | Done |
 | 0.4.0 | Code ready for the new interface; code quality | Done |
 | 0.5.0 | New interface, brand, and help | Done |
-| 0.6.0 | Every OPC UA certificate type | Planned |
+| 0.6.0 | Every OPC UA certificate type | Done |
 | 1.0.0 | Certificate lifecycle and the Windows `.exe` | Planned |
 
 ## 0.4.0: Code ready for the new interface
@@ -30,12 +30,13 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 
 The application only makes certificates for OPC UA; certificates for other uses are out of scope.
 
-- [ ] ECC certificates for the OPC UA ECC security policies.
-- [ ] OPC UA user certificates (log in to a server with a certificate) and combined client and server certificates.
-- [ ] Intermediate CAs and signing of device certificate requests (CSR).
+- [x] ECC certificates for the OPC UA ECC security policies (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1), and RSA 3072.
+- [x] OPC UA user certificates (log in to a server with a certificate) and combined client and server certificates (a server certificate already carries serverAuth and clientAuth).
+- [x] Signing of device certificate requests (CSR).
 
 ## 1.0.0: Lifecycle and release
 
+- [ ] Intermediate CAs (moved from 0.6.0).
 - [ ] Certificate inventory, expiry warnings, and renewal.
 - [ ] Product presets (Ewon, Kepware, Ignition, UaExpert) and per-application deployment packages.
 - [ ] Interoperability checked by hand with real products.

@@ -1,26 +1,35 @@
-"""Server and client certificate screens (one form, two kinds)."""
+"""Server, client, and user certificate screens (one form, three kinds).
+
+A user certificate has no ApplicationUri, host names, or IP addresses, so its
+Identity section only asks for the user name.
+"""
 
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 from pathlib import Path
 from tkinter import messagebox, ttk
 from typing import Any
 
 from opcuacertmanager.core.application_cert import suggest_application_uri
+from opcuacertmanager.core.ca import ca_key_type
 from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.keys import is_ecc, key_label
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.server_cert import create_server_certificate
+from opcuacertmanager.core.user_cert import create_user_certificate
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import BUSY_CHANGED, LOG_CHANGED, AppContext
 from opcuacertmanager.ui.views.base import View
 from opcuacertmanager.ui.views.ca_view import subject_summary
-from opcuacertmanager.ui.widgets import Form
+from opcuacertmanager.ui.widgets import Form, key_arguments
 from opcuacertmanager.utils import validation
 from opcuacertmanager.utils.cert_export import resolve_certificate_extension
 from opcuacertmanager.utils.i18n import tr
 
 HELP_ANCHOR = "issuing-a-server-or-client-certificate"
+USER_HELP_ANCHOR = "issuing-a-user-certificate"
 SECTION_ANCHORS = {
     "identity": "identity",
     "subject": "subject",
@@ -45,6 +54,13 @@ FIELD_SECTIONS = {
 }
 
 
+CREATORS: dict[str, Callable[..., dict[str, Any]]] = {
+    "server": create_server_certificate,
+    "client": create_client_certificate,
+    "user": create_user_certificate,
+}
+
+
 def certificate_name_from_cn(common_name: str, default: str) -> str:
     """Create a safe file name from the Common Name."""
     name = common_name.strip().replace(" ", "_")
@@ -53,13 +69,16 @@ def certificate_name_from_cn(common_name: str, default: str) -> str:
 
 
 class CertificateView(View):
-    """Issue one server or client certificate."""
+    """Issue one server, client, or user certificate."""
 
     requires_ca = True
     help_anchor = HELP_ANCHOR
 
     def __init__(self, context: AppContext, parent: tk.Misc, kind: str) -> None:
         self.kind = kind
+        self.is_user = kind == "user"
+        if self.is_user:
+            self.help_anchor = USER_HELP_ANCHOR
         self.key = kind
         self.title_key = f"nav.{kind}"
         self.last_result: dict[str, Any] | None = None
@@ -87,11 +106,20 @@ class CertificateView(View):
         default_cn = config.get(f"common_name_{kind}", "")
         self.common_name = form.entry(
             "common_name",
-            tr("field.common_name"),
+            tr("field.user_name" if self.is_user else "field.common_name"),
             default_cn,
             validation.common_name,
             "help.field.common_name",
         )
+        if self.is_user:
+            form.hint(tr("hint.user"))
+        else:
+            self._build_application_identity(form, default_cn)
+        self._build_subject_key_output(form, config)
+
+    def _build_application_identity(self, form: Form, default_cn: str) -> None:
+        """ApplicationUri, host names, and IP addresses of a server or client."""
+        kind = self.kind
         self.app_uri = form.entry_with_button(
             "application_uri",
             tr("field.application_uri"),
@@ -115,6 +143,9 @@ class CertificateView(View):
         self.common_name.bind("<KeyRelease>", lambda _event: self._follow_cn(), add="+")
         self.app_uri.bind("<KeyRelease>", lambda _event: self._uri_edited(), add="+")
         self.host_names.bind("<KeyRelease>", lambda _event: setattr(self, "_hosts_follow_cn", False), add="+")
+
+    def _build_subject_key_output(self, form: Form, config: dict[str, Any]) -> None:
+        kind = self.kind
 
         form.section(tr("section.subject"), self.subject_summary, expanded=False)
         self.country = form.entry(
@@ -154,7 +185,11 @@ class CertificateView(View):
             "help.field.validity",
             10,
         )
-        self.key_size = form.key_size(config.get(f"key_size_{kind}", 2048))
+        default_key: int | str = config.get(f"key_size_{kind}", 2048)
+        ca_key = ca_key_type(self.context.ca_folder)
+        if ca_key and is_ecc(ca_key[0]):
+            default_key = key_label(*ca_key)  # an ECC CA needs certificates on its curve
+        self.key_size = form.key_size(default_key)
         self.protect_key = form.checkbox(tr("field.protect_key"), help_key="help.field.protect_key")
 
         form.section(tr("section.output"), self.output_summary, expanded=False)
@@ -183,7 +218,7 @@ class CertificateView(View):
 
     def key_summary(self) -> str:
         protected = tr("summary.key_protected" if self.protect_key.get() else "summary.key_not_protected")
-        return tr("summary.key", size=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
+        return tr("summary.key", algorithm=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
 
     def output_summary(self) -> str:
         try:
@@ -205,6 +240,8 @@ class CertificateView(View):
     def _follow_cn(self) -> None:
         """Keep the ApplicationUri (and a server's host name) in step with the Common Name until edited."""
         common_name = self.common_name.get().strip()
+        if self.is_user:
+            return
         if self._uri_follows_cn:
             self._set_uri(suggest_application_uri(common_name) if common_name else "")
         if self._hosts_follow_cn:
@@ -270,10 +307,14 @@ class CertificateView(View):
             messagebox.showerror(tr("errors.ca_missing_title"), tr("errors.ca_missing"), parent=self.root)
             return
         common_name = self.common_name.get().strip()
-        san_list = [
-            f"URI:{self.app_uri.get().strip()}",
-            *validation.san_entries(self.host_names.get(), self.ip_addresses.get()),
-        ]
+        san_list = (
+            []
+            if self.is_user
+            else [
+                f"URI:{self.app_uri.get().strip()}",
+                *validation.san_entries(self.host_names.get(), self.ip_addresses.get()),
+            ]
+        )
         folder = Path(self.folder.get())
         certificate_name = certificate_name_from_cn(common_name, f"{self.kind}_cert")
         overwrite = self.confirm_overwrite(folder, certificate_name)
@@ -295,15 +336,14 @@ class CertificateView(View):
             )
             if pfx_password is None:
                 return
-        creator = create_server_certificate if self.kind == "server" else create_client_certificate
+        creator = CREATORS[self.kind]
         arguments: dict[str, Any] = {
-            "key_size": int(self.key_size.get()),
+            **key_arguments(self.key_size.get()),
             "country_name": self.country.get().strip().upper(),
             "state_name": self.state.get().strip(),
             "locality_name": self.locality.get().strip(),
             "organization_name": self.organization.get().strip(),
             "common_name": common_name,
-            "san_list": san_list,
             "validity_days": int(self.validity.get().strip()),
             "export_format": self.format.get(),
             "cert_extension": self.extension.get(),
@@ -314,11 +354,13 @@ class CertificateView(View):
             "pfx_password": pfx_password,
             "create_pfx": self.create_pfx.get(),
         }
+        if not self.is_user:
+            arguments["san_list"] = san_list
         ca_folder = self.context.ca_folder
         self.context.run_task(
             lambda: creator(folder, ca_folder, **arguments),
             self._created,
-            message=tr("status.creating", name=certificate_name, size=arguments["key_size"]),
+            message=tr("status.creating", name=certificate_name, algorithm=self.key_size.get()),
         )
 
     def _created(self, result: dict[str, Any]) -> None:

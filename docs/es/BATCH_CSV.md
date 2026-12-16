@@ -1,6 +1,6 @@
 # Referencia del CSV por lotes
 
-La pantalla **Lotes** crea muchos certificados de servidor y de cliente en una sola ejecución a partir de un archivo CSV. Esta página explica el formato del archivo, campo por campo, usando el archivo de ejemplo que viene con la aplicación: [`docs/batch_certificates_example.csv`](../batch_certificates_example.csv). **Guardar CSV de ejemplo...** en la pantalla Lotes escribe una copia; conviene editar esa copia en lugar de empezar de cero.
+La pantalla **Lotes** crea muchos certificados de servidor, de cliente y de usuario en una sola ejecución a partir de un archivo CSV. Esta página explica el formato del archivo, campo por campo, usando el archivo de ejemplo que viene con la aplicación: [`docs/batch_certificates_example.csv`](../batch_certificates_example.csv). **Guardar CSV de ejemplo...** en la pantalla Lotes escribe una copia; conviene editar esa copia en lugar de empezar de cero.
 
 Los pasos dentro de la aplicación están en [Emitir certificados por lotes](USER_GUIDE.md#issuing-certificates-in-batch), en la guía de usuario. Esta es la traducción de la [referencia en inglés](../BATCH_CSV.md); los nombres de las columnas y los mensajes de error se mantienen en inglés porque son los que usan el archivo y la aplicación.
 
@@ -35,15 +35,15 @@ Importado en un proyecto, este archivo crea dos certificados de servidor (un ser
 | Columna | Obligatoria | Ejemplo (primera fila) | Significado y reglas |
 |---|---|---|---|
 | `cert_name` | Sí | `Kepware_Server` | Nombre de los archivos de salida: `Kepware_Server.pem` (o `.cer`, `.crt`, `.der`, según el formato de exportación) y `Kepware_Server_key.pem`. Letras, dígitos, `.`, `_` y `-` son seguros; los separadores de ruta (`/`, `\`) y `..` se rechazan. No aparece dentro del certificado. |
-| `Type` | No | `server` | `server` o `client` (mayúsculas o minúsculas). Un certificado de servidor tiene los Extended Key Usages serverAuth y clientAuth; uno de cliente solo clientAuth. Si la columna o el valor están vacíos, la fila usa el **Tipo por defecto** elegido en la pantalla Lotes. |
+| `Type` | No | `server` | `server`, `client` o `user` (mayúsculas o minúsculas). Un certificado de servidor tiene los Extended Key Usages serverAuth y clientAuth; uno de cliente solo clientAuth. Un certificado de usuario identifica a una persona que inicia sesión en un servidor con él; no lleva ApplicationUri, su `CN` es el nombre de usuario y su `SAN` debe quedar vacío (ver [Emitir un certificado de usuario](USER_GUIDE.md#issuing-a-user-certificate)). Si la columna o el valor están vacíos, la fila usa el **Tipo por defecto** elegido en la pantalla Lotes. |
 | `Country` | Sí | `AR` | Código de país ISO 3166 de dos letras, que va al sujeto como `C`. Se convierte a mayúsculas. |
 | `State/Province` | Sí | `Buenos Aires` | Provincia o estado, que va al sujeto como `ST`. |
 | `Locality` | Sí | `Coronel Suarez` | Ciudad o localidad, que va al sujeto como `L`. |
 | `Organization` | Sí | `MyCompany` | Nombre de la empresa o planta, que va al sujeto como `O`. Conviene usar el mismo valor que en la CA para identificar fácilmente los certificados. |
 | `CN` | Sí | `kepware-server.local` | Common Name, que va al sujeto como `CN`. La mayoría de los productos lo muestran como nombre del certificado. Usar el nombre de host del equipo, o el nombre de la aplicación para los clientes. |
-| `SAN` | Sí | `URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100` | Subject Alternative Names, separados por comas. Ver [El campo SAN](#the-san-field). |
+| `SAN` | Sí (vacío en filas `user`) | `URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100` | Subject Alternative Names, separados por comas. Ver [El campo SAN](#the-san-field). |
 | `Validity days` | Sí | `365` | Cantidad de días de validez, un número entero mayor que 0. No puede pasar la fecha de vencimiento de la CA; esas filas fallan al generarse. |
-| `key size` | Sí | `2048` | Tamaño de la clave RSA en bits: `2048` o `4096`. Las claves de 4096 bits tardan más en generarse y algunos equipos antiguos no las aceptan. |
+| `key size` | Sí | `2048` | La clave del certificado: un tamaño RSA en bits (`2048`, `3072` o `4096`), o una curva ECC (`nistP256`, `nistP384`, `brainpoolP256r1`, `brainpoolP384r1`; también se aceptan `ECC nistP256` y `RSA 2048`, y las curvas pueden ir en mayúsculas o minúsculas). Las claves RSA más largas tardan más en generarse y algunos equipos antiguos no las aceptan. Usar el tipo de clave de la CA del proyecto: una fila ECC con una CA RSA, o al revés, se crea con un aviso en el registro de actividad porque la mayoría de los productos la rechaza. Ver [Elegir el tipo de clave](USER_GUIDE.md#choosing-a-key-type). |
 
 <a id="the-san-field"></a>
 ## El campo SAN
@@ -87,11 +87,12 @@ Todas las filas se revisan al importar el archivo. Las filas válidas aparecen e
 |---|---|
 | `The CSV header is missing column(s): ...` | Se rechaza el archivo completo. Copiar la línea de encabezado del archivo de ejemplo y verificar que el separador sea `;`. |
 | `Missing required field: Locality` | Completar la columna; solo `Type` puede quedar vacía. |
-| `Type must be 'server' or 'client' (or empty)` | Usar una de las dos palabras. |
+| `Type must be 'server', 'client', or 'user' (or empty)` | Usar una de las tres palabras. |
+| `User certificates have no SAN: leave SAN empty` | Vaciar el `SAN` de la fila de usuario. |
 | `Country must be a two-letter code` | Usar `AR`, `ES`, `DE`, etc. |
-| `Key size must be 2048 or 4096` | Cambiar el valor. |
+| `key size must be 2048, 3072, or 4096 (RSA) or an ECC curve: ...` | Usar uno de los valores de la lista. |
 | `Validity days must be greater than 0` | Usar un número entero de días. |
-| `SAN must contain exactly one URI: entry...` | Agregar el ApplicationUri del producto con el prefijo `URI:`, o quitar el que sobra. |
+| `SAN must contain exactly one URI: entry...` | Agregar el ApplicationUri del producto con el prefijo `URI:`, o quitar el que sobra. Solo lo necesitan las filas de servidor y de cliente. |
 | `Duplicate cert_name (already used in row N)` | Dar a cada fila un nombre distinto. Los nombres se comparan sin distinguir mayúsculas, porque en Windows los nombres de archivo no las distinguen. |
 
 <a id="editing-the-file-in-excel"></a>

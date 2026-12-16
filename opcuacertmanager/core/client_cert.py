@@ -34,6 +34,7 @@ def create_client_certificate(
     pfx_password: str | None = None,
     create_pfx: bool = False,
     require_application_uri: bool = True,
+    key_type: str = "RSA",
 ) -> dict:
     """Create, sign, save, and verify an OPC UA client certificate.
 
@@ -64,6 +65,7 @@ def create_client_certificate(
         pfx_password=pfx_password,
         create_pfx=create_pfx,
         require_application_uri=require_application_uri,
+        key_type=key_type,
     )
     result["client_cert_path"] = result["cert_path"]
     result["client_key_path"] = result["key_path"]

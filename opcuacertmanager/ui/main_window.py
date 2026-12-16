@@ -21,7 +21,7 @@ from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED, THE
 from opcuacertmanager.ui.help_window import open_help
 from opcuacertmanager.ui.menu_bar import AppMenus
 from opcuacertmanager.ui.navigation import Header, Sidebar
-from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView, OverviewView, View
+from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, CsrView, LogView, OverviewView, View
 from opcuacertmanager.ui.widgets import ActivityLog, StatusBar
 from opcuacertmanager.utils.config import load_config
 from opcuacertmanager.utils.i18n import set_language, tr
@@ -87,6 +87,8 @@ class CertApp:
             CAView(self.context, content),
             CertificateView(self.context, content, "server"),
             CertificateView(self.context, content, "client"),
+            CertificateView(self.context, content, "user"),
+            CsrView(self.context, content),
             BatchView(self.context, content),
             LogView(self.context, content),
         ):
@@ -129,8 +131,8 @@ class CertApp:
                 self.navigator.set_enabled(view.key, has_ca, tr("nav.needs_ca"))
         self.header.show_ca(ca_status(self.project_path))
         number = counts(certificates(self.project_path))
-        self.navigator.set_badge("server", str(number["server"]) if number["server"] else "")
-        self.navigator.set_badge("client", str(number["client"]) if number["client"] else "")
+        for kind in ("server", "client", "user"):
+            self.navigator.set_badge(kind, str(number[kind]) if number[kind] else "")
 
     # ------------------------------------------------------------ status bar
     def _show_status(self, message: str, level: str, path: str | Path | None) -> None:

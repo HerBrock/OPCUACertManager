@@ -43,6 +43,8 @@
     "ca": "CA",
     "server": "Servers",
     "client": "Clients",
+    "user": "Users",
+    "csr": "Sign Requests",
     "batch": "Batch",
     "log": "Certificate Log",
     "needs_ca": "Create the project CA first.",
@@ -62,18 +64,22 @@
   "kind": {
     "server": "server",
     "client": "client",
+    "user": "user",
     "ca": "CA"
   },
   "buttons": {
     "activity_log": "Activity Log",
     "browse": "Browse...",
     "browse_csv": "Browse CSV...",
+    "browse_csr": "Browse CSR...",
+    "sign_csr": "Sign Request",
     "cancel": "Cancel",
     "cancel_batch": "Stop",
     "clear_log": "Clear Log",
     "copy_path": "Copy Path",
     "create_ca": "Create CA",
     "create_client": "Create Client Certificate",
+    "create_user": "Create User Certificate",
     "create_crl": "Create CRL",
     "create_project": "Create Project",
     "create_server": "Create Server Certificate",
@@ -82,6 +88,7 @@
     "import_csv": "Import CSV",
     "new_batch": "Batch from CSV",
     "new_client": "New Client Certificate",
+    "new_user": "New User Certificate",
     "new_project": "Create New Project",
     "new_server": "New Server Certificate",
     "ok": "OK",
@@ -102,7 +109,8 @@
     "identity": "Identity",
     "subject": "Subject",
     "key_validity": "Key and validity",
-    "output": "Output"
+    "output": "Output",
+    "request": "Request"
   },
   "field": {
     "application_uri": "ApplicationUri",
@@ -115,7 +123,7 @@
     "folder": "Folder",
     "host_names": "Host names",
     "ip_addresses": "IP addresses",
-    "key_size": "Key size",
+    "key_size": "Key",
     "locality": "Locality",
     "organization": "Organization",
     "parent_folder": "Parent folder",
@@ -123,14 +131,16 @@
     "protect_ca_key": "Protect the CA private key with a password (recommended)",
     "protect_key": "Protect the private key with a password",
     "state": "State / Province",
+    "user_name": "User name (CN)",
     "validity_days": "Validity (days)"
   },
   "hint": {
-    "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas."
+    "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas.",
+    "user": "The server shows this name and maps the certificate to a user and its roles. A user certificate has no ApplicationUri, host names, or IP addresses."
   },
   "summary": {
     "empty": "(empty)",
-    "key": "RSA {size} · {days} days",
+    "key": "{algorithm} · {days} days",
     "key_protected": "key protected by a password",
     "key_not_protected": "key not protected",
     "with_pfx": "with .pfx",
@@ -163,6 +173,7 @@
     "count": {
       "server": "Server certificates",
       "client": "Client certificates",
+      "user": "User certificates",
       "revoked": "Revoked"
     },
     "expiring": "Expiring in the next {days} days",
@@ -194,7 +205,7 @@
     "install_hint": "Install ca_cert.pem and ca_crl.pem (or .crl) in the trusted issuers list of every OPC UA application.",
     "exists_title": "CA Already Exists",
     "exists_message": "The CA cannot be changed or created again.",
-    "creating": "Creating the CA ({size}-bit key)...",
+    "creating": "Creating the CA ({algorithm} key)...",
     "created": "CA created.",
     "created_title": "CA Created",
     "created_at": "The Certificate Authority was created:\n\n{path}",
@@ -212,6 +223,32 @@
     "title": "New client certificate",
     "subtitle": "For an OPC UA client, such as UaExpert, an HMI, or SCADA. Usually only the Identity section needs to be filled in.",
     "error_title": "Client Certificate Error"
+  },
+  "user": {
+    "title": "New user certificate",
+    "subtitle": "Identifies a person or service account that logs in to an OPC UA server with a certificate instead of a user name and password.",
+    "error_title": "User Certificate Error"
+  },
+  "csr": {
+    "title": "Sign a certificate request",
+    "subtitle": "For devices that create their own key and export a certificate signing request (CSR). The CA signs it; the private key never leaves the device.",
+    "file": "Request file (CSR)",
+    "type": "Certificate type",
+    "invalid_file": "Not a valid certificate signing request (PEM or DER, PKCS#10).",
+    "no_cn": "The request has no Common Name (CN).",
+    "bad_key": "Unsupported key: {algorithm}.",
+    "uri_count": "The request must contain exactly one ApplicationUri (it has {count}). Fix it on the device and export the request again, or choose the user type.",
+    "none": "none",
+    "detail": {
+      "subject": "Subject: {value}",
+      "key": "Key: {value}",
+      "uri": "ApplicationUri: {value}",
+      "hosts": "Host names: {value}",
+      "ips": "IP addresses: {value}"
+    },
+    "signing": "Signing the request of {name}...",
+    "signed": "Signed: {name}",
+    "error_title": "Request Signing Error"
   },
   "overwrite": {
     "title": "Overwrite Files?",
@@ -240,7 +277,7 @@
   "status": {
     "ready": "Ready.",
     "working": "Working...",
-    "creating": "Creating {name} ({size}-bit key)...",
+    "creating": "Creating {name} ({algorithm} key)...",
     "created": "Created {names}",
     "create_failed": "The certificate was not created: {error}",
     "self_check": "Self-check: {warning}",
@@ -251,7 +288,7 @@
   },
   "batch": {
     "title": "Batch certificates",
-    "subtitle": "Create many server and client certificates from a CSV file, all signed by the project CA.",
+    "subtitle": "Create many server, client, and user certificates from a CSV file, all signed by the project CA.",
     "default_type": "Default type",
     "output_folder": "Output folder",
     "csv_file": "CSV file",
@@ -269,6 +306,7 @@
     "row_failed": "Failed: {error}",
     "row_skipped": "Skipped",
     "row_failed_log": "Batch: {name} failed: {error}",
+    "row_warning_log": "Batch: {name}: {warning}",
     "no_csv_title": "No CSV File",
     "no_csv": "Choose a CSV file first.",
     "import_failed": "Import Failed",
@@ -344,8 +382,11 @@
     "select_ca_folder": "Select CA Folder",
     "select_server_folder": "Select Server Certificate Folder",
     "select_client_folder": "Select Client Certificate Folder",
+    "select_user_folder": "Select User Certificate Folder",
     "select_batch_folder": "Select Batch Output Folder",
     "select_csv": "Select Batch CSV File",
+    "select_csr": "Select Certificate Request",
+    "csr_files": "Certificate requests",
     "save_sample_csv": "Save Sample Batch CSV",
     "export_log": "Export Certificate Log to CSV",
     "csv_files": "CSV files",

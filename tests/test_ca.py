@@ -80,7 +80,7 @@ def test_overwrite_flag_replaces_ca(tmp_path: Path) -> None:
     assert "Second CA" in result["subject"]
 
 
-@pytest.mark.parametrize("key_size", [1024, 3072, 8192])
+@pytest.mark.parametrize("key_size", [1024, 3000, 8192])
 def test_unsupported_key_size_is_rejected(key_size: int) -> None:
     with pytest.raises(ValueError):
         generate_ca_key(key_size)

@@ -1,6 +1,6 @@
 # Guía de usuario
 
-Cómo usar OPC UA Certificate Manager para crear la Autoridad Certificante (CA) de un proyecto y emitir, exportar y revocar certificados de servidores y clientes OPC UA. Para la instalación, ver el [README](../../README.md). Para archivos de lote, ver la [referencia del CSV por lotes](BATCH_CSV.md).
+Cómo usar OPC UA Certificate Manager para crear la Autoridad Certificante (CA) de un proyecto y emitir, exportar y revocar certificados OPC UA de servidores, clientes y usuarios. Para la instalación, ver el [README](../../README.md). Para archivos de lote, ver la [referencia del CSV por lotes](BATCH_CSV.md).
 
 Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). Los botones y campos se nombran en **negrita** con el texto que muestra la aplicación en español.
 
@@ -13,13 +13,15 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 4. [Crear un proyecto y su CA](#creating-a-project-and-its-ca)
 5. [La ventana principal](#the-main-window)
 6. [Emitir un certificado de servidor o de cliente](#issuing-a-server-or-client-certificate)
-7. [Emitir certificados por lotes](#issuing-certificates-in-batch)
-8. [Registro de certificados y revocación](#certificate-log-and-revocation)
-9. [Menús, preferencias y atajos](#menus-and-settings)
-10. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
-11. [Archivos que escribe la aplicación](#files-the-application-writes)
-12. [Solución de problemas](#troubleshooting)
-13. [Recomendaciones de seguridad](#security-recommendations)
+7. [Emitir un certificado de usuario](#issuing-a-user-certificate)
+8. [Firmar la solicitud de un equipo (CSR)](#signing-a-device-request-csr)
+9. [Emitir certificados por lotes](#issuing-certificates-in-batch)
+10. [Registro de certificados y revocación](#certificate-log-and-revocation)
+11. [Menús, preferencias y atajos](#menus-and-settings)
+12. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
+13. [Archivos que escribe la aplicación](#files-the-application-writes)
+14. [Solución de problemas](#troubleshooting)
+15. [Recomendaciones de seguridad](#security-recommendations)
 
 <a id="concepts"></a>
 ## Conceptos
@@ -30,6 +32,7 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 | CA (Autoridad Certificante) | El certificado raíz autofirmado del proyecto. Firma todos los certificados del proyecto. Se crea una sola vez y no se puede reemplazar. |
 | Certificado de servidor | Identifica a un servidor OPC UA. También sirve cuando ese servidor se conecta a otros servidores (Extended Key Usage serverAuth y clientAuth). |
 | Certificado de cliente | Identifica a un cliente OPC UA, como un HMI, un SCADA o UaExpert (Extended Key Usage clientAuth). |
+| Certificado de usuario | Identifica a una persona o cuenta de servicio que inicia sesión en un servidor OPC UA con un certificado en lugar de usuario y contraseña. No lleva ApplicationUri. |
 | ApplicationUri | El URI único de una aplicación OPC UA, por ejemplo `urn:kepware-server.local:Kepware.KEPServerEX.V6`. Debe ser idéntico en el certificado y en la configuración de la aplicación. |
 | SAN (Subject Alternative Name) | Las identidades de un certificado: exactamente un ApplicationUri (`URI:`), más nombres de host (`DNS:`) y direcciones IP (`IP:`). |
 | CRL (lista de revocación) | Un archivo firmado por la CA con los certificados revocados. Las aplicaciones que confían en la CA lo leen para rechazar certificados revocados. |
@@ -76,14 +79,14 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 | Identidad | Common Name (CN) | Sí | Un nombre descriptivo, por ejemplo `Planta 1 OPC UA CA`. Como máximo 64 caracteres. |
 | Identidad | Organización, País, Provincia / Estado, Localidad | No | Se completan con los valores por defecto del proyecto. País es un código de dos letras, como `AR` o `ES`. Los campos vacíos no se incluyen en el certificado. |
 | Clave y validez | Validez (días) | Sí | 3650 por defecto (10 años). Todos los certificados deben vencer antes que la CA. |
-| Clave y validez | Tamaño de clave | Sí | 2048 o 4096 bits. |
+| Clave y validez | Clave | Sí | RSA de 2048, 3072 o 4096 bits, o una curva ECC (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Todos los certificados del proyecto deberían usar el mismo tipo de clave que la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
 | Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. |
 
-3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
+3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave RSA de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
 
 Los campos se comprueban mientras escribes: un valor incorrecto lleva una marca ✗ y un mensaje en rojo debajo del campo, y el botón de crear queda desactivado hasta que todos los campos son válidos.
 
-Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirlo más tarde, la ventana principal muestra la pantalla CA con el mismo formulario, y Servidores, Clientes y Lotes quedan desactivados hasta que la CA exista.
+Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirlo más tarde, la ventana principal muestra la pantalla CA con el mismo formulario, y Servidores, Clientes, Usuarios, Firmar solicitudes y Lotes quedan desactivados hasta que la CA exista.
 
 <a id="the-main-window"></a>
 ## La ventana principal
@@ -91,13 +94,13 @@ Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirl
 | Parte | Contenido |
 |---|---|
 | Cabecera (arriba) | El nombre del proyecto, el nombre de la CA y su estado (válida hasta una fecha, vence pronto, vencida o todavía no creada) y, a la derecha, el menú **Ayuda**. |
-| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Lotes y Registro de certificados. Servidores y Clientes muestran cuántos certificados de cada tipo están en uso. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
+| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados. Servidores, Clientes y Usuarios muestran cuántos certificados de cada tipo están en uso. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
 | Pantalla (centro) | La pantalla elegida en la barra lateral. Se desplaza cuando la ventana es pequeña. |
 | Barra de estado (abajo) | El resultado de la última acción. Después de crear un certificado ofrece **Abrir carpeta** y **Copiar ruta**. Una barra en movimiento indica que hay trabajo en segundo plano. **Registro de actividad** muestra u oculta el registro de esta sesión. |
 
 El **Registro de actividad** lista lo que pasó en esta sesión: proyecto cargado, certificados creados, avisos y errores. Se abre solo cuando hay un error. **Limpiar registro** lo vacía; no cambia el registro de certificados del proyecto.
 
-Ctrl+1 a Ctrl+6 abren las pantallas en el orden de la barra lateral; las flechas Arriba y Abajo recorren la barra lateral cuando tiene el foco del teclado.
+Ctrl+1 a Ctrl+8 abren las pantallas en el orden de la barra lateral; las flechas Arriba y Abajo recorren la barra lateral cuando tiene el foco del teclado.
 
 <a id="overview"></a>
 ### Resumen
@@ -105,8 +108,8 @@ Ctrl+1 a Ctrl+6 abren las pantallas en el orden de la barra lateral; las flechas
 La primera pantalla de un proyecto con CA:
 
 - la CA, su estado y los días que faltan para que venza (color de aviso desde 180 días antes);
-- la cantidad de certificados de servidor y de cliente en uso y la cantidad de revocados;
-- accesos a **Nuevo certificado de servidor**, **Nuevo certificado de cliente** y **Lote desde CSV**;
+- la cantidad de certificados de servidor, de cliente y de usuario en uso y la cantidad de revocados;
+- accesos a **Nuevo certificado de servidor**, **Nuevo certificado de cliente**, **Nuevo certificado de usuario** y **Lote desde CSV**;
 - los certificados que vencen en los próximos 60 días o que ya vencieron, el más próximo primero;
 - los últimos ocho eventos del registro de certificados.
 
@@ -117,7 +120,7 @@ Las cantidades salen del registro de certificados: un certificado está en uso d
 
 Si el proyecto todavía no tiene CA, la pantalla muestra el mismo formulario que el diálogo de la CA (ver [Crear un proyecto y su CA](#creating-a-project-and-its-ca)) más una sección **Salida** con la carpeta de la CA, y un botón **Crear CA**. Cuando la CA existe, la pantalla muestra sus datos y el formulario ya no se puede usar.
 
-Con CA, la pantalla muestra su sujeto, las fechas de validez, el tamaño de clave, si su clave está protegida con contraseña, la lista de revocación con la cantidad de certificados revocados y la carpeta de la CA.
+Con CA, la pantalla muestra su sujeto, las fechas de validez, el tipo de clave (por ejemplo `RSA 2048 bits` o `ECC nistP256`), si su clave está protegida con contraseña, la lista de revocación con la cantidad de certificados revocados y la carpeta de la CA.
 
 - **Abrir carpeta de la CA** abre la carpeta en el explorador de archivos.
 - **Volver a firmar la CRL** firma otra vez la lista de revocación con las mismas entradas. Los proyectos creados con la versión 0.2.x muestran **Crear CRL**, que publica su primera lista.
@@ -150,8 +153,29 @@ País (dos letras), Provincia / Estado, Localidad y Organización, completados c
 | Campo | Notas |
 |---|---|
 | Validez (días) | Debe terminar antes de que venza la CA. Uno o dos años es lo habitual. Como máximo 36500. |
-| Tamaño de clave | 2048 (el más compatible) o 4096. |
+| Clave | RSA 2048 (la más compatible), 3072 o 4096, o una curva ECC. Usar el tipo de clave de la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
 | Proteger la clave privada con contraseña | La contraseña se elige después de hacer clic en Crear. Algunos productos no leen claves cifradas; para ellos usar un `.pfx`. |
+
+<a id="choosing-a-key-type"></a>
+### Elegir el tipo de clave
+
+La lista **Clave** fija la clave de la CA o del certificado. De ella dependen las políticas de seguridad OPC UA con las que funciona el certificado.
+
+| Clave | Políticas de seguridad | Firma | Cuándo usarla |
+|---|---|---|---|
+| RSA 2048 | Basic256Sha256, Aes128_Sha256_RsaOaep, Aes256_Sha256_RsaPss | SHA-256 | La opción por defecto. Todos los productos OPC UA la soportan. |
+| RSA 3072, RSA 4096 | Las mismas políticas RSA | SHA-256 | Cuando la política del sitio pide claves más largas. Tardan más en crearse y algunos equipos antiguos no las aceptan. |
+| ECC nistP256 | ECC_nistP256 | ECDSA SHA-256 | Productos que soportan las políticas ECC de OPC UA (OPC UA 1.05 o posterior). |
+| ECC nistP384 | ECC_nistP384 | ECDSA SHA-384 | Como nistP256, con una clave más larga. |
+| ECC brainpoolP256r1 | ECC_brainpoolP256r1 | ECDSA SHA-256 | Productos y sitios que exigen curvas Brainpool. |
+| ECC brainpoolP384r1 | ECC_brainpoolP384r1 | ECDSA SHA-384 | Como brainpoolP256r1, con una clave más larga. |
+
+Reglas:
+
+- **Usar el mismo tipo de clave en la CA y en sus certificados.** Una política OPC UA comprueba cada firma de la cadena con su propio algoritmo, así que la mayoría de los productos rechaza un certificado ECC firmado por una CA RSA, o un certificado RSA firmado por una CA ECC. Los tamaños RSA sí se pueden mezclar. La clave de la CA se elige al crear el proyecto y no se puede cambiar, así que una instalación con equipos RSA y ECC necesita dos proyectos: uno con una CA RSA y otro con una CA ECC. Cuando la CA usa una curva ECC, las pantallas Servidores, Clientes y Usuarios empiezan con esa curva. Un certificado cuya clave no coincide con la de la CA se escribe igual, con un aviso.
+- Un certificado ECC lleva KeyUsage digitalSignature solamente, como exige OPC UA para claves ECC; un certificado RSA lleva además nonRepudiation, keyEncipherment y dataEncipherment.
+- Una aplicación que ofrece políticas RSA y ECC necesita un certificado de cada tipo, los dos con el mismo ApplicationUri.
+- No todos los productos soportan ECC todavía. Revisar la lista de políticas de seguridad del producto antes de elegir una clave ECC; el Ewon Flexy, por ejemplo, solo soporta RSA.
 
 <a id="output"></a>
 ### Salida
@@ -173,10 +197,48 @@ El nombre del archivo sale del Common Name: los espacios pasan a guiones bajos y
 
 Después de escribir, la aplicación vuelve a leer los archivos y comprueba la firma, el par de claves y las fechas de validez; los problemas aparecen en un aviso.
 
+<a id="issuing-a-user-certificate"></a>
+## Emitir un certificado de usuario
+
+Un certificado de usuario identifica a una persona o a una cuenta de servicio, no a una aplicación. Un cliente OPC UA lo envía para iniciar sesión en un servidor (un `X509IdentityToken`), en lugar de usuario y contraseña. El certificado de aplicación del cliente sigue protegiendo la conexión; el certificado de usuario solo dice quién inició sesión. El servidor asocia el certificado a un usuario y sus roles, normalmente por su huella (thumbprint) o por su sujeto.
+
+La pantalla **Usuarios** tiene el mismo formulario que Servidores y Clientes, con una diferencia en la sección Identidad: solo pide el **Nombre de usuario (CN)**, el nombre que muestra el servidor, por ejemplo `operador1` o `servicio-mantenimiento`. Un certificado de usuario no lleva ApplicationUri, nombres de host ni IP. Las secciones Sujeto, Clave y validez y Salida son iguales; conviene completar la Organización.
+
+Hacer clic en **Crear certificado de usuario**. Los archivos se escriben por defecto en `certs\user`, con los mismos nombres y comprobaciones que los demás certificados. El certificado sigue el perfil OPC UA de certificado de usuario (OPC 10000-6, tabla 51): el nombre de usuario como Common Name, un Authority Key Identifier y BasicConstraints `CA:FALSE`. Lleva el mismo KeyUsage que un certificado de aplicación y el Extended Key Usage clientAuth, para que los productos lo acepten en cualquier lugar que revise esos campos.
+
+Para usarlo:
+
+1. Entregar a la persona el certificado y su clave privada, como `.pfx` con contraseña o como `<nombre>.pem` + `<nombre>_key.pem`. Clientes como UaExpert piden los dos al elegir autenticación por certificado en una conexión.
+2. En el servidor, confiar en la CA (o en el propio certificado de usuario) en el almacén de certificados de usuario, que suele ser distinto del de certificados de aplicación. Los productos basados en el stack .NET de la OPC Foundation, por ejemplo, tienen los almacenes `TrustedUserCertificates` y `UserIssuerCertificates`; el manual del producto indica el lugar exacto.
+3. Asociar el certificado a un usuario o rol en la gestión de usuarios del servidor.
+
+Un certificado de usuario revocado aparece en la CRL como cualquier otro, así que hay que instalar la CRL nueva en el servidor después de revocarlo.
+
+No hay un tipo aparte para un certificado combinado de cliente y servidor: un certificado de **servidor** ya lleva serverAuth y clientAuth, así que el mismo certificado sirve cuando un servidor también se conecta a otros servidores como cliente.
+
+<a id="signing-a-device-request-csr"></a>
+## Firmar la solicitud de un equipo (CSR)
+
+Algunos equipos crean su propio par de claves y solo exportan una solicitud de firma de certificado (CSR, PKCS#10): un archivo `.csr`, `.req`, `.p10`, `.pem` o `.der`. La clave privada nunca sale del equipo. La pantalla **Firmar solicitudes** firma esa solicitud con la CA del proyecto; después se importa el certificado (y el certificado de la CA y la CRL) en el equipo.
+
+1. En el equipo, configurar su ApplicationUri, nombres de host y direcciones IP, y exportar la solicitud. Muchos productos tienen un botón "Create CSR" o "Certificate request" en la configuración de seguridad OPC UA.
+2. Hacer clic en **Examinar CSR...** y elegir el archivo, o escribir su ruta en **Archivo de solicitud (CSR)**. La pantalla muestra lo que pide la solicitud: el sujeto, la clave, el ApplicationUri, los nombres de host y las direcciones IP. Una solicitud modificada después de que el equipo la firmó se rechaza.
+3. Elegir el **Tipo de certificado**: servidor, cliente o usuario. Define el Extended Key Usage, igual que en las otras pantallas.
+4. Revisar la **Validez (días)**, la **Carpeta** de salida (la carpeta del proyecto para ese tipo) y el **Formato de exportación**; la mayoría de los equipos importan DER.
+5. Hacer clic en **Firmar solicitud**. Solo se escribe el certificado, con el nombre del Common Name de la solicitud. Aparece en el registro de certificados como cualquier otro y se puede revocar igual.
+
+Qué contiene el certificado:
+
+| Sale de la solicitud | Lo decide la CA |
+|---|---|
+| La clave pública, el sujeto y el SAN (ApplicationUri, nombres de host, direcciones IP) | La validez, el KeyUsage según el tipo de clave, el Extended Key Usage del tipo, los identificadores de clave y `CA:FALSE`. Las demás extensiones de la solicitud se ignoran. |
+
+Una solicitud de servidor o de cliente debe tener Common Name y exactamente un ApplicationUri; si no, corregirla en el equipo y exportarla de nuevo. Para un certificado de usuario el SAN de la solicitud se deja fuera, con un aviso. La clave debe ser RSA o una de las curvas ECC de OPC UA, y debería coincidir con el tipo de clave de la CA (ver [Elegir el tipo de clave](#choosing-a-key-type)).
+
 <a id="issuing-certificates-in-batch"></a>
 ## Emitir certificados por lotes
 
-El modo por lotes crea muchos certificados de servidor y de cliente en una sola ejecución a partir de un archivo CSV, todos firmados por la CA del proyecto. Sirve para poner en marcha una planta o una flota de equipos, o para tener la definición de todos los certificados en un archivo que se puede revisar y guardar en control de versiones.
+El modo por lotes crea muchos certificados de servidor, de cliente y de usuario en una sola ejecución a partir de un archivo CSV, todos firmados por la CA del proyecto. Sirve para poner en marcha una planta o una flota de equipos, o para tener la definición de todos los certificados en un archivo que se puede revisar y guardar en control de versiones.
 
 <a id="before-you-start"></a>
 ### Antes de empezar
@@ -190,11 +252,11 @@ El modo por lotes crea muchos certificados de servidor y de cliente en una sola 
 ### Paso a paso
 
 1. Abrir la pantalla **Lotes**.
-2. Elegir el **Tipo por defecto** (servidor o cliente). Se aplica a las filas cuya columna `Type` está vacía y a todas las filas de un archivo sin columna `Type`.
-3. Revisar la **Carpeta de salida** (**Examinar...** la cambia). Las filas del tipo por defecto se escriben ahí. Las filas del otro tipo se escriben en la carpeta del proyecto de ese tipo (`certs\server` o `certs\client`), así un archivo puede mezclar servidores y clientes.
+2. Elegir el **Tipo por defecto** (servidor, cliente o usuario). Se aplica a las filas cuya columna `Type` está vacía y a todas las filas de un archivo sin columna `Type`.
+3. Revisar la **Carpeta de salida** (**Examinar...** la cambia). Las filas del tipo por defecto se escriben ahí. Las filas de otro tipo se escriben en la carpeta del proyecto de ese tipo (`certs\server`, `certs\client` o `certs\user`), así un archivo puede mezclar servidores, clientes y usuarios.
 4. Hacer clic en **Examinar CSV...** y elegir el archivo, o escribir su ruta en **Archivo CSV**.
 5. Hacer clic en **Importar CSV**. Todas las filas se validan antes de crear nada:
-   - las filas válidas aparecen en la lista con su nombre, tipo, CN, validez en días, tamaño de clave y el estado `Lista`;
+   - las filas válidas aparecen en la lista con su nombre, tipo, CN, validez en días, clave y el estado `Lista`;
    - las filas no válidas aparecen en el aviso **Filas del CSV no válidas** con su número de línea (la cabecera es la línea 1) y todos los problemas encontrados, y quedan fuera de la ejecución;
    - si la cabecera es incorrecta, se rechaza todo el archivo y no se lista nada.
 6. Corregir el archivo e importarlo de nuevo hasta que la lista muestre todas las filas esperadas. Importar de nuevo reemplaza la lista.
@@ -212,12 +274,12 @@ Para una fila con `cert_name` `Ewon_Client`:
 | `Ewon_Client.pem` (o `.cer`) | El certificado, en el formato de exportación por defecto de Preferencias. |
 | `Ewon_Client_key.pem` | La clave privada, PEM, **sin** contraseña. |
 
-El certificado tiene el mismo perfil que uno emitido desde las pantallas Servidores o Clientes: el sujeto de la fila, el SAN con el ApplicationUri, los nombres de host y las direcciones IP, y los usos de clave de servidor o de cliente.
+El certificado tiene el mismo perfil que uno emitido desde las pantallas Servidores o Clientes: el sujeto de la fila, el SAN con el ApplicationUri, los nombres de host y las direcciones IP, y los usos de clave de servidor o de cliente. Una fila de usuario no lleva SAN (dejar la columna vacía) y su CN es el nombre de usuario; el certificado es igual a uno de la pantalla Usuarios.
 
 <a id="differences-from-issuing-one-certificate"></a>
 ### Diferencias con emitir un solo certificado
 
-| Característica | Pantallas Servidores y Clientes | Lote |
+| Característica | Pantallas Servidores, Clientes y Usuarios | Lote |
 |---|---|---|
 | Archivos existentes | Pregunta antes de reemplazarlos | Nunca se reemplazan: la fila falla con "Output file already exists" |
 | Contraseña de la clave privada | Opcional | No disponible: las claves se escriben sin contraseña |
@@ -225,7 +287,7 @@ El certificado tiene el mismo perfil que uno emitido desde las pantallas Servido
 | Formato de exportación y extensión | Se eligen en el formulario | Salen de Preferencias (PEM `.pem` o DER `.cer`) |
 | Nombre del archivo | Sale del Common Name | Sale de `cert_name` |
 
-Para proteger las claves de un lote, o para tener un PFX de alguna, emitir ese certificado de nuevo desde la pantalla Servidores o Clientes con los mismos valores; la pantalla pregunta antes de reemplazar los archivos.
+Para proteger las claves de un lote, o para tener un PFX de alguna, emitir ese certificado de nuevo desde la pantalla Servidores, Clientes o Usuarios con los mismos valores; la pantalla pregunta antes de reemplazar los archivos.
 
 <a id="running-a-batch-again"></a>
 ### Ejecutar un lote de nuevo
@@ -235,7 +297,7 @@ Un lote nunca sobrescribe archivos, así que se puede ejecutar el mismo archivo 
 - las filas cuyos archivos existen fallan con "Output file already exists" y los archivos no se tocan;
 - las filas cuyos archivos faltan se crean.
 
-Para agregar equipos más adelante, agregar filas al archivo y ejecutarlo de nuevo (las filas existentes aparecen como fallidas y se pueden ignorar), o tener un archivo aparte solo con las filas nuevas. Para reemplazar un certificado, borrar o mover antes sus dos archivos, o emitirlo desde la pantalla Servidores o Clientes.
+Para agregar equipos más adelante, agregar filas al archivo y ejecutarlo de nuevo (las filas existentes aparecen como fallidas y se pueden ignorar), o tener un archivo aparte solo con las filas nuevas. Para reemplazar un certificado, borrar o mover antes sus dos archivos, o emitirlo desde la pantalla Servidores, Clientes o Usuarios.
 
 <a id="common-problems"></a>
 ### Problemas comunes
@@ -328,7 +390,7 @@ Otros atajos:
 
 | Tecla | Dónde | Acción |
 |---|---|---|
-| Ctrl+1 a Ctrl+6 | Ventana principal | Abren las pantallas en el orden de la barra lateral. |
+| Ctrl+1 a Ctrl+8 | Ventana principal | Abren las pantallas en el orden de la barra lateral. |
 | Intro | Un campo de un formulario | Crea el certificado (o la CA, o el proyecto). |
 | Ctrl+Mayús+O | Ventana principal | Abre la carpeta del último archivo mostrado en la barra de estado. |
 | F1 | En cualquier lugar | Abre el manual en la pantalla o el campo actual. |
@@ -412,7 +474,8 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
     ├── server\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
-    └── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
+    ├── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
+    └── user\      <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
 ├── config.json                 configuración
@@ -424,7 +487,7 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 
 | Mensaje o problema | Causa y solución |
 |---|---|
-| Servidores, Clientes y Lotes están desactivados en la barra lateral | El proyecto no tiene CA. Crearla en la pantalla CA. |
+| Servidores, Clientes, Usuarios, Firmar solicitudes y Lotes están desactivados en la barra lateral | El proyecto no tiene CA. Crearla en la pantalla CA. |
 | "A CA already exists ... immutable" | La carpeta de la CA ya tiene una CA. Crear un proyecto nuevo para otra CA. |
 | "Country must be a two-letter code" | Usar un código de dos letras, como `AR`. |
 | "exactly one URI: SAN entry" | Escribir el ApplicationUri una sola vez. No agregar otro `URI:` en el CSV. |

@@ -81,11 +81,14 @@ The start screen lets you create your first project. Press **F1** at any time to
 ### Features
 
 - One Certificate Authority per project, created once and never replaced, so every certificate in a project chains to the same root.
-- OPC UA application certificates for servers and clients: exactly one ApplicationUri, host names and IP addresses in the Subject Alternative Name, KeyUsage digitalSignature, nonRepudiation, keyEncipherment and dataEncipherment, server and client Extended Key Usages, and key identifiers. RSA 2048 or 4096-bit keys, SHA-256 signatures.
+- OPC UA application certificates for servers and clients: exactly one ApplicationUri, host names and IP addresses in the Subject Alternative Name, server and client Extended Key Usages, and key identifiers.
+- OPC UA user certificates, to log in to a server with a certificate instead of a user name and password.
+- Signing of certificate requests (CSR) from devices that keep their private key.
+- RSA (2048, 3072, or 4096 bits) or ECC keys (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1) for the OPC UA RSA and ECC security policies, with the KeyUsage and signature hash each one requires.
 - Certificate Revocation List published with the CA, in PEM and DER.
 - PEM or DER output with `.pem`, `.cer`, `.crt`, or `.der` filenames; PFX/PKCS#12 export with the CA chain.
 - Self-check of every issued certificate: chain, key pair, and validity.
-- Batch generation of servers and clients from one semicolon-separated CSV file.
+- Batch generation of servers, clients, and users from one semicolon-separated CSV file.
 - Tested against a real OPC UA stack: the test suite opens a `SignAndEncrypt` session with [asyncua](https://github.com/FreeOpcUa/opcua-asyncio) using generated certificates and checks that a revoked client is rejected.
 
 ### Built with

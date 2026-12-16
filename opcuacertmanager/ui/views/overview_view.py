@@ -68,7 +68,7 @@ class OverviewView(View):
                 style=STATE_STYLES.get(status.state, theme.MUTED),
             )
             self.ca_text.pack(anchor="w")
-        for kind in ("server", "client", "revoked"):
+        for kind in ("server", "client", "user", "revoked"):
             box = ttk.Frame(summary)
             box.pack(side="left", anchor="n", padx=(0, 40))
             ttk.Label(box, text=tr(f"overview.count.{kind}"), style=theme.MUTED).pack(anchor="w")
@@ -81,6 +81,7 @@ class OverviewView(View):
         for text, key in (
             (tr("buttons.new_server"), "server"),
             (tr("buttons.new_client"), "client"),
+            (tr("buttons.new_user"), "user"),
             (tr("buttons.new_batch"), "batch"),
         ):
             ttk.Button(

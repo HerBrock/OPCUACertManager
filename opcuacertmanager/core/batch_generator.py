@@ -2,7 +2,7 @@
 Batch certificate generation.
 
 Reads a semicolon-delimited CSV file, validates every row, and creates one
-server or client certificate per valid row, signed by the project CA.
+server, client, or user certificate per valid row, signed by the project CA.
 
 CSV format (see ``docs/batch_certificates_example.csv``)::
 
@@ -10,7 +10,10 @@ CSV format (see ``docs/batch_certificates_example.csv``)::
     Kepware_Server;server;AR;Buenos Aires;Coronel Suarez;MyCompany;kepware-server.local;URI:urn:kepware-server.local:Kepware.KEPServerEX.V6,DNS:kepware-server.local,IP:192.168.1.100;365;2048
 
 ``Type`` is optional (column or value): rows without it use the type chosen
-in the application. Each row's ``cert_name`` becomes the output filename
+in the application. User rows have no ApplicationUri: their SAN stays empty
+and their CN is the user's name. ``key size`` is an RSA key size (2048, 3072, 4096) or the
+name of an OPC UA ECC curve (nistP256, nistP384, brainpoolP256r1,
+brainpoolP384r1). Each row's ``cert_name`` becomes the output filename
 (``<cert_name><extension>`` and ``<cert_name>_key.pem``). Existing files are
 never overwritten by a batch run: such rows are reported as failures.
 """
@@ -19,7 +22,7 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -27,10 +30,11 @@ from typing import Any
 from cryptography import x509
 
 from opcuacertmanager.core.application_cert import parse_san_entry, validate_certificate_name
-from opcuacertmanager.core.ca import VALID_KEY_SIZES
 from opcuacertmanager.core.client_cert import create_client_certificate
+from opcuacertmanager.core.keys import RSA, parse_key_label
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.server_cert import create_server_certificate
+from opcuacertmanager.core.user_cert import create_user_certificate
 
 CSV_DELIMITER = ";"
 
@@ -49,7 +53,7 @@ CSV_COLUMNS = [
 
 OPTIONAL_COLUMNS = ["Type"]
 REQUIRED_COLUMNS = [column for column in CSV_COLUMNS if column not in OPTIONAL_COLUMNS]
-# SAN is checked separately: it must hold exactly one URI.
+# SAN is checked separately: it holds exactly one URI, or nothing for user certificates.
 REQUIRED_VALUES = [column for column in REQUIRED_COLUMNS if column != "SAN"]
 
 
@@ -58,6 +62,7 @@ class CertType(Enum):
 
     SERVER = "server"
     CLIENT = "client"
+    USER = "user"
 
 
 @dataclass
@@ -74,6 +79,7 @@ class BatchCertificate:
     san_list: list[str] | None = None
     validity_days: int = 365
     key_size: int = 2048
+    key_type: str = RSA
 
 
 @dataclass
@@ -85,6 +91,7 @@ class BatchResult:
     success: bool
     file_path: str | None
     error: str | None = None
+    warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -115,13 +122,14 @@ def parse_san_field(san_field: str) -> list[str] | None:
     return entries or None
 
 
-def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError | None:
+def validate_row(row: dict[str, str | None], row_number: int, default_type: str = "server") -> ValidationError | None:
     """
     Validate a single CSV row.
 
     Args:
         row: Row values keyed by CSV column name.
         row_number: Line number in the CSV file (the header is line 1).
+        default_type: The type of a row whose ``Type`` is empty.
 
     Returns:
         A ValidationError when the row is invalid, otherwise None.
@@ -145,7 +153,7 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
 
     cert_type = value("Type").lower()
     if cert_type and cert_type not in {item.value for item in CertType}:
-        errors.append("Type must be 'server' or 'client' (or empty)")
+        errors.append("Type must be 'server', 'client', or 'user' (or empty)")
 
     country = value("Country")
     if country and len(country) != 2:
@@ -154,10 +162,12 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
     key_size = value("key size")
     if key_size:
         try:
-            if int(key_size) not in VALID_KEY_SIZES:
-                errors.append("Key size must be 2048 or 4096")
+            parse_key_label(key_size)
         except ValueError:
-            errors.append("Key size must be a number")
+            errors.append(
+                "key size must be 2048, 3072, or 4096 (RSA) or an ECC curve: "
+                "nistP256, nistP384, brainpoolP256r1, brainpoolP384r1"
+            )
 
     validity = value("Validity days")
     if validity:
@@ -167,14 +177,19 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
         except ValueError:
             errors.append("Validity days must be a number")
 
+    san_entries = parse_san_field(value("SAN")) or []
+    if (cert_type or default_type) == CertType.USER.value:
+        if san_entries:
+            errors.append("User certificates have no SAN: leave SAN empty")
+        san_entries = []
     uri_count = 0
-    for entry in parse_san_field(value("SAN")) or []:
+    for entry in san_entries:
         try:
             if isinstance(parse_san_entry(entry), x509.UniformResourceIdentifier):
                 uri_count += 1
         except ValueError as error:
             errors.append(str(error))
-    if uri_count != 1:
+    if (cert_type or default_type) != CertType.USER.value and uri_count != 1:
         errors.append(f"SAN must contain exactly one URI: entry with the OPC UA ApplicationUri (found {uri_count})")
 
     if errors:
@@ -186,7 +201,7 @@ def validate_row(row: dict[str, str | None], row_number: int) -> ValidationError
     return None
 
 
-def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationError]]:
+def read_batch_csv(csv_path: str | Path, default_type: str = "server") -> tuple[list[dict], list[ValidationError]]:
     """
     Read and validate a batch CSV file.
 
@@ -196,6 +211,7 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
 
     Args:
         csv_path: Path to the CSV file.
+        default_type: The type of rows whose ``Type`` is empty (see :func:`validate_row`).
 
     Returns:
         Tuple of (valid certificate dicts, validation errors).
@@ -220,7 +236,7 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
             if not any((value or "").strip() for value in row.values() if isinstance(value, str)):
                 continue  # Ignore blank lines.
 
-            error = validate_row(row, row_number)
+            error = validate_row(row, row_number, default_type)
             cert_name = (row.get("cert_name") or "").strip()
             key = cert_name.lower()
             if error is None and key in seen_names:
@@ -234,6 +250,7 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
                 continue
 
             seen_names[key] = row_number
+            key_type, key_size = parse_key_label(row["key size"])
             certificates.append(
                 {
                     "certificate_name": cert_name,
@@ -244,7 +261,8 @@ def read_batch_csv(csv_path: str | Path) -> tuple[list[dict], list[ValidationErr
                     "common_name": row["CN"].strip(),
                     "san_list": parse_san_field(row.get("SAN") or ""),
                     "validity_days": int(row["Validity days"].strip()),
-                    "key_size": int(row["key size"].strip()),
+                    "key_size": key_size,
+                    "key_type": key_type,
                     "cert_type": (row.get("Type") or "").strip().lower() or None,
                 }
             )
@@ -343,7 +361,7 @@ class BatchGenerator:
 
     def validate_row(self, row: dict[str, str | None], row_number: int) -> ValidationError | None:
         """Validate a single CSV row (see :func:`validate_row`)."""
-        return validate_row(row, row_number)
+        return validate_row(row, row_number, self.cert_type.value)
 
     def load_from_csv(self, csv_path: str | Path) -> tuple[int, list[ValidationError]]:
         """
@@ -352,7 +370,7 @@ class BatchGenerator:
         Returns:
             Tuple of (number of valid certificates, validation errors).
         """
-        rows, self.validation_errors = read_batch_csv(csv_path)
+        rows, self.validation_errors = read_batch_csv(csv_path, self.cert_type.value)
         self.certificates = [
             BatchCertificate(certificate_type=CertType(row.pop("cert_type") or self.cert_type.value), **row)
             for row in rows
@@ -394,6 +412,7 @@ class BatchGenerator:
                 san_list=item.get("san_list"),
                 validity_days=item.get("validity_days", self.validity_days),
                 key_size=item.get("key_size", self.key_size),
+                key_type=item.get("key_type", RSA),
             )
             for item in cert_list
         ]
@@ -435,6 +454,7 @@ class BatchGenerator:
             common_args: dict[str, Any] = {
                 "ca_folder": str(self.ca_folder),
                 "key_size": cert.key_size,
+                "key_type": cert.key_type,
                 "country_name": cert.country,
                 "state_name": cert.state,
                 "locality_name": cert.locality,
@@ -454,6 +474,9 @@ class BatchGenerator:
             folder = self.folder_for(cert.certificate_type)
             if cert.certificate_type == CertType.SERVER:
                 result = create_server_certificate(server_folder=folder, **common_args)
+            elif cert.certificate_type == CertType.USER:
+                del common_args["san_list"]
+                result = create_user_certificate(user_folder=folder, **common_args)
             else:
                 result = create_client_certificate(client_folder=folder, **common_args)
             cert_path = result.get("cert_path")
@@ -476,6 +499,7 @@ class BatchGenerator:
                 success=result["success"],
                 file_path=cert_path,
                 error=result.get("error"),
+                warnings=list(result.get("warnings") or []),
             )
         except Exception as error:  # noqa: BLE001 - report any failure per row
             return BatchResult(

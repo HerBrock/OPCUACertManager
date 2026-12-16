@@ -14,11 +14,12 @@ from cryptography.hazmat.primitives.asymmetric.types import PublicKeyTypes
 
 from opcuacertmanager.core.application_cert import format_name
 from opcuacertmanager.core.ca import CRL_PEM_FILE, ca_key_is_encrypted, create_ca, load_crl, refresh_crl
+from opcuacertmanager.core.keys import key_label, key_type_of
 from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED
 from opcuacertmanager.ui.views.base import View
-from opcuacertmanager.ui.widgets import Form
+from opcuacertmanager.ui.widgets import Form, key_arguments
 from opcuacertmanager.utils import validation
 from opcuacertmanager.utils.i18n import tr
 
@@ -26,12 +27,13 @@ CA_HELP_ANCHOR = "creating-a-project-and-its-ca"
 
 
 def describe_public_key(key: PublicKeyTypes) -> str:
-    """Return a short description such as ``RSA 2048 bits``."""
+    """Return a short description such as ``RSA 2048 bits`` or ``ECC nistP256``."""
     if isinstance(key, rsa.RSAPublicKey):
         return f"RSA {key.key_size} bits"
-    if isinstance(key, ec.EllipticCurvePublicKey):
-        return f"ECC {key.curve.name}"
-    return type(key).__name__
+    try:
+        return key_label(*key_type_of(key))
+    except ValueError:
+        return f"ECC {key.curve.name}" if isinstance(key, ec.EllipticCurvePublicKey) else type(key).__name__
 
 
 def subject_summary(country: str, state: str, locality: str, organization: str) -> str:
@@ -126,12 +128,12 @@ class CAForm:
 
     def key_summary(self) -> str:
         protected = tr("summary.key_protected" if self.protect_key.get() else "summary.key_not_protected")
-        return tr("summary.key", size=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
+        return tr("summary.key", algorithm=self.key_size.get(), days=self.validity.get().strip()) + f" · {protected}"
 
     def values(self) -> dict[str, Any]:
         """Keyword arguments for :func:`opcuacertmanager.core.ca.create_ca` (without folder and password)."""
         return {
-            "key_size": int(self.key_size.get()),
+            **key_arguments(self.key_size.get()),
             "country_name": self.country.get().strip().upper(),
             "state_name": self.state.get().strip(),
             "locality_name": self.locality.get().strip(),
@@ -245,7 +247,7 @@ class CAView(View):
         self.context.run_task(
             lambda: create_ca(ca_folder=folder, key_password=key_password, **values),
             done,
-            message=tr("ca.creating", size=values["key_size"]),
+            message=tr("ca.creating", algorithm=key_label(values["key_type"], values["key_size"])),
         )
 
     # ------------------------------------------------------------- CA exists

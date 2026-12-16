@@ -21,11 +21,12 @@ from typing import Literal
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.types import PublicKeyTypes
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 ExportFormat = Literal["PEM", "DER"]
+PrivateKey = rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey
 VALID_CERT_EXTENSIONS = (".pem", ".cer", ".crt", ".der")
 MIN_PASSWORD_LENGTH = 8
 
@@ -55,7 +56,7 @@ def validate_password(password: str | None) -> None:
         raise ValueError(f"Passwords must have at least {MIN_PASSWORD_LENGTH} characters.")
 
 
-def serialize_private_key(private_key: rsa.RSAPrivateKey, password: str | None = None) -> bytes:
+def serialize_private_key(private_key: PrivateKey, password: str | None = None) -> bytes:
     """Return a private key as PKCS#8 PEM, encrypted when a password is given."""
     validate_password(password)
     encryption: serialization.KeySerializationEncryption = (
@@ -74,7 +75,7 @@ def restrict_permissions(path: Path) -> None:
         os.chmod(path, 0o600)
 
 
-def write_private_key(private_key: rsa.RSAPrivateKey, path: str | Path, password: str | None = None) -> Path:
+def write_private_key(private_key: PrivateKey, path: str | Path, password: str | None = None) -> Path:
     """Write a private key (see :func:`serialize_private_key`) with owner-only permissions."""
     path = Path(path)
     path.write_bytes(serialize_private_key(private_key, password))
@@ -82,7 +83,7 @@ def write_private_key(private_key: rsa.RSAPrivateKey, path: str | Path, password
     return path
 
 
-def load_private_key(path: str | Path, password: str | None = None) -> rsa.RSAPrivateKey:
+def load_private_key(path: str | Path, password: str | None = None) -> PrivateKey:
     """
     Load a PEM private key.
 
@@ -99,8 +100,8 @@ def load_private_key(path: str | Path, password: str | None = None) -> rsa.RSAPr
         raise PasswordRequiredError(f"{Path(path).name} is protected by a password.") from error
     except ValueError as error:
         raise ValueError(f"Cannot open {Path(path).name}: wrong password or invalid key.") from error
-    if not isinstance(key, rsa.RSAPrivateKey):
-        raise ValueError(f"{Path(path).name} is not an RSA private key.")
+    if not isinstance(key, rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey):
+        raise ValueError(f"{Path(path).name} is not an RSA or ECC private key.")
     return key
 
 
@@ -115,7 +116,7 @@ class PasswordRequiredError(ValueError):
 
 def export_pfx(
     cert: x509.Certificate,
-    private_key: rsa.RSAPrivateKey,
+    private_key: PrivateKey,
     output_path: str | Path,
     password: str | None,
     ca_certs: Sequence[x509.Certificate] = (),
