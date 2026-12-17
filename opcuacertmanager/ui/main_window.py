@@ -216,7 +216,8 @@ class CertApp:
 
     def _on_open_project(self, project_path: str | None = None) -> None:
         if project_path is None:
-            project_path = filedialog.askdirectory(title=tr("dialog.select_project"), parent=self.root)
+            # askdirectory returns "" or () when the dialog is cancelled.
+            project_path = filedialog.askdirectory(title=tr("dialog.select_project"), parent=self.root) or None
         if project_path:
             self.root.destroy()
             main(project_path)
