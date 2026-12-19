@@ -110,14 +110,18 @@
     "deployment_package": "Deployment Package...",
     "save": "Save",
     "resign_root_crl": "Re-sign Root CRL...",
-    "move_root_key": "Move Root Key Out..."
+    "move_root_key": "Move Root Key Out...",
+    "import_ca": "Import CA"
   },
   "section": {
     "identity": "Identity",
     "subject": "Subject",
     "key_validity": "Key and validity",
     "output": "Output",
-    "request": "Request"
+    "request": "Request",
+    "import_ca": "CA files",
+    "import_chain": "Root CA and CRLs",
+    "import_project": "Key in the project"
   },
   "field": {
     "application_uri": "ApplicationUri",
@@ -141,7 +145,13 @@
     "state": "State / Province",
     "user_name": "User name (CN)",
     "validity_days": "Validity (days)",
-    "product": "Product:"
+    "product": "Product:",
+    "import_file": "CA certificate or PFX file",
+    "import_key": "CA private key",
+    "import_password": "Password of the files",
+    "import_root": "Root CA certificate",
+    "import_crl": "Existing CRL of the CA",
+    "import_root_crl": "Root CA's CRL"
   },
   "hint": {
     "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas.",
@@ -170,7 +180,8 @@
     "ip_in_host_names": "\"{value}\" is an IP address: put it in IP addresses.",
     "ip_address": "\"{value}\" is not an IP address.",
     "project_name": "A project name cannot contain \\ / : * ? \" < > |",
-    "folder_missing": "The folder does not exist."
+    "folder_missing": "The folder does not exist.",
+    "file_missing": "The file does not exist."
   },
   "overview": {
     "title": "Overview",
@@ -238,7 +249,9 @@
     "root_crl_published": "Root CRL re-signed: {path}",
     "root_key_moved": "Root CA key moved out of the project: {path}",
     "move_root_title": "Move the Root CA Key Out",
-    "move_root_intro": "The root CA key will be moved to a folder outside the project, ideally a USB stick that you keep in a safe, and protected by a new password of its own. It is deleted from the project only after the copy has been read back."
+    "move_root_intro": "The root CA key will be moved to a folder outside the project, ideally a USB stick that you keep in a safe, and protected by a new password of its own. It is deleted from the project only after the copy has been read back.",
+    "mode_create": "Create a new CA",
+    "mode_import": "Import an existing CA"
   },
   "server": {
     "title": "New server certificate",
@@ -505,5 +518,25 @@
       "uaexpert_client": "UaExpert as OPC UA client.\n\n1. In UaExpert open Settings > Manage Certificates > Open Certificate Location.\n2. Copy own/certs/{cert}.der to own/certs and own/private/{cert}_key.pem to own/private, using the file names of the existing UaExpert certificate (the key must have no password).\n3. Copy trusted/certs and trusted/crl into the matching folders.\n4. Restart UaExpert.",
       "footer": "After every revocation, copy the new CRL to the application again. Delete this package once the files are installed: it may contain a private key."
     }
+  },
+  "import": {
+    "hint": "Choose the CA certificate and its private key (PEM or DER), or one PFX/P12 file that holds both. The files are only read, never changed.",
+    "chain_hint": "For a CA signed by another CA (an intermediate CA), choose the root CA certificate, unless the PFX file already contains it, and the root's CRL if you have it. If the CA already published a CRL, choose it so that its revocations are kept.",
+    "error_title": "The CA Cannot Be Imported",
+    "password_needed": "{error}\n\nType the password of the files in Password of the files.",
+    "blocked": "This CA cannot be the project CA:\n\n{errors}",
+    "confirm_title": "Import This CA?",
+    "summary_kind_root": "Root CA (self-signed)",
+    "summary_kind_intermediate": "Intermediate CA (signed by another CA)",
+    "summary_subject": "Subject: {subject}",
+    "summary_key": "Key: {algorithm}",
+    "summary_valid": "Valid from {start} to {end}",
+    "summary_root": "Root CA: {subject}",
+    "summary_crl": "Existing CRL: {count} revoked certificate(s), kept",
+    "summary_warnings": "Warnings:",
+    "summary_question": "Import it as the project CA? It cannot be replaced later.",
+    "key_password_prompt": "Choose the password that protects the CA private key inside this project. It may be the same as the password of the files. You need it to issue and revoke certificates.",
+    "importing": "Importing the CA...",
+    "imported": "The CA was imported:\n\n{path}"
   }
 }

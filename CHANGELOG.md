@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New project from an existing CA: the **New CA** step of a new project now offers **Create a new CA** or **Import an existing CA**. The certificate and key can be PEM, DER, or a `.pfx`/`.p12` (which may also carry the key and the root certificate); both a self-signed root and an intermediate signed by an external root are accepted, with the root certificate and optional CRLs. Before anything is written, a summary shows what was read; blocking problems (not a CA, key does not match, expired, wrong root, CRL signed by another key, unsupported key) stop the import, and minor ones (no cRLSign, close to expiry, SHA-1, no root CRL) ask for confirmation. The key is stored with the project password, an imported CRL keeps its revoked entries and continues its numbering, and the project defaults (country, organization, ...) are taken from the CA subject. An existing CA is never replaced. See `core/ca_import.py` and the manual section "Importing an existing CA".
+
 ### Security
 
 - Two-level CA: the root CA key no longer stays in the project. When the CA is created, it is written to a folder the user chooses outside the project (ideally a USB stick kept in a safe), as `<Common Name>_root_ca_key.pem`, with its own **mandatory** password that must differ from the issuing CA key's password. Folders inside the project are refused and an existing key file is never overwritten. **Re-sign Root CRL...** on the CA screen loads the key from there when the root CRL needs re-signing; **Re-sign CRL** now re-signs the issuing CA's CRL only. Projects made with 1.0.0 show a warning and **Move Root Key Out...**, which moves the key out with a new password and deletes it from the project after reading the copy back.
