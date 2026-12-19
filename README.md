@@ -15,7 +15,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE.txt)
 [![Latest release](https://img.shields.io/github/v/release/HerBrock/OPCUACertManager)](https://github.com/HerBrock/OPCUACertManager/releases/latest)
 
-**[⬇ Download for Windows](https://github.com/HerBrock/OPCUACertManager/releases/latest)** (one `.exe`, no installation needed)
+**[⬇ Download for Windows](https://github.com/HerBrock/OPCUACertManager/releases/latest/download/OPCUACertManager-windows-x64.exe)** (one `.exe`, no installation needed) · [all releases](https://github.com/HerBrock/OPCUACertManager/releases) · [how to install](#download)
 
 > [!NOTE]
 > This is a learning project. I use it to learn GitHub, Claude Code, VS Code, and Visual Studio while building a tool I need at work. Every suggestion is welcome: open an [issue](https://github.com/HerBrock/OPCUACertManager/issues) or a pull request.
@@ -54,11 +54,25 @@ flowchart LR
 - **Protected keys**: optional password protection, and PFX files for Windows products.
 - **Built-in manual** in English and Spanish, with search and context help (F1).
 
-## Get started
+## Download
 
-**Download:** open the [latest release](https://github.com/HerBrock/OPCUACertManager/releases/latest) and download `OPCUACertManager-<version>-windows-x64.exe` from its **Assets**. It is one file that needs no installation and no Python: download it and run it. Its SHA-256 checksum is attached next to it (`Get-FileHash OPCUACertManager-<version>-windows-x64.exe` in PowerShell shows the value to compare). The executable is not code-signed, so Windows SmartScreen may warn the first time; choose **More info → Run anyway** if the checksum matches.
+| Platform | File |
+|---|---|
+| **Windows 10/11 (64-bit)** | [**OPCUACertManager-windows-x64.exe**](https://github.com/HerBrock/OPCUACertManager/releases/latest/download/OPCUACertManager-windows-x64.exe) |
+| Checksum | [OPCUACertManager-windows-x64.exe.sha256](https://github.com/HerBrock/OPCUACertManager/releases/latest/download/OPCUACertManager-windows-x64.exe.sha256) |
+| Older versions and release notes | [Releases](https://github.com/HerBrock/OPCUACertManager/releases) |
 
-**From source:** you need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
+The link always downloads the latest version. It is one file that needs no installation and no Python: download it and run it.
+
+1. Check the download: in PowerShell, `Get-FileHash OPCUACertManager-windows-x64.exe` must show the value written in the `.sha256` file.
+2. Run it. The executable is not code-signed, so Windows SmartScreen may warn the first time; choose **More info → Run anyway** if the checksum matches.
+3. The start screen lets you create your first project. Press **F1** at any time to open the manual.
+
+Each release also carries the same file under a versioned name, `OPCUACertManager-<version>-windows-x64.exe`.
+
+## Run from source
+
+You need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
 
 ```powershell
 git clone https://github.com/HerBrock/OPCUACertManager.git
@@ -68,8 +82,6 @@ python -m venv .venv
 pip install -r requirements.txt
 python -m opcuacertmanager
 ```
-
-The start screen lets you create your first project. Press **F1** at any time to open the manual.
 
 ## Documentation
 
