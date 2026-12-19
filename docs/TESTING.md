@@ -67,6 +67,6 @@ Run on Windows before every release:
 |---|---|
 | Source control | Conventional Commits; feature branches into `Develop`; pull requests with passing CI; tags `vX.Y.Z`. |
 | Testing | Every bug fix with a regression test; tests write only to temporary folders; UI tests stub message boxes. |
-| Security | No private keys or personal files in Git; owner-only key files; no silent overwrites; input validated in the core layer. |
+| Security | No private keys or personal files in Git; key files readable by the current user only (Windows ACL test in `tests/test_utils.py`); no silent overwrites; input validated in the core layer. |
 | Code | Type hints and docstrings on public functions; no Tkinter in core; `pathlib` and explicit encodings. |
 | Documentation | README for users; `docs/` for detail; CHANGELOG updated in every pull request. |

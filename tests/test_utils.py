@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -129,3 +132,47 @@ def test_cert_export_rejects_bad_input(tmp_path: Path, ca_folder: Path) -> None:
     garbage.write_bytes(b"not a certificate")
     with pytest.raises(ValueError):
         cert_export.load_certificate(garbage)
+
+
+def test_private_keys_are_created_locked(tmp_path: Path, ca_folder: Path) -> None:
+    key, _cert = load_ca(ca_folder)
+    path = tmp_path / "locked.pem"
+    path.write_text("old content, readable by everyone")
+    if sys.platform != "win32":
+        os.chmod(path, 0o644)
+    cert_export.write_private_key(key, path, "a-long-password")
+    assert b"ENCRYPTED PRIVATE KEY" in path.read_bytes()
+    if sys.platform != "win32":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_a_key_that_cannot_be_locked_is_not_left_on_disk(
+    tmp_path: Path, ca_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key, _cert = load_ca(ca_folder)
+
+    def refuse(path: Path) -> None:
+        raise cert_export.KeyProtectionError("no ACL support")
+
+    monkeypatch.setattr(cert_export, "restrict_permissions", refuse)
+    with pytest.raises(cert_export.KeyProtectionError):
+        cert_export.write_private_key(key, tmp_path / "k.pem")
+    assert not (tmp_path / "k.pem").exists()
+    # Removable media without permissions can still receive a key on purpose.
+    assert cert_export.write_private_key(key, tmp_path / "usb.pem", "a-long-password", protect=False).is_file()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows access control lists")
+def test_windows_key_file_is_limited_to_the_current_user(tmp_path: Path, ca_folder: Path) -> None:
+    import subprocess
+
+    key, _cert = load_ca(ca_folder)
+    path = cert_export.write_private_key(key, tmp_path / "k.pem", "a-long-password")
+    listing = subprocess.run(["icacls", str(path)], capture_output=True, text=True, check=True).stdout
+    entries = [line.replace(str(path), "").strip() for line in listing.splitlines()]
+    entries = [entry for entry in entries if ":" in entry and not entry.startswith("Successfully")]
+    user = subprocess.run(["whoami"], capture_output=True, text=True, check=True).stdout.strip().lower()
+    assert len(entries) == 1, listing
+    assert entries[0].lower().startswith(user + ":"), listing
+    assert "(F)" in entries[0], listing
+    assert "(I)" not in entries[0], listing

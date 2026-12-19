@@ -41,7 +41,6 @@ from opcuacertmanager.core.keys import (
 from opcuacertmanager.utils.cert_export import (
     is_private_key_encrypted,
     load_private_key,
-    restrict_permissions,
     same_public_key,
     validate_password,
     write_private_key,
@@ -63,11 +62,6 @@ ROOT_CRL_DER_FILE = "root_ca_crl.crl"
 # little behind do not reject a certificate that was just issued.
 CLOCK_SKEW_ALLOWANCE = timedelta(minutes=5)
 MAX_ROOT_DAYS = 36500
-
-
-def restrict_key_permissions(path: Path) -> None:
-    """Backward-compatible alias of :func:`opcuacertmanager.utils.cert_export.restrict_permissions`."""
-    restrict_permissions(path)
 
 
 def generate_ca_key(key_size: int = 2048, key_type: str = RSA) -> PrivateKey:

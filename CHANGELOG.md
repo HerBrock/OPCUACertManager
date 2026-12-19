@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Private key and `.pfx` files are now really limited to the current user on Windows: their access control list keeps only the current user (`icacls`), where before `chmod` only toggled the read-only flag and every user of the PC could read them. On other systems the file is created with mode `0600` before the key is written, so it is never readable by others. If a key file cannot be protected, the operation fails with a clear error and no unprotected key is left on disk.
+
 ### Fixed
 
+- Removed the unused `restrict_key_permissions` alias from `core/ca.py`.
 - Two renewals of the same certificate within one second no longer share an archive folder; the second one gets a numbered folder instead of overwriting the first.
 - Type check with newer `mypy` releases (`askdirectory` can return an empty tuple).
 
