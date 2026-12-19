@@ -70,7 +70,7 @@ The manual is shown in the language selected in **Preferences**: English, or Spa
 ## Creating a project and its CA
 
 1. Click **Create New Project**, enter the **Project name** (no `\ / : * ? " < > |`), and type or choose (**Browse...**) the **Parent folder**. The project folder is `<parent folder>\<project name>`. **Create Project** stays disabled until both fields are valid.
-2. The CA dialog opens. It has two sections; click a section title (− open, + folded), or reach it with Tab and press Space or Enter, to fold or unfold it. A folded section shows a one-line summary of its values.
+2. The CA dialog opens. To use a CA you already have instead, see [Importing an existing CA](#importing-an-existing-ca). The dialog has two sections; click a section title (− open, + folded), or reach it with Tab and press Space or Enter, to fold or unfold it. A folded section shows a one-line summary of its values.
 
 | Section | Field | Required | Notes |
 |---|---|---|---|
@@ -114,6 +114,37 @@ Projects made with version 1.0.0 kept the root key in `certs\ca\root\root_ca_key
 To install a two-level chain in an OPC UA product: trust `root_ca_cert.pem`, add `ca_cert.pem` to the trusted issuers (or the issuer list), and install both CRLs. Products that only accept one CA file can usually import `ca_chain.pem`.
 
 The choice is made when the project is created and cannot be changed, like the rest of the CA. Projects created before version 0.6.0 have a single CA.
+
+### Importing an existing CA
+
+Instead of creating a CA, the CA dialog can take one you already have: choose **Import an existing CA** at the top of the dialog. Use it when the plant or the customer already has a CA that the products trust, for example a corporate PKI. Importing is only possible while the project has no CA, so an existing project CA is never replaced.
+
+**CA files** section:
+
+| Field | Required | Notes |
+|---|---|---|
+| CA certificate or PFX file | Yes | PEM or DER (`.pem`, `.crt`, `.cer`, `.der`), or a PFX/P12 file with the certificate, its key, and usually the chain. |
+| CA private key | Yes, unless a PFX file is chosen | PEM or DER; PKCS#8 or the older PKCS#1 (`RSA PRIVATE KEY`, `EC PRIVATE KEY`), plain or encrypted. |
+| Password of the files | When the key or PFX is encrypted | Only used to read the files. |
+
+**Root CA and CRLs** section (folded):
+
+| Field | When | Notes |
+|---|---|---|
+| Root CA certificate | Intermediate CA (signed by another CA) | Not needed when the PFX file contains it. Only a CA signed directly by a self-signed root is accepted. The root key is never asked for. |
+| Existing CRL of the CA | When the CA already published a CRL | Its revocations are kept, and the new CRL continues its number (devices refuse a CRL with a lower number). Without it, an empty CRL with number 1 is created. |
+| Root CA's CRL | Intermediate CA, if you have it | Copied as is: the project cannot re-sign it. Without it, devices that check the whole chain may reject the certificates. |
+
+**Key in the project** section: **Protect the CA private key with a password**, as for a created CA. The project password may be the same as the password of the files.
+
+Click **Import CA**. The application reads the files and checks them before writing anything:
+
+- **The import is refused** when the certificate is not a CA (Basic Constraints), its Key Usage does not allow signing certificates (keyCertSign), the key does not belong to the certificate, the CA (or its root) has expired or is not valid yet, the key is not one OPC UA uses (RSA 2048, 3072, or 4096 bits; nistP256, nistP384, brainpoolP256r1, brainpoolP384r1), the root did not sign the CA, or a CRL was not signed by its CA.
+- **A warning is shown, and you decide**, when the CA expires within a year (certificates cannot outlive it), it is signed with SHA-1, its Key Usage lacks cRLSign, an intermediate CA allows more CA levels below it, or the root CRL is missing.
+
+A summary shows the kind of CA (root or intermediate), its subject, key, validity, root, and the number of revocations kept, with any warnings. After **Yes** you choose the project password for the key, and the CA is written with exactly the files of a created CA (`ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl`; for an intermediate CA also `root\root_ca_cert.pem`, `ca_chain.pem`, and the root CRL). The source files are only read. From then on the project works like any other. The project's default Country, State, Locality, Organization, and CA Common Name are taken from the CA, the certificate log records the CA with the status `imported`, and `project_config.json` notes `"ca_origin": "imported"` and the names of the source files.
+
+Certificates that the CA issued before, outside the application, are not imported: they do not appear in the Certificates screen and cannot be revoked from it.
 
 ## The main window
 

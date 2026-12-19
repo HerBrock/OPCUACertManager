@@ -180,7 +180,9 @@ def load_private_key(path: str | Path, password: str | None = None) -> PrivateKe
 
 def is_private_key_encrypted(path: str | Path) -> bool:
     """Return True if the PEM private key at ``path`` is password-protected."""
-    return b"ENCRYPTED PRIVATE KEY" in Path(path).read_bytes()
+    data = Path(path).read_bytes()
+    # PKCS#8 says so in its label; legacy PKCS#1 PEM in a "Proc-Type: 4,ENCRYPTED" header.
+    return b"ENCRYPTED PRIVATE KEY" in data or b"Proc-Type: 4,ENCRYPTED" in data
 
 
 class PasswordRequiredError(ValueError):

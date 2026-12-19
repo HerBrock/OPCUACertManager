@@ -276,3 +276,82 @@ def test_form_sections_open_and_close_with_the_keyboard(root) -> None:
     section.toggle_button.event_generate("<Return>")
     root.update()
     assert section.expanded
+
+
+def _wait_until_done(root, dialog) -> None:
+    deadline = time.monotonic() + 30
+    while dialog.working and time.monotonic() < deadline:
+        root.update()
+        time.sleep(0.02)
+
+
+def test_create_ca_dialog_imports_an_existing_ca(
+    root, dialogs, no_wait, monkeypatch: pytest.MonkeyPatch, project: Path, tmp_path: Path
+) -> None:
+    from opcuacertmanager.core.ca import create_ca, load_ca
+    from opcuacertmanager.core.project_manager import get_certificate_log, load_project_config
+    from opcuacertmanager.ui import dialogs as dialog_module
+    from opcuacertmanager.ui.start_screen import IMPORT, CreateCADialog
+
+    source = tmp_path / "existing"
+    assert create_ca(source, common_name="Site CA", country_name="FR", key_password="source-password")["success"]
+    monkeypatch.setattr(dialog_module, "ask_new_password", lambda *args: "project-password")
+
+    dialog = CreateCADialog(root, project)
+    dialog.mode.set(IMPORT)
+    dialog._switch_mode()
+    assert dialog.create_button.cget("text") == "Import CA"
+    assert str(dialog.create_button.cget("state")) == "disabled"  # no file chosen yet
+    form = dialog.import_form
+    form.ca_file.insert(0, str(source / "ca_cert.pem"))
+    form.key_file.insert(0, str(source / "ca_key.pem"))
+    form.password.insert(0, "source-password")
+    root.update()
+    assert str(dialog.create_button.cget("state")) == "normal"
+
+    dialog._create_ca()
+    _wait_until_done(root, dialog)
+    assert dialog.ca_created, dialogs
+    confirm = next(args for kind, args in dialogs if kind == "askyesno")
+    assert "Root CA (self-signed)" in confirm[1] and "CN=Site CA" in confirm[1]
+    load_ca(project / "certs" / "ca", "project-password")
+    config = load_project_config(project)
+    assert (config["ca_origin"], config["country"], config["common_name_ca"]) == ("imported", "FR", "Site CA")
+    assert get_certificate_log(project)[-1]["status"] == "imported"
+
+
+def test_import_form_accepts_a_pfx_without_key_and_reports_blocking_rules(
+    root, dialogs, no_wait, project: Path, tmp_path: Path, ca_folder: Path
+) -> None:
+    from cryptography.hazmat.primitives.serialization import BestAvailableEncryption, pkcs12
+
+    from opcuacertmanager.core.ca import load_ca
+    from opcuacertmanager.core.server_cert import create_server_certificate
+    from opcuacertmanager.ui.start_screen import IMPORT, CreateCADialog
+
+    other = tmp_path / "other-project"
+    other.mkdir()
+    dialog = CreateCADialog(root, other)
+    dialog.mode.set(IMPORT)
+    dialog._switch_mode()
+    key, cert = load_ca(ca_folder)
+    pfx = tmp_path / "ca.pfx"
+    pfx.write_bytes(pkcs12.serialize_key_and_certificates(b"ca", key, cert, None, BestAvailableEncryption(b"pfx-pass")))
+    dialog.import_form.ca_file.insert(0, str(pfx))
+    root.update()
+    assert dialog.import_form.form.refresh()  # the key field is not needed with a PFX
+    assert dialog.import_form.arguments()["key_path"] is None
+
+    # Without the password the user is told to type it; nothing is imported.
+    dialog._create_ca()
+    assert "Password of the files" in _warnings(dialogs)[-1] or dialogs[-1][0] == "showerror"
+    assert not dialog.ca_created
+
+    # A server certificate is not a CA: the blocking rule is shown.
+    server = create_server_certificate(tmp_path / "srv", ca_folder, common_name="srv", san_list=["URI:urn:srv:app"])
+    dialog.import_form.ca_file.delete(0, "end")
+    dialog.import_form.ca_file.insert(0, server["cert_path"])
+    dialog.import_form.key_file.insert(0, server["key_path"])
+    dialog._create_ca()
+    assert any("not a CA" in args[1] for kind, args in dialogs if kind == "showerror"), dialogs
+    assert not (other / "certs").exists()

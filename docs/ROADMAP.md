@@ -45,4 +45,4 @@ The application only makes certificates for OPC UA; certificates for other uses 
 
 ## 1.1.0: Hardening and projects from an existing CA
 
-- [ ] Import an existing root or intermediate CA (PEM, DER, PFX) when creating a project, with its CRL. See the [specification](CA_IMPORT_SPEC.md).
+- [x] Import an existing root or intermediate CA (PEM, DER, PFX) when creating a project, with its CRL. See the [specification](CA_IMPORT_SPEC.md).
