@@ -7,7 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from opcuacertmanager.core.application_cert import format_name
 from opcuacertmanager.core.ca import CRL_PEM_FILE, revoke_certificate
-from opcuacertmanager.core.project_manager import export_log_to_csv, get_certificate_log, log_certificate
+from opcuacertmanager.core.project_manager import export_log_to_csv, get_certificate_log
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, LOG_CHANGED, THEME_CHANGED
 from opcuacertmanager.ui.views.base import View
@@ -141,8 +141,7 @@ def revoke_with_confirmation(view: View, name: str, kind: str, path: str) -> boo
     except Exception as error:  # noqa: BLE001
         messagebox.showerror(tr("log.revoke_failed"), str(error), parent=root)
         return False
-    log_certificate(
-        context.project_path,
+    context.record(
         name,
         kind,
         path,
@@ -150,6 +149,7 @@ def revoke_with_confirmation(view: View, name: str, kind: str, path: str) -> boo
         format_name(cert.subject),
         format_name(cert.issuer),
         "revoked",
+        done=tr("log.done_revoked"),
     )
     crl = context.ca_folder / CRL_PEM_FILE
     context.report(tr("log.revoked", name=name, file=CRL_PEM_FILE), "warning", crl)

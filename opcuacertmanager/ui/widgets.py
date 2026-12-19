@@ -133,12 +133,13 @@ class Section:
         self.expanded = expanded
         header = ttk.Frame(self.frame)
         header.pack(fill="x")
-        self.toggle_button = ttk.Label(header, width=2, cursor="hand2", style=theme.SUBHEADING)
+        self.title = title
+        # A button, not a label, so that Tab reaches it and Space or Enter folds it.
+        self.toggle_button = ttk.Button(
+            header, style=theme.SECTION_BUTTON, cursor="hand2", takefocus=True, command=self.toggle
+        )
         self.toggle_button.pack(side="left")
-        self.toggle_button.bind("<Button-1>", lambda _event: self.toggle())
-        self.title = ttk.Label(header, text=title, style=theme.SUBHEADING, cursor="hand2")
-        self.title.pack(side="left")
-        self.title.bind("<Button-1>", lambda _event: self.toggle())
+        self.toggle_button.bind("<Return>", lambda _event: self.toggle())
         self.summary_label = ttk.Label(header, text="", style=theme.MUTED)
         self.summary_label.pack(side="left", padx=(theme.PAD_LARGE, 0))
         ttk.Separator(self.frame).pack(fill="x", pady=(theme.PAD_SMALL, theme.PAD_SMALL))
@@ -159,7 +160,8 @@ class Section:
             self.summary_label.configure(text="" if self.expanded else self.summary())
 
     def _update(self, summary: bool = True) -> None:
-        self.toggle_button.configure(text="\u2212" if self.expanded else "+")
+        sign = "\u2212" if self.expanded else "+"  # minus when open, plus when folded (glyphs every font has)
+        self.toggle_button.configure(text=f"{sign}  {self.title}")
         if self.expanded:
             self.body.pack(fill="x")
         else:

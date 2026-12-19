@@ -108,14 +108,20 @@
     "renew": "Renovar...",
     "renew_now": "Renovar",
     "deployment_package": "Paquete de despliegue...",
-    "save": "Guardar"
+    "save": "Guardar",
+    "resign_root_crl": "Volver a firmar la CRL raíz...",
+    "move_root_key": "Sacar la clave raíz...",
+    "import_ca": "Importar CA"
   },
   "section": {
     "identity": "Identidad",
     "subject": "Sujeto",
     "key_validity": "Clave y validez",
     "output": "Salida",
-    "request": "Solicitud"
+    "request": "Solicitud",
+    "import_ca": "Archivos de la CA",
+    "import_chain": "CA raíz y CRL",
+    "import_project": "Clave en el proyecto"
   },
   "field": {
     "application_uri": "ApplicationUri",
@@ -139,7 +145,13 @@
     "state": "Provincia / Estado",
     "user_name": "Nombre de usuario (CN)",
     "validity_days": "Validez (días)",
-    "product": "Producto:"
+    "product": "Producto:",
+    "import_file": "Certificado de la CA o archivo PFX",
+    "import_key": "Clave privada de la CA",
+    "import_password": "Contraseña de los archivos",
+    "import_root": "Certificado de la CA raíz",
+    "import_crl": "CRL existente de la CA",
+    "import_root_crl": "CRL de la CA raíz"
   },
   "hint": {
     "endpoint": "Los nombres de host y las IP deben coincidir con la URL del endpoint que usan los clientes, por ejemplo opc.tcp://servidor.local:4840. Separa varios valores con comas.",
@@ -168,7 +180,8 @@
     "ip_in_host_names": "\"{value}\" es una dirección IP: ponla en Direcciones IP.",
     "ip_address": "\"{value}\" no es una dirección IP.",
     "project_name": "El nombre del proyecto no puede contener \\ / : * ? \" < > |",
-    "folder_missing": "La carpeta no existe."
+    "folder_missing": "La carpeta no existe.",
+    "file_missing": "El archivo no existe."
   },
   "overview": {
     "title": "Resumen",
@@ -214,8 +227,8 @@
     "crl_missing": "no existe. Haz clic en Crear CRL para publicar una.",
     "unreadable": "No se puede leer la CA de {folder}: {error}",
     "install_hint": "Instala ca_cert.pem y ca_crl.pem (o .crl) en la lista de emisores de confianza de cada aplicación OPC UA.",
-    "root_key_here": "{file}, en la carpeta root. Llévala a un almacenamiento sin conexión; solo hace falta para volver a firmar la CRL de la raíz.",
-    "root_key_offline": "no está en la carpeta root (guardada sin conexión)",
+    "root_key_here": "{file} sigue dentro del proyecto (creado con la versión 1.0.0). Sácala con «Sacar la clave raíz...»: si no, cualquiera que copie la carpeta del proyecto podría firmar una nueva CA intermedia.",
+    "root_key_offline": "fuera del proyecto (guardada sin conexión, por ejemplo en un USB)",
     "install_hint_two": "Instala root/root_ca_cert.pem como certificado de confianza, ca_cert.pem (o ca_chain.pem) como emisor, y las dos CRL (ca_crl y root/root_ca_crl) en cada aplicación OPC UA.",
     "exists_title": "La CA ya existe",
     "exists_message": "La CA no se puede cambiar ni volver a crear.",
@@ -226,7 +239,19 @@
     "error_title": "Error de la CA",
     "error": "No se pudo crear la CA:\n\n{error}",
     "crl_error": "Error de la CRL",
-    "crl_published": "CRL publicada: {path}"
+    "crl_published": "CRL publicada: {path}",
+    "root_folder_title": "La clave de la CA raíz se guarda fuera del proyecto",
+    "root_folder_intro": "La clave de la CA raíz no se guarda en el proyecto. Elige una carpeta fuera de él, mejor un USB que luego guardes en un lugar seguro. Solo hace falta para volver a firmar la CRL raíz.",
+    "root_folder_inside": "La clave de la CA raíz debe guardarse fuera de la carpeta del proyecto. Elige otra carpeta, por ejemplo un USB.",
+    "root_key_saved": "Clave de la CA raíz guardada fuera del proyecto: {path}. Guárdala sin conexión, junto con su contraseña.",
+    "unprotected_title": "¿Guardar la clave de la CA sin contraseña?",
+    "unprotected_confirm": "Cualquiera que pueda copiar ca_key.pem podría emitir certificados en los que confían todos los equipos de este proyecto.\n\n¿Guardar la clave de la CA sin contraseña de todos modos?",
+    "root_crl_published": "CRL raíz firmada de nuevo: {path}",
+    "root_key_moved": "Clave de la CA raíz sacada del proyecto: {path}",
+    "move_root_title": "Sacar la clave de la CA raíz",
+    "move_root_intro": "La clave de la CA raíz se moverá a una carpeta fuera del proyecto, mejor un USB que guardes en un lugar seguro, protegida con una contraseña nueva y propia. Solo se borra del proyecto después de comprobar la copia.",
+    "mode_create": "Crear una CA nueva",
+    "mode_import": "Importar una CA existente"
   },
   "server": {
     "title": "Nuevo certificado de servidor",
@@ -286,7 +311,13 @@
     "key_title": "Contraseña de la clave privada",
     "key_prompt": "Elige una contraseña para {name}.",
     "pfx_title": "Contraseña del PFX",
-    "pfx_prompt": "Elige una contraseña para {name}. El producto OPC UA la pide al importarlo."
+    "pfx_prompt": "Elige una contraseña para {name}. El producto OPC UA la pide al importarlo.",
+    "root_key_title": "Contraseña de la clave de la CA raíz",
+    "root_key_prompt": "Elige una contraseña para la clave de la CA raíz. Debe ser distinta de la de la CA emisora. Guárdala junto con la clave: hace falta para volver a firmar la CRL raíz y no se puede recuperar.",
+    "root_title": "Clave de la CA raíz",
+    "root_prompt": "Contraseña de la clave de la CA raíz:",
+    "same_as_root_title": "Usa otra contraseña",
+    "same_as_root": "La clave de la CA emisora y la de la CA raíz necesitan contraseñas distintas, para que una contraseña filtrada no comprometa las dos."
   },
   "status": {
     "ready": "Listo.",
@@ -359,13 +390,21 @@
     "file_missing_title": "Archivo no encontrado",
     "file_missing": "El archivo del certificado ya no existe:\n\n{path}",
     "revoke_title": "¿Revocar el certificado?",
-    "revoke_confirm": "¿Revocar «{name}»?\n\nLas aplicaciones que carguen la CRL actualizada lo van a rechazar. No se puede deshacer.",
+    "revoke_confirm": "¿Revocar «{name}»?\n\nLas aplicaciones que carguen la CRL actualizada lo van a rechazar. No se puede deshacer.\n\nLa CRL no tiene una fecha de caducidad que obligue a renovarla: los equipos siguen aceptando el certificado hasta que copies el nuevo ca_crl.pem o ca_crl.crl en cada uno de ellos.",
     "revoke_failed": "Error al revocar",
     "revoked": "{name} revocado. Copia el nuevo {file} a tus aplicaciones OPC UA.",
     "export_failed": "Error al exportar",
     "export_error": "No se pudo exportar el registro:\n\n{error}",
     "export_failed_log": "Error al exportar el registro: {error}",
-    "exported": "Registro exportado a {path}"
+    "exported": "Registro exportado a {path}",
+    "write_failed_title": "Registro de certificados sin actualizar",
+    "write_failed": "{done}, pero no se pudo actualizar el registro de certificados ({error}). Se reparará la próxima vez que se abra el proyecto. Si certificate_log.csv está abierto en otro programa, como Excel, ciérralo.",
+    "write_failed_default": "Los archivos se escribieron",
+    "done_revoked": "El certificado se revocó",
+    "done_renewed": "El certificado se renovó",
+    "done_created": "El certificado se creó",
+    "repaired": "Registro de certificados reparado a partir de los archivos: {count} fila(s) añadida(s).",
+    "repair_failed": "No se pudo reparar el registro de certificados ({error}). Cierra certificate_log.csv si otro programa lo tiene abierto y vuelve a abrir el proyecto."
   },
   "activity": {
     "title": "Registro de actividad",
@@ -405,7 +444,10 @@
     "save_sample_csv": "Guardar CSV de ejemplo",
     "export_log": "Exportar el registro de certificados a CSV",
     "csv_files": "Archivos CSV",
-    "all_files": "Todos los archivos"
+    "all_files": "Todos los archivos",
+    "select_root_key_folder": "Elige dónde guardar la clave de la CA raíz",
+    "select_root_key": "Selecciona la clave de la CA raíz",
+    "key_files": "Claves privadas"
   },
   "errors": {
     "unknown": "Error desconocido",
@@ -476,5 +518,25 @@
       "uaexpert_client": "UaExpert como cliente OPC UA.\n\n1. En UaExpert abrir Settings > Manage Certificates > Open Certificate Location.\n2. Copiar own/certs/{cert}.der a own/certs y own/private/{cert}_key.pem a own/private, con los nombres de archivo del certificado actual de UaExpert (la clave no debe tener contraseña).\n3. Copiar trusted/certs y trusted/crl a las carpetas correspondientes.\n4. Reiniciar UaExpert.",
       "footer": "Después de cada revocación, volver a copiar la CRL nueva a la aplicación. Borrar este paquete una vez instalados los archivos: puede contener una clave privada."
     }
+  },
+  "import": {
+    "hint": "Elige el certificado de la CA y su clave privada (PEM o DER), o un único archivo PFX/P12 que contenga los dos. Los archivos solo se leen, nunca se modifican.",
+    "chain_hint": "Para una CA firmada por otra CA (una CA intermedia), elige el certificado de la CA raíz, salvo que el PFX ya lo incluya, y la CRL de la raíz si la tienes. Si la CA ya publicó una CRL, elígela para conservar sus revocaciones.",
+    "error_title": "No se puede importar la CA",
+    "password_needed": "{error}\n\nEscribe la contraseña en «Contraseña de los archivos».",
+    "blocked": "Esta CA no puede ser la CA del proyecto:\n\n{errors}",
+    "confirm_title": "¿Importar esta CA?",
+    "summary_kind_root": "CA raíz (autofirmada)",
+    "summary_kind_intermediate": "CA intermedia (firmada por otra CA)",
+    "summary_subject": "Sujeto: {subject}",
+    "summary_key": "Clave: {algorithm}",
+    "summary_valid": "Válida del {start} al {end}",
+    "summary_root": "CA raíz: {subject}",
+    "summary_crl": "CRL existente: {count} certificado(s) revocado(s), se conservan",
+    "summary_warnings": "Avisos:",
+    "summary_question": "¿Importarla como CA del proyecto? No se podrá cambiar después.",
+    "key_password_prompt": "Elige la contraseña que protege la clave privada de la CA dentro de este proyecto. Puede ser la misma que la de los archivos. La necesitas para emitir y revocar certificados.",
+    "importing": "Importando la CA...",
+    "imported": "Se importó la CA:\n\n{path}"
   }
 }

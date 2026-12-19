@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New project from an existing CA: the **New CA** step of a new project now offers **Create a new CA** or **Import an existing CA**. The certificate and key can be PEM, DER, or a `.pfx`/`.p12` (which may also carry the key and the root certificate); both a self-signed root and an intermediate signed by an external root are accepted, with the root certificate and optional CRLs. Before anything is written, a summary shows what was read; blocking problems (not a CA, key does not match, expired, wrong root, CRL signed by another key, unsupported key) stop the import, and minor ones (no cRLSign, close to expiry, SHA-1, no root CRL) ask for confirmation. The key is stored with the project password, an imported CRL keeps its revoked entries and continues its numbering, and the project defaults (country, organization, ...) are taken from the CA subject. An existing CA is never replaced. See `core/ca_import.py` and the manual section "Importing an existing CA".
+
+### Security
+
+- Two-level CA: the root CA key no longer stays in the project. When the CA is created, it is written to a folder the user chooses outside the project (ideally a USB stick kept in a safe), as `<Common Name>_root_ca_key.pem`, with its own **mandatory** password that must differ from the issuing CA key's password. Folders inside the project are refused and an existing key file is never overwritten. **Re-sign Root CRL...** on the CA screen loads the key from there when the root CRL needs re-signing; **Re-sign CRL** now re-signs the issuing CA's CRL only. Projects made with 1.0.0 show a warning and **Move Root Key Out...**, which moves the key out with a new password and deletes it from the project after reading the copy back.
+- Creating a CA without a password for its key now needs an explicit confirmation.
+- Private key and `.pfx` files are now really limited to the current user on Windows: their access control list keeps only the current user (`icacls`), where before `chmod` only toggled the read-only flag and every user of the PC could read them. On other systems the file is created with mode `0600` before the key is written, so it is never readable by others. If a key file cannot be protected, the operation fails with a clear error and no unprotected key is left on disk.
+
+### Fixed
+
+- Form sections (Identity, Subject, Key and validity, Output) can be opened and closed with the keyboard: the header is now a button that Tab reaches and Space or Enter toggles; it still shows − when open and + when folded.
+- A failed write to `certificate_log.csv` (for example, open in Excel) no longer crashes a revocation, renewal, or creation, nor hides its result: the files and the CRL are the truth, the user is told the log will be repaired, and every project open now repairs the log from the certificate files and the CRL (`core/reconcile.py`). Batch rows report the failed log write as a warning.
+- Removed the unused `restrict_key_permissions` alias from `core/ca.py`.
+- Two renewals of the same certificate within one second no longer share an archive folder; the second one gets a numbered folder instead of overwriting the first.
+- Type check with newer `mypy` releases (`askdirectory` can return an empty tuple).
+
+### Tests
+
+- The help-topic and sidebar-title checks are built from `ui.views.__all__`, so they now cover the Sign Requests and Certificates screens, and run for Spanish too.
+- Dialog tests that fill in the fields and press OK: password (length, repeat), renewal (bad validity, options), deployment package, settings (save and failed save), new project and new CA dialogs, and the start screen's create and open flows. Shared `root` and `dialogs` fixtures moved to `tests/conftest.py`.
+- The revoked-client interoperability test can now fail: the CA, certificates, and server are set up outside the expected error, and only `BadCertificateRevoked` on connect counts as a pass.
+- Interoperability tests for the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies, 4096-bit keys, and a two-level CA.
+- Renewal tests for keeping the key while rebuilding the `.pfx`, and for the missing-key error.
+
+### Changed
+
+- The revoke confirmation says that devices keep accepting a revoked certificate until the new CRL is copied to each of them (the CRL's next update is the CA expiry, by design).
+- CI: GitHub Actions pinned to full commit SHAs, and the Windows job now measures coverage with the same 75 % gate as Linux.
+- README: a **Download for Windows** link and a latest-release badge at the top, both pointing to the latest GitHub release.
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

@@ -77,7 +77,7 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 ## Crear un proyecto y su CA
 
 1. Hacer clic en **Crear proyecto nuevo**, escribir el **Nombre del proyecto** (sin `\ / : * ? " < > |`) y escribir o elegir (**Examinar...**) la **Carpeta padre**. La carpeta del proyecto es `<carpeta padre>\<nombre del proyecto>`. **Crear proyecto** queda desactivado hasta que los dos campos sean válidos.
-2. Se abre el diálogo de la CA. Tiene dos secciones; un clic en el título de una sección la pliega o la despliega. Una sección plegada muestra un resumen de una línea con sus valores.
+2. Se abre el diálogo de la CA. Para usar una CA que ya tienes, ver [Importar una CA existente](#importing-an-existing-ca). El diálogo tiene dos secciones; un clic en el título de una sección (− abierta, + plegada), o llegar a él con Tab y pulsar Espacio o Intro, la pliega o la despliega. Una sección plegada muestra un resumen de una línea con sus valores.
 
 | Sección | Campo | Obligatorio | Notas |
 |---|---|---|---|
@@ -85,7 +85,7 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 | Identidad | Organización, País, Provincia / Estado, Localidad | No | Se completan con los valores por defecto del proyecto. País es un código de dos letras, como `AR` o `ES`. Los campos vacíos no se incluyen en el certificado. |
 | Clave y validez | Validez (días) | Sí | 3650 por defecto (10 años). Todos los certificados deben vencer antes que la CA. |
 | Clave y validez | Clave | Sí | RSA de 2048, 3072 o 4096 bits, o una curva ECC (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Todos los certificados del proyecto deberían usar el mismo tipo de clave que la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
-| Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. |
+| Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. Desmarcarla pide confirmación: cualquiera que copie un `ca_key.pem` sin cifrar puede emitir certificados en los que confían todos los equipos. |
 | Clave y validez | Dos niveles | No (desactivado por defecto) | Una CA raíz firma una CA intermedia, que emite los certificados. Ver [CA de dos niveles](#two-level-ca). |
 
 3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave RSA de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
@@ -101,16 +101,58 @@ Por defecto la CA del proyecto es una sola CA autofirmada que firma todos los ce
 
 | CA | Archivos | Firma | Validez |
 |---|---|---|---|
-| CA raíz | `certs\ca\root\root_ca_cert.pem`, `root_ca_key.pem`, `root_ca_crl.pem`, `root_ca_crl.crl` | Solo la CA intermedia y su propia CRL | El doble de la validez indicada |
+| CA raíz | `certs\ca\root\root_ca_cert.pem`, `root_ca_crl.pem`, `root_ca_crl.crl`; la clave `<nombre>_root_ca_key.pem` va a una carpeta **fuera** del proyecto | Solo la CA intermedia y su propia CRL | El doble de la validez indicada |
 | CA intermedia | `certs\ca\ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl` y `ca_chain.pem` (intermedia + raíz) | Todos los certificados del proyecto | La validez indicada |
 
-Las dos CA usan el mismo sujeto, tipo de clave y contraseña; el Common Name de la raíz termina en " Root". Todo lo demás funciona igual que con una sola CA: la CA intermedia es "la CA" de las pantallas Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados, y los archivos `.pfx` incluyen los dos certificados de CA.
+Las dos CA usan el mismo sujeto y tipo de clave; el Common Name de la raíz termina en " Root". Todo lo demás funciona igual que con una sola CA: la CA intermedia es "la CA" de las pantallas Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados, y los archivos `.pfx` incluyen los dos certificados de CA.
 
-Para qué sirven dos niveles: la clave de la raíz solo hace falta para volver a firmar la CRL de la raíz, así que después de crear el proyecto se puede llevar `root_ca_key.pem` a un almacenamiento sin conexión (un pendrive en una caja fuerte). Si alguna vez se pierde o se expone la clave intermedia, los productos de la planta siguen confiando en la raíz. **Volver a firmar la CRL** también firma la CRL de la raíz mientras su clave esté en la carpeta `root`.
+Para qué sirven dos niveles: si alguna vez se pierde o se expone la clave intermedia, la raíz puede firmar una sustituta y los productos de la planta siguen confiando en la raíz. Eso solo funciona si la clave raíz no se roba junto con la intermedia, así que la aplicación nunca la guarda en el proyecto:
+
+1. Después de **Crear CA**, se elige una carpeta **fuera** del proyecto para la clave raíz, mejor un pendrive que luego se guarde en una caja fuerte. Una carpeta dentro del proyecto se rechaza, y nunca se sobrescribe un archivo de clave que ya exista.
+2. Se elige la contraseña de la clave raíz. Es obligatoria.
+3. Se elige la contraseña de la clave de la CA emisora (intermedia). Debe ser **distinta** de la de la raíz, para que una contraseña filtrada no comprometa las dos; desmarcar **Proteger la clave privada de la CA** pide confirmación, igual que con una sola CA.
+
+La clave raíz se escribe como `<Common Name>_root_ca_key.pem`, cifrada con su contraseña y legible solo por ti cuando la carpeta admite permisos. Un pendrive FAT32 no los admite: la aplicación avisa de que la clave queda protegida solo por su contraseña. La pantalla CA indica dónde está la clave raíz, y la barra de estado muestra su ruta una vez.
+
+La clave raíz solo hace falta para volver a firmar la CRL raíz: en la pantalla CA, **Volver a firmar la CRL raíz...** pide el archivo de la clave raíz y su contraseña. **Volver a firmar la CRL** solo firma la CRL de la CA intermedia.
+
+Los proyectos creados con la versión 1.0.0 guardaban la clave raíz en `certs\ca\root\root_ca_key.pem`, con la contraseña de la CA. Entonces la pantalla CA avisa y muestra **Sacar la clave raíz...**: pide una carpeta fuera del proyecto y una contraseña nueva para la raíz (distinta de la de la CA), escribe allí la clave, la vuelve a leer y solo entonces la borra del proyecto.
 
 Para instalar una cadena de dos niveles en un producto OPC UA: confiar en `root_ca_cert.pem`, agregar `ca_cert.pem` a los emisores de confianza (o a la lista de emisores) e instalar las dos CRL. Los productos que solo aceptan un archivo de CA normalmente pueden importar `ca_chain.pem`.
 
 La elección se hace al crear el proyecto y no se puede cambiar, como el resto de la CA. Los proyectos creados antes de la versión 0.6.0 tienen una sola CA.
+
+<a id="importing-an-existing-ca"></a>
+### Importar una CA existente
+
+En lugar de crear una CA, el diálogo de la CA puede usar una que ya tengas: elige **Importar una CA existente** arriba del diálogo. Sirve cuando la planta o el cliente ya tienen una CA en la que confían los productos, por ejemplo una PKI corporativa. Solo se puede importar mientras el proyecto no tiene CA, así que nunca se reemplaza la CA de un proyecto.
+
+Sección **Archivos de la CA**:
+
+| Campo | Obligatorio | Notas |
+|---|---|---|
+| Certificado de la CA o archivo PFX | Sí | PEM o DER (`.pem`, `.crt`, `.cer`, `.der`), o un archivo PFX/P12 con el certificado, su clave y normalmente la cadena. |
+| Clave privada de la CA | Sí, salvo si se elige un PFX | PEM o DER; PKCS#8 o el antiguo PKCS#1 (`RSA PRIVATE KEY`, `EC PRIVATE KEY`), sin cifrar o cifrada. |
+| Contraseña de los archivos | Si la clave o el PFX están cifrados | Solo se usa para leer los archivos. |
+
+Sección **CA raíz y CRL** (plegada):
+
+| Campo | Cuándo | Notas |
+|---|---|---|
+| Certificado de la CA raíz | CA intermedia (firmada por otra CA) | No hace falta si el PFX ya lo incluye. Solo se acepta una CA firmada directamente por una raíz autofirmada. Nunca se pide la clave de la raíz. |
+| CRL existente de la CA | Si la CA ya publicó una CRL | Se conservan sus revocaciones y la nueva CRL sigue su número (los equipos rechazan una CRL con un número menor). Sin ella se crea una CRL vacía con número 1. |
+| CRL de la CA raíz | CA intermedia, si la tienes | Se copia tal cual: el proyecto no puede volver a firmarla. Sin ella, los equipos que comprueban toda la cadena pueden rechazar los certificados. |
+
+Sección **Clave en el proyecto**: **Proteger la clave privada de la CA con contraseña**, igual que al crear una CA. La contraseña del proyecto puede ser la misma que la de los archivos.
+
+Haz clic en **Importar CA**. La aplicación lee los archivos y los comprueba antes de escribir nada:
+
+- **La importación se rechaza** si el certificado no es de una CA (Basic Constraints), su Key Usage no permite firmar certificados (keyCertSign), la clave no es la del certificado, la CA (o su raíz) caducó o aún no es válida, la clave no es de las que usa OPC UA (RSA de 2048, 3072 o 4096 bits; nistP256, nistP384, brainpoolP256r1, brainpoolP384r1), la raíz no firmó la CA, o una CRL no la firmó su CA.
+- **Se muestra un aviso y decides tú** si la CA caduca en menos de un año (los certificados no pueden durar más que ella), está firmada con SHA-1, su Key Usage no incluye cRLSign, una CA intermedia permite más niveles de CA por debajo, o falta la CRL de la raíz.
+
+Un resumen muestra el tipo de CA (raíz o intermedia), su sujeto, clave, validez, raíz y el número de revocaciones que se conservan, con los avisos. Después de **Sí** eliges la contraseña del proyecto para la clave, y la CA se escribe con los mismos archivos que una CA creada (`ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl`; para una CA intermedia también `root\root_ca_cert.pem`, `ca_chain.pem` y la CRL de la raíz). Los archivos de origen solo se leen. A partir de ahí el proyecto funciona como cualquier otro. El País, Provincia, Localidad, Organización y Common Name de la CA por defecto del proyecto se toman de la CA, el registro de certificados anota la CA con el estado `imported`, y `project_config.json` guarda `"ca_origin": "imported"` y los nombres de los archivos de origen.
+
+Los certificados que la CA emitió antes, fuera de la aplicación, no se importan: no aparecen en la pantalla Certificados y no se pueden revocar desde ella.
 
 <a id="the-main-window"></a>
 ## La ventana principal
@@ -467,6 +509,8 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 
 `certificate_log.csv`, en la carpeta del proyecto, es un archivo separado por comas con las columnas `timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`. Los proyectos creados con la versión 0.3.x o anterior tenían nombres de archivo y de columnas en español (`config_proyecto.json`, `registro_certificados.csv`); se renombran solos la primera vez que se abre el proyecto, sin cambiar ninguna fila. Se puede abrir, o abrir la copia exportada, en Excel o en cualquier hoja de cálculo. No editarlo a mano con la aplicación abierta; para dejar constancia de un cambio, hacerlo con la aplicación.
 
+El registro es historia; los archivos de certificado y la CRL son la verdad. Un certificado existe en cuanto se escribe su archivo, y está revocado en cuanto su número de serie está en `ca_crl.pem`. Si no se puede escribir el registro (casi siempre porque `certificate_log.csv` está abierto en Excel, que lo bloquea en Windows), el certificado se crea, renueva o revoca igualmente: la aplicación lo avisa e indica que el registro se reparará. Cada vez que se abre un proyecto, la aplicación compara cada archivo de certificado de las carpetas de servidor, cliente y usuario (sin los archivados) con el registro y la CRL, y añade las filas que faltan: `revoked` para un certificado que está en la CRL, y `created` para un archivo que el registro no conoce o cuya caducidad cambió (una renovación). Las filas marcadas `deleted` no se tocan. El registro de actividad indica cuántas filas se añadieron. La reparación solo va de los archivos al registro, nunca al revés: el registro nunca puede deshacer una revocación.
+
 <a id="menus-and-settings"></a>
 ## Menús, preferencias y atajos
 
@@ -579,7 +623,7 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 ├── certificate_log.csv         registro de certificados (solo crece)
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl (dos niveles: también ca_chain.pem)
-    │   └── root\  solo dos niveles: root_ca_cert.pem, root_ca_key.pem, root_ca_crl.pem, root_ca_crl.crl
+    │   └── root\  solo dos niveles: root_ca_cert.pem, root_ca_crl.pem, root_ca_crl.crl (la clave raíz se guarda fuera)
     ├── server\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     ├── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     └── user\      <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)

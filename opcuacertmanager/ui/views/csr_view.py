@@ -11,7 +11,6 @@ from cryptography import x509
 
 from opcuacertmanager.core.csr import CSR_KINDS, CsrInfo, default_certificate_name, inspect_csr, load_csr, sign_csr
 from opcuacertmanager.core.keys import key_type_of
-from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.ui import theme
 from opcuacertmanager.ui.context import BUSY_CHANGED, LOG_CHANGED
 from opcuacertmanager.ui.views.base import View
@@ -198,8 +197,7 @@ class CsrView(View):
             self.context.report(tr("status.create_failed", error=error), "error")
             messagebox.showerror(tr("csr.error_title"), error, parent=self.root)
             return
-        log_certificate(
-            self.context.project_path,
+        self.context.record(
             Path(result["cert_path"]).stem,
             self.kind,
             result["cert_path"],
@@ -207,6 +205,7 @@ class CsrView(View):
             result["subject"],
             result["issuer"],
             "created",
+            done=tr("log.done_created"),
         )
         self.context.report(tr("csr.signed", name=Path(result["cert_path"]).name), "success", result["cert_path"])
         for warning in result.get("warnings", []):

@@ -117,3 +117,35 @@ def test_failures_leave_the_old_files(server: dict, ca_folder: Path) -> None:
     assert not renew_certificate(ca_folder / "ca_cert.pem", ca_folder)["success"]
     assert Path(server["cert_path"]).read_bytes() == before
     assert not (Path(server["cert_path"]).parent / "archive").exists()
+
+
+def test_renewal_with_the_same_key_rebuilds_the_pfx(server: dict, ca_folder: Path) -> None:
+    old_key = load_private_key(server["key_path"])
+    result = renew_certificate(server["cert_path"], ca_folder, new_key=False, pfx_password="new-pfx-password")
+    assert result["success"], result["error"]
+    assert result["pfx_path"] == server["pfx_path"]
+    key, cert, _chain = pkcs12.load_key_and_certificates(Path(result["pfx_path"]).read_bytes(), b"new-pfx-password")
+    assert key is not None and cert is not None
+    assert same_public_key(key.public_key(), old_key.public_key())
+    assert cert.serial_number == load_certificate(result["cert_path"]).serial_number
+
+
+def test_renewal_with_the_same_key_needs_the_key_to_rebuild_the_pfx(server: dict, ca_folder: Path) -> None:
+    Path(server["key_path"]).unlink()
+    before = Path(server["cert_path"]).read_bytes()
+    result = renew_certificate(server["cert_path"], ca_folder, new_key=False, pfx_password="pfx-password")
+    assert not result["success"]
+    assert "needed to rebuild the .pfx" in result["error"]
+    assert Path(server["cert_path"]).read_bytes() == before
+
+
+def test_archives_with_the_same_time_stamp_do_not_overwrite(tmp_path: Path) -> None:
+    from opcuacertmanager.core.renewal import _archive
+
+    folders = []
+    for content in (b"first", b"second"):
+        cert = tmp_path / "plc.pem"
+        cert.write_bytes(content)
+        folders.append(_archive([cert], "20300101-120000"))
+    assert folders[0] != folders[1]
+    assert [(folder / "plc.pem").read_bytes() for folder in folders if folder] == [b"first", b"second"]

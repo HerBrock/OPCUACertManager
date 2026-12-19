@@ -16,23 +16,41 @@ from opcuacertmanager.core.ca import (
     create_ca,
     load_crl,
     load_root_ca_certificate,
+    move_root_key,
     refresh_crl,
+    resign_root_crl,
     root_common_name,
+    root_key_in_project,
 )
 from opcuacertmanager.core.csr import sign_csr
 from opcuacertmanager.core.server_cert import create_server_certificate
 from opcuacertmanager.core.user_cert import create_user_certificate
-from opcuacertmanager.utils.cert_export import load_certificate
+from opcuacertmanager.utils.cert_export import load_certificate, load_private_key, same_public_key, write_private_key
 from tests.test_csr import _write_csr
 
 PASSWORD = "ca-password"
+ROOT_PASSWORD = "root-password"
+
+
+def _usb(tmp_path: Path) -> Path:
+    """A folder outside the project that stands for the USB stick holding the root key."""
+    folder = tmp_path / "usb"
+    folder.mkdir(exist_ok=True)
+    return folder
+
+
+def _two_level(tmp_path: Path, **options: object) -> dict:
+    arguments: dict = {"two_level": True, "root_key_folder": _usb(tmp_path), "root_key_password": ROOT_PASSWORD}
+    arguments.update(options)
+    return create_ca(tmp_path / "ca", **arguments)
 
 
 @pytest.fixture
 def two_level(tmp_path: Path) -> Path:
     folder = tmp_path / "ca"
-    result = create_ca(folder, common_name="Plant CA", validity_days=1000, two_level=True, key_password=PASSWORD)
+    result = _two_level(tmp_path, common_name="Plant CA", validity_days=1000, key_password=PASSWORD)
     assert result["success"], result["error"]
+    assert result["root_key_path"] == str(_usb(tmp_path).resolve() / "Plant_CA_root_ca_key.pem")
     assert result["root_subject"].endswith("CN=Plant CA Root")
     assert result["issuer"] == result["root_subject"]
     return folder
@@ -89,19 +107,96 @@ def test_certificates_chain_to_the_root(two_level: Path, tmp_path: Path) -> None
         assert verify.returncode == 0, verify.stdout + verify.stderr
 
 
-def test_refresh_crl_re_signs_both_lists(two_level: Path) -> None:
-    refresh_crl(two_level, PASSWORD)
-    for folder, prefix in ((two_level, "ca"), (two_level / "root", "root_ca")):
-        crl = load_crl(folder, prefix)
-        assert crl is not None
-        assert crl.extensions.get_extension_for_class(x509.CRLNumber).value.crl_number == 2
+def test_root_key_never_stays_in_the_project(two_level: Path, tmp_path: Path) -> None:
+    assert not root_key_in_project(two_level)
+    assert sorted(path.name for path in (two_level / "root").iterdir()) == [
+        "root_ca_cert.pem",
+        "root_ca_crl.crl",
+        "root_ca_crl.pem",
+    ]
+    assert not list(two_level.rglob("*root*key*"))
+    root_key = _usb(tmp_path) / "Plant_CA_root_ca_key.pem"
+    assert b"ENCRYPTED PRIVATE KEY" in root_key.read_bytes()
+    assert b"ENCRYPTED PRIVATE KEY" in (two_level / "ca_key.pem").read_bytes()
+    with pytest.raises(ValueError):
+        load_private_key(root_key, PASSWORD)  # the issuing CA's password does not open the root key
+    assert load_private_key(root_key, ROOT_PASSWORD)
 
-    # With the root key moved offline only the intermediate CRL is re-signed.
-    (two_level / "root" / "root_ca_key.pem").rename(two_level.parent / "offline_root_key.pem")
+
+def test_refresh_crl_re_signs_the_issuing_crl_and_the_root_key_re_signs_the_root_crl(
+    two_level: Path, tmp_path: Path
+) -> None:
     refresh_crl(two_level, PASSWORD)
-    assert load_crl(two_level).extensions.get_extension_for_class(x509.CRLNumber).value.crl_number == 3
+    assert load_crl(two_level).extensions.get_extension_for_class(x509.CRLNumber).value.crl_number == 2
+    root_crl = load_crl(two_level / "root", "root_ca")
+    assert root_crl.extensions.get_extension_for_class(x509.CRLNumber).value.crl_number == 1
+
+    root_key = _usb(tmp_path) / "Plant_CA_root_ca_key.pem"
+    resign_root_crl(two_level, root_key, ROOT_PASSWORD)
     root_crl = load_crl(two_level / "root", "root_ca")
     assert root_crl.extensions.get_extension_for_class(x509.CRLNumber).value.crl_number == 2
+    assert root_crl.is_signature_valid(load_root_ca_certificate(two_level).public_key())
+    with pytest.raises(ValueError):
+        resign_root_crl(two_level, root_key, "wrong-password")
+    with pytest.raises(ValueError, match="not the key"):
+        resign_root_crl(two_level, two_level / "ca_key.pem", PASSWORD)
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"root_key_folder": None}, "folder outside the project"),
+        ({"root_key_password": None}, "needs a password"),
+        ({"root_key_password": "short"}, "at least 8"),
+        ({"key_password": ROOT_PASSWORD}, "different passwords"),
+    ],
+)
+def test_two_level_ca_needs_a_separate_root_key_and_password(tmp_path: Path, options: dict, message: str) -> None:
+    result = _two_level(tmp_path, **{"key_password": PASSWORD, **options})
+    assert not result["success"]
+    assert message in result["error"]
+    assert not (tmp_path / "ca").exists() or not any((tmp_path / "ca").iterdir())
+    assert not any(_usb(tmp_path).iterdir())
+
+
+def test_root_key_folder_must_be_outside_the_project(project: Path) -> None:
+    inside = project / "keys"
+    inside.mkdir()
+    result = create_ca(
+        project / "certs" / "ca",
+        two_level=True,
+        root_key_folder=inside,
+        root_key_password=ROOT_PASSWORD,
+        key_password=PASSWORD,
+    )
+    assert "outside the project" in result["error"]
+
+
+def test_an_existing_root_key_is_never_overwritten(tmp_path: Path) -> None:
+    existing = _usb(tmp_path) / "Plant_CA_root_ca_key.pem"
+    existing.write_text("another project's root key")
+    result = _two_level(tmp_path, common_name="Plant CA", key_password=PASSWORD)
+    assert "already exists" in result["error"]
+    assert existing.read_text() == "another project's root key"
+
+
+def test_root_key_of_a_1_0_0_project_is_moved_out(tmp_path: Path) -> None:
+    # Projects made by 1.0.0 kept the root key next to the CA, with the same password.
+    result = _two_level(tmp_path, common_name="Old Plant", key_password=PASSWORD)
+    assert result["success"], result["error"]
+    ca = tmp_path / "ca"
+    Path(result["root_key_path"]).rename(ca / "root" / "root_ca_key.pem")
+    old = load_private_key(ca / "root" / "root_ca_key.pem", ROOT_PASSWORD)
+    write_private_key(old, ca / "root" / "root_ca_key.pem", PASSWORD)
+    assert root_key_in_project(ca)
+
+    with pytest.raises(ValueError, match="different passwords"):
+        move_root_key(ca, _usb(tmp_path), PASSWORD, PASSWORD)
+    assert root_key_in_project(ca)
+    moved = move_root_key(ca, _usb(tmp_path), PASSWORD, ROOT_PASSWORD)
+    assert not root_key_in_project(ca)
+    assert moved["root_key_path"].endswith("Old_Plant_root_ca_key.pem")
+    assert same_public_key(load_private_key(moved["root_key_path"], ROOT_PASSWORD).public_key(), old.public_key())
 
 
 def test_two_level_ca_is_immutable(two_level: Path) -> None:
@@ -112,7 +207,7 @@ def test_two_level_ca_is_immutable(two_level: Path) -> None:
 
 
 def test_ecc_two_level_ca(tmp_path: Path) -> None:
-    result = create_ca(tmp_path / "ca", key_type="nistP384", two_level=True)
+    result = _two_level(tmp_path, key_type="nistP384")
     assert result["success"], result["error"]
     root = load_root_ca_certificate(tmp_path / "ca")
     intermediate = load_certificate(tmp_path / "ca" / "ca_cert.pem")
@@ -132,10 +227,11 @@ def test_root_common_name_fits_64_characters() -> None:
 
 
 def test_failed_input_writes_nothing(tmp_path: Path) -> None:
-    result = create_ca(tmp_path / "ca", two_level=True, country_name="ESP")
+    result = _two_level(tmp_path, country_name="ESP")
     assert not result["success"]
     assert not (tmp_path / "ca" / "root").exists()
-    assert "at least 8" in create_ca(tmp_path / "ca2", two_level=True, key_password="short")["error"]
+    assert not any(_usb(tmp_path).iterdir())
+    assert "at least 8" in _two_level(tmp_path, key_password="short")["error"]
 
 
 def test_signed_requests_and_user_certificates_chain_to_the_root(two_level: Path, tmp_path: Path) -> None:

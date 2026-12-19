@@ -12,6 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
 from opcuacertmanager.core.ca import create_ca
+from opcuacertmanager.core.ca_import import import_ca, record_imported_ca
 from opcuacertmanager.core.project_manager import (
     add_recent_project,
     clean_invalid_recent_projects,
@@ -21,8 +22,9 @@ from opcuacertmanager.core.project_manager import (
     load_recent_projects,
 )
 from opcuacertmanager.ui import theme
+from opcuacertmanager.ui.ca_import_form import ImportCAForm
 from opcuacertmanager.ui.help_window import open_help
-from opcuacertmanager.ui.views.ca_view import CAForm, log_new_ca
+from opcuacertmanager.ui.views.ca_view import CAForm, log_new_ca, report_root_key
 from opcuacertmanager.ui.widgets import Form
 from opcuacertmanager.utils import validation
 from opcuacertmanager.utils.config import load_config
@@ -259,6 +261,10 @@ class CreateProjectDialog(_Modal):
         self._close()
 
 
+CREATE = "create"
+IMPORT = "import"
+
+
 class CreateCADialog(_Modal):
     """Modal dialog for creating the immutable project CA."""
 
@@ -273,11 +279,25 @@ class CreateCADialog(_Modal):
         ttk.Label(frame, text=tr("ca.new_subtitle"), style=theme.MUTED, wraplength=520, justify="left").pack(
             anchor="w", pady=(2, theme.PAD_LARGE)
         )
+        # Create a new CA, or import an existing one (docs/CA_IMPORT_SPEC.md).
+        self.mode = tk.StringVar(value=CREATE)
+        modes = ttk.Frame(frame)
+        modes.pack(fill="x", pady=(0, theme.PAD_LARGE))
+        for value, text in ((CREATE, tr("ca.mode_create")), (IMPORT, tr("ca.mode_import"))):
+            ttk.Radiobutton(modes, text=text, value=value, variable=self.mode, command=self._switch_mode).pack(
+                side="left", padx=(0, theme.PAD_LARGE)
+            )
+        self.forms = ttk.Frame(frame)
+        self.forms.pack(fill="x")
+        self.valid = {CREATE: False, IMPORT: False}
         self.ca_form = CAForm(
-            frame,
+            self.forms,
             load_project_config(project_path),
-            on_change=self._on_change,
+            on_change=partial(self._form_changed, CREATE),
             on_help=self._open_help,
+        )
+        self.import_form = ImportCAForm(
+            self.forms, on_change=partial(self._form_changed, IMPORT), on_help=self._open_help
         )
         self.ca_form.form.frame.pack(fill="x")
         buttons = ttk.Frame(frame)
@@ -290,8 +310,21 @@ class CreateCADialog(_Modal):
         self.cancel_button.pack(side="right", padx=theme.PAD)
         self.progress = ttk.Progressbar(buttons, mode="indeterminate", length=160)
         self.ca_form.form.refresh()
+        self.import_form.form.refresh()
         self.top.bind("<Return>", lambda _event: self._create_ca())
         self._show(parent, self.ca_form.common_name)
+
+    def _form_changed(self, mode: str, valid: bool) -> None:
+        self.valid[mode] = valid
+        if mode == self.mode.get():
+            self._on_change(valid)
+
+    def _switch_mode(self) -> None:
+        importing = self.mode.get() == IMPORT
+        (self.ca_form.form.frame if importing else self.import_form.form.frame).pack_forget()
+        (self.import_form.form.frame if importing else self.ca_form.form.frame).pack(fill="x")
+        self.create_button.configure(text=tr("buttons.import_ca" if importing else "buttons.create_ca"))
+        self._on_change(self.valid[self.mode.get()])
 
     def _open_help(self, anchor: str) -> None:
         open_help(self.top, "USER_GUIDE.md", anchor)
@@ -301,42 +334,72 @@ class CreateCADialog(_Modal):
             self.create_button.configure(state="normal" if valid and not self.working else "disabled")
 
     def _create_ca(self) -> None:
-        """Check the form and create the project CA in the background."""
+        """Check the form and create (or import) the project CA in the background."""
+        if self.mode.get() == IMPORT:
+            self._import_ca()
+            return
         if self.working or not self.ca_form.form.refresh():
             return
-        go_on, key_password = self.ca_form.ask_key_password(self.top)
+        secrets = self.ca_form.ask_secrets(self.top, self.project_path)
+        if secrets is None:
+            return
+        values = {**self.ca_form.values(), **secrets}
+        folder = self.project_path / "certs" / "ca"
+        self._run(lambda: create_ca(ca_folder=folder, **values), self._finished)
+
+    def _import_ca(self) -> None:
+        """Check the files, show what will be imported, then import it in the background."""
+        form = self.import_form
+        if self.working or not form.form.refresh():
+            return
+        inspection = form.inspect(self.top)
+        if inspection is None or not form.confirm(self.top, inspection):
+            return
+        go_on, key_password = form.ask_key_password(self.top)
         if not go_on:
             return
-        values = self.ca_form.values()
+        arguments = form.arguments()
         folder = self.project_path / "certs" / "ca"
+        self._run(lambda: import_ca(folder, key_password=key_password, **arguments), self._imported)
+
+    def _run(self, work: Callable[[], dict[str, Any]], finished: Callable[[dict[str, Any]], None]) -> None:
         self.working = True
         self.create_button.configure(state="disabled")
         self.cancel_button.configure(state="disabled")
         self.progress.pack(side="left")
         self.progress.start(12)
         holder: dict[str, Any] = {}
-        worker = threading.Thread(
-            target=lambda: holder.setdefault(
-                "result", create_ca(ca_folder=folder, key_password=key_password, **values)
-            ),
-            daemon=True,
-        )
+        worker = threading.Thread(target=lambda: holder.setdefault("result", work()), daemon=True)
         worker.start()
 
         def poll() -> None:
             if worker.is_alive():
                 self.top.after(POLL_MS, poll)
                 return
-            self._finished(holder.get("result") or {"success": False, "error": tr("errors.unknown")})
+            finished(holder.get("result") or {"success": False, "error": tr("errors.unknown")})
 
         self.top.after(POLL_MS, poll)
 
-    def _finished(self, result: dict[str, Any]) -> None:
+    def _stop_working(self) -> None:
         self.working = False
         self.progress.stop()
         self.progress.pack_forget()
         self.cancel_button.configure(state="normal")
-        self._on_change(not self.ca_form.form.errors)
+        self._on_change(self.valid[self.mode.get()])
+
+    def _imported(self, result: dict[str, Any]) -> None:
+        self._stop_working()
+        if not result.get("success"):
+            messagebox.showerror(tr("import.error_title"), result.get("error") or tr("errors.unknown"), parent=self.top)
+            return
+        self.ca_created = True
+        with contextlib.suppress(OSError):  # the CA files are written; the log is repaired on open
+            record_imported_ca(self.project_path, result)
+        messagebox.showinfo(tr("ca.created_title"), tr("import.imported", path=result["ca_cert_path"]), parent=self.top)
+        self._close()
+
+    def _finished(self, result: dict[str, Any]) -> None:
+        self._stop_working()
         if not result.get("success"):
             messagebox.showerror(
                 tr("ca.error_title"), tr("ca.error", error=result.get("error") or tr("errors.unknown")), parent=self.top
@@ -344,7 +407,11 @@ class CreateCADialog(_Modal):
             return
         self.ca_created = True
         log_new_ca(self.project_path, result)
-        messagebox.showinfo(tr("ca.created_title"), tr("ca.created_at", path=result["ca_cert_path"]), parent=self.top)
+        message = tr("ca.created_at", path=result["ca_cert_path"])
+        if result.get("root_key_path"):
+            message += "\n\n" + tr("ca.root_key_saved", path=result["root_key_path"])
+        messagebox.showinfo(tr("ca.created_title"), message, parent=self.top)
+        report_root_key(self.top, {"warnings": result.get("warnings")}, lambda _message, _level: None)
         self._close()
 
     def _cancel(self) -> None:

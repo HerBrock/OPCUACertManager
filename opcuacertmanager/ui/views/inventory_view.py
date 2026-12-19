@@ -11,7 +11,6 @@ from typing import Any
 from opcuacertmanager.core import inventory
 from opcuacertmanager.core.keys import key_label
 from opcuacertmanager.core.presets import GENERIC, PRESETS, Preset, presets_for, write_package
-from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.renewal import renew_certificate, renewal_info
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, LOG_CHANGED, THEME_CHANGED
@@ -250,10 +249,8 @@ class InventoryView(View):
             self.context.report(tr("renew.failed", error=error), "error")
             messagebox.showerror(tr("renew.failed_title"), error, parent=self.root)
             return
-        project = self.context.project_path
         if result["revoked"]:
-            log_certificate(
-                project,
+            self.context.record(
                 record.name,
                 record.kind,
                 record.path,
@@ -261,9 +258,9 @@ class InventoryView(View):
                 result["old_subject"],
                 result["old_issuer"],
                 "revoked",
+                done=tr("log.done_renewed"),
             )
-        log_certificate(
-            project,
+        self.context.record(
             record.name,
             record.kind,
             result["cert_path"],
@@ -271,6 +268,7 @@ class InventoryView(View):
             result["subject"],
             result["issuer"],
             "created",
+            done=tr("log.done_renewed"),
         )
         self.context.report(
             tr("renew.done", name=record.name, date=result["expires_at"][:10]), "success", result["cert_path"]

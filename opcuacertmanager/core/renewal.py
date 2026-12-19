@@ -87,8 +87,13 @@ def _archive(files: list[Path], stamp: str) -> Path | None:
     existing = [path for path in files if path.is_file()]
     if not existing:
         return None
-    folder = existing[0].parent / ARCHIVE_FOLDER / f"{existing[0].stem}_{stamp}"
-    folder.mkdir(parents=True, exist_ok=True)
+    base = existing[0].parent / ARCHIVE_FOLDER / f"{existing[0].stem}_{stamp}"
+    # Two renewals within the same second get separate folders instead of overwriting each other.
+    folder, counter = base, 1
+    while folder.exists():
+        counter += 1
+        folder = base.with_name(f"{base.name}_{counter}")
+    folder.mkdir(parents=True)
     for path in existing:
         shutil.move(str(path), folder / path.name)
     return folder

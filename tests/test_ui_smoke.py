@@ -2,37 +2,12 @@
 
 from __future__ import annotations
 
-import contextlib
 import sys
 from pathlib import Path
 
 import pytest
 
 tk = pytest.importorskip("tkinter")
-
-
-@pytest.fixture
-def root():
-    try:
-        window = tk.Tk()
-    except tk.TclError as error:
-        pytest.skip(f"No display available: {error}")
-    window.withdraw()
-    yield window
-    with contextlib.suppress(tk.TclError):
-        window.destroy()
-
-
-@pytest.fixture
-def dialogs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple]]:
-    """Record message boxes instead of blocking on them."""
-    from tkinter import messagebox
-
-    shown: list[tuple[str, tuple]] = []
-    for name in ("showinfo", "showwarning", "showerror"):
-        monkeypatch.setattr(messagebox, name, lambda *args, _name=name, **kwargs: shown.append((_name, args)))
-    monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: shown.append(("askyesno", args)) or True)
-    return shown
 
 
 def _set(entry, value: str) -> None:
@@ -310,21 +285,34 @@ def test_sign_requests_screen(root, dialogs, project: Path, ca_folder: Path, tmp
     assert app.navigator.items["user"].badge == "1"
 
 
-def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> None:
-    from tkinter import ttk
+def test_create_two_level_ca_from_ca_screen(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, tmp_path: Path
+) -> None:
+    from tkinter import filedialog, ttk
 
     from opcuacertmanager.core.project_manager import get_certificate_log
+    from opcuacertmanager.ui import dialogs as dialog_module
     from opcuacertmanager.ui.main_window import CertApp
+
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    folders = iter([str(project / "certs"), str(usb)])  # first inside the project: refused
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **kwargs: next(folders))
+    passwords = iter(["root-password", "root-password", "issuing-password"])
+    monkeypatch.setattr(dialog_module, "ask_new_password", lambda *args: next(passwords))
 
     app = CertApp(root, project)
     ca = app.views["ca"]
-    ca.ca_form.protect_key.set(False)
     ca.ca_form.two_level.set(True)
     _set(ca.ca_form.common_name, "Plant CA")
     ca.create_ca()
     app.context.wait_for_tasks()
     root.update()
     assert (project / "certs" / "ca" / "root" / "root_ca_cert.pem").is_file()
+    assert not list(project.rglob("*root*key*"))
+    assert (usb / "Plant_CA_root_ca_key.pem").is_file()
+    titles = [args[0] for kind, args in dialogs if kind == "showwarning"]
+    assert titles == ["Root CA Key Goes Outside the Project", "Use Another Password"], dialogs
 
     def labels(widget):
         for child in widget.winfo_children():
@@ -335,8 +323,64 @@ def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> Non
     texts = list(labels(ca.body))
     assert any("CN=Plant CA Root" in text for text in texts), texts
     assert any(text == "ca_chain.pem" for text in texts)
+    assert any(text.startswith("not in the project") for text in texts)
     names = [entry["certificate_name"] for entry in get_certificate_log(project)]
     assert names[-2:] == ["root_ca_cert", "ca_cert"]
+
+    # Re-sign the root CRL with the key from the USB stick.
+    from opcuacertmanager.core.ca import load_crl
+
+    monkeypatch.setattr(filedialog, "askopenfilename", lambda **kwargs: str(usb / "Plant_CA_root_ca_key.pem"))
+    monkeypatch.setattr(dialog_module, "ask_password", lambda *args: "root-password")
+    ca.resign_root_crl()
+    root_crl = load_crl(project / "certs" / "ca" / "root", "root_ca")
+    assert root_crl is not None
+    assert app.status.message.cget("text").startswith("Root CRL re-signed")
+
+
+def test_unprotected_ca_key_needs_confirmation(root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path) -> None:
+    from tkinter import messagebox
+
+    from opcuacertmanager.ui.main_window import CertApp
+
+    monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: False)
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    ca.ca_form.protect_key.set(False)
+    ca.create_ca()
+    app.context.wait_for_tasks()
+    assert not (project / "certs" / "ca" / "ca_key.pem").exists()
+
+
+def test_root_key_of_a_1_0_0_project_is_moved_out_from_the_ca_screen(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, tmp_path: Path
+) -> None:
+    from tkinter import filedialog
+
+    from opcuacertmanager.core.ca import create_ca, root_key_in_project
+    from opcuacertmanager.ui import dialogs as dialog_module
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.utils.cert_export import load_private_key, write_private_key
+
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    ca_folder = project / "certs" / "ca"
+    result = create_ca(ca_folder, two_level=True, root_key_folder=usb, root_key_password="root-password")
+    assert result["success"], result["error"]
+    # Make it look like 1.0.0: root key in the project, unencrypted like its unprotected CA key.
+    key = load_private_key(result["root_key_path"], "root-password")
+    write_private_key(key, ca_folder / "root" / "root_ca_key.pem")
+    Path(result["root_key_path"]).unlink()
+
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    assert root_key_in_project(ca_folder)
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **kwargs: str(usb))
+    monkeypatch.setattr(dialog_module, "ask_new_password", lambda *args: "new-root-password")
+    ca.move_root_key()
+    assert not root_key_in_project(ca_folder)
+    assert load_private_key(next(usb.iterdir()), "new-root-password")
+    assert app.status.message.cget("text").startswith("Root CA key moved out")
 
 
 def test_certificates_screen_warns_and_renews(
@@ -446,3 +490,81 @@ def test_package_dialog_builds(root) -> None:
 
     root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
     assert PackageDialog(root, "flexy", presets_for("server")).result is None
+
+
+def test_revoke_survives_a_locked_log_and_is_repaired_on_reopen(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path
+) -> None:
+    from opcuacertmanager.core.ca import load_crl
+    from opcuacertmanager.core.inventory import certificates
+    from opcuacertmanager.ui import context as context_module
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    app.views["client"].create()
+    app.context.wait_for_tasks()
+    log = app.views["log"]
+    log.tree.selection_set(log.tree.get_children()[-1])
+
+    def locked(*args, **kwargs) -> None:
+        raise PermissionError("certificate_log.csv is open in Excel")
+
+    monkeypatch.setattr(context_module, "log_certificate", locked)
+    dialogs.clear()
+    assert log.revoke_selected() is not False
+    assert len(list(load_crl(ca_folder))) == 1  # the revocation itself happened
+    warnings = [args for kind, args in dialogs if kind == "showwarning"]
+    assert warnings and "could not be updated" in warnings[0][1], dialogs
+    assert [r.status for r in certificates(project)] == ["created"]
+
+    monkeypatch.undo()
+    CertApp(root, project)  # reopening the project repairs the log
+    assert [r.status for r in certificates(project)] == ["revoked"]
+
+
+def test_renewal_survives_a_locked_log_and_the_new_certificate_reappears(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path
+) -> None:
+    from opcuacertmanager.core.inventory import certificates
+    from opcuacertmanager.core.project_manager import get_certificate_log, log_certificate
+    from opcuacertmanager.core.server_cert import create_server_certificate
+    from opcuacertmanager.ui import context as context_module
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.ui.views import inventory_view
+
+    result = create_server_certificate(
+        project / "certs" / "server", ca_folder, common_name="plc-9", san_list=["URI:urn:plc-9:app"], validity_days=20
+    )
+    log_certificate(
+        project, "server_cert", "server", result["cert_path"], result["expires_at"], result["subject"], "", "created"
+    )
+    app = CertApp(root, project)
+
+    class Options:
+        def __init__(self, *args) -> None:
+            self.result = {
+                "validity_days": 365,
+                "new_key": True,
+                "protect_key": False,
+                "rebuild_pfx": False,
+                "revoke_old": True,
+            }
+
+    def locked(*args, **kwargs) -> None:
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(inventory_view, "RenewDialog", Options)
+    monkeypatch.setattr(context_module, "log_certificate", locked)
+    view = app.views["inventory"]
+    view.tree.selection_set(view.tree.get_children()[0])
+    view.renew_selected()
+    app.context.wait_for_tasks()
+    assert any(kind == "showwarning" for kind, _ in dialogs), dialogs
+    rows_before = len(get_certificate_log(project))
+
+    monkeypatch.undo()
+    CertApp(root, project)
+    records = certificates(project)
+    assert [r.status for r in records] == ["created"]
+    assert records[0].days_left() >= 364  # the renewed certificate, not the old one
+    assert len(get_certificate_log(project)) == rows_before + 1

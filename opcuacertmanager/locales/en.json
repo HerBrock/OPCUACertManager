@@ -108,14 +108,20 @@
     "renew": "Renew...",
     "renew_now": "Renew",
     "deployment_package": "Deployment Package...",
-    "save": "Save"
+    "save": "Save",
+    "resign_root_crl": "Re-sign Root CRL...",
+    "move_root_key": "Move Root Key Out...",
+    "import_ca": "Import CA"
   },
   "section": {
     "identity": "Identity",
     "subject": "Subject",
     "key_validity": "Key and validity",
     "output": "Output",
-    "request": "Request"
+    "request": "Request",
+    "import_ca": "CA files",
+    "import_chain": "Root CA and CRLs",
+    "import_project": "Key in the project"
   },
   "field": {
     "application_uri": "ApplicationUri",
@@ -139,7 +145,13 @@
     "state": "State / Province",
     "user_name": "User name (CN)",
     "validity_days": "Validity (days)",
-    "product": "Product:"
+    "product": "Product:",
+    "import_file": "CA certificate or PFX file",
+    "import_key": "CA private key",
+    "import_password": "Password of the files",
+    "import_root": "Root CA certificate",
+    "import_crl": "Existing CRL of the CA",
+    "import_root_crl": "Root CA's CRL"
   },
   "hint": {
     "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas.",
@@ -168,7 +180,8 @@
     "ip_in_host_names": "\"{value}\" is an IP address: put it in IP addresses.",
     "ip_address": "\"{value}\" is not an IP address.",
     "project_name": "A project name cannot contain \\ / : * ? \" < > |",
-    "folder_missing": "The folder does not exist."
+    "folder_missing": "The folder does not exist.",
+    "file_missing": "The file does not exist."
   },
   "overview": {
     "title": "Overview",
@@ -214,8 +227,8 @@
     "crl_missing": "missing. Click Create CRL to publish one.",
     "unreadable": "The CA in {folder} cannot be read: {error}",
     "install_hint": "Install ca_cert.pem and ca_crl.pem (or .crl) in the trusted issuers list of every OPC UA application.",
-    "root_key_here": "{file}, in the root folder. Move it to offline storage; it is only needed to re-sign the root CRL.",
-    "root_key_offline": "not in the root folder (kept offline)",
+    "root_key_here": "{file} is still in the project (made by version 1.0.0). Move it out with Move Root Key Out...: anyone who copies the project folder could otherwise sign a new intermediate CA.",
+    "root_key_offline": "not in the project (kept offline, for example on a USB stick)",
     "install_hint_two": "Install root/root_ca_cert.pem as trusted, ca_cert.pem (or ca_chain.pem) as an issuer, and both CRLs (ca_crl and root/root_ca_crl) in every OPC UA application.",
     "exists_title": "CA Already Exists",
     "exists_message": "The CA cannot be changed or created again.",
@@ -226,7 +239,19 @@
     "error_title": "CA Error",
     "error": "The CA could not be created:\n\n{error}",
     "crl_error": "CRL Error",
-    "crl_published": "CRL published: {path}"
+    "crl_published": "CRL published: {path}",
+    "root_folder_title": "Root CA Key Goes Outside the Project",
+    "root_folder_intro": "The root CA key is not kept in the project. Choose a folder outside it, ideally a USB stick that you then keep in a safe. The key is only needed to re-sign the root CRL.",
+    "root_folder_inside": "The root CA key must be saved outside the project folder. Choose another folder, for example a USB stick.",
+    "root_key_saved": "Root CA key saved outside the project: {path}. Keep it offline, with its password.",
+    "unprotected_title": "Store the CA Key Without a Password?",
+    "unprotected_confirm": "Anyone who can copy ca_key.pem could then issue certificates that every device of this project trusts.\n\nStore the CA key without a password anyway?",
+    "root_crl_published": "Root CRL re-signed: {path}",
+    "root_key_moved": "Root CA key moved out of the project: {path}",
+    "move_root_title": "Move the Root CA Key Out",
+    "move_root_intro": "The root CA key will be moved to a folder outside the project, ideally a USB stick that you keep in a safe, and protected by a new password of its own. It is deleted from the project only after the copy has been read back.",
+    "mode_create": "Create a new CA",
+    "mode_import": "Import an existing CA"
   },
   "server": {
     "title": "New server certificate",
@@ -286,7 +311,13 @@
     "key_title": "Private Key Password",
     "key_prompt": "Choose a password for {name}.",
     "pfx_title": "PFX Password",
-    "pfx_prompt": "Choose a password for {name}. The OPC UA product asks for it on import."
+    "pfx_prompt": "Choose a password for {name}. The OPC UA product asks for it on import.",
+    "root_key_title": "Root CA Key Password",
+    "root_key_prompt": "Choose a password for the root CA key. It must differ from the issuing CA key's password. Keep it with the key: it is needed to re-sign the root CRL and cannot be recovered.",
+    "root_title": "Root CA Key",
+    "root_prompt": "Password of the root CA key:",
+    "same_as_root_title": "Use Another Password",
+    "same_as_root": "The issuing CA key and the root CA key need different passwords, so that one leaked password does not expose both."
   },
   "status": {
     "ready": "Ready.",
@@ -359,13 +390,21 @@
     "file_missing_title": "File Not Found",
     "file_missing": "The certificate file no longer exists:\n\n{path}",
     "revoke_title": "Revoke Certificate?",
-    "revoke_confirm": "Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.",
+    "revoke_confirm": "Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.\n\nThe CRL has no expiry date that forces a refresh: devices keep accepting the certificate until you copy the new ca_crl.pem or ca_crl.crl to every one of them.",
     "revoke_failed": "Revocation Failed",
     "revoked": "Revoked {name}. Copy the new {file} to your OPC UA applications.",
     "export_failed": "Export Failed",
     "export_error": "The log could not be exported:\n\n{error}",
     "export_failed_log": "Log export failed: {error}",
-    "exported": "Log exported to {path}"
+    "exported": "Log exported to {path}",
+    "write_failed_title": "Certificate Log Not Updated",
+    "write_failed": "{done}, but the certificate log could not be updated ({error}). It will be repaired the next time the project opens. If certificate_log.csv is open in another program, such as Excel, close it.",
+    "write_failed_default": "The files were written",
+    "done_revoked": "The certificate was revoked",
+    "done_renewed": "The certificate was renewed",
+    "done_created": "The certificate was created",
+    "repaired": "Certificate log repaired from the files on disk: {count} row(s) added.",
+    "repair_failed": "The certificate log could not be repaired ({error}). Close certificate_log.csv if another program has it open, and reopen the project."
   },
   "activity": {
     "title": "Activity log",
@@ -405,7 +444,10 @@
     "save_sample_csv": "Save Sample Batch CSV",
     "export_log": "Export Certificate Log to CSV",
     "csv_files": "CSV files",
-    "all_files": "All files"
+    "all_files": "All files",
+    "select_root_key_folder": "Choose Where to Save the Root CA Key",
+    "select_root_key": "Select the Root CA Key",
+    "key_files": "Private keys"
   },
   "errors": {
     "unknown": "Unknown error",
@@ -476,5 +518,25 @@
       "uaexpert_client": "UaExpert as OPC UA client.\n\n1. In UaExpert open Settings > Manage Certificates > Open Certificate Location.\n2. Copy own/certs/{cert}.der to own/certs and own/private/{cert}_key.pem to own/private, using the file names of the existing UaExpert certificate (the key must have no password).\n3. Copy trusted/certs and trusted/crl into the matching folders.\n4. Restart UaExpert.",
       "footer": "After every revocation, copy the new CRL to the application again. Delete this package once the files are installed: it may contain a private key."
     }
+  },
+  "import": {
+    "hint": "Choose the CA certificate and its private key (PEM or DER), or one PFX/P12 file that holds both. The files are only read, never changed.",
+    "chain_hint": "For a CA signed by another CA (an intermediate CA), choose the root CA certificate, unless the PFX file already contains it, and the root's CRL if you have it. If the CA already published a CRL, choose it so that its revocations are kept.",
+    "error_title": "The CA Cannot Be Imported",
+    "password_needed": "{error}\n\nType the password of the files in Password of the files.",
+    "blocked": "This CA cannot be the project CA:\n\n{errors}",
+    "confirm_title": "Import This CA?",
+    "summary_kind_root": "Root CA (self-signed)",
+    "summary_kind_intermediate": "Intermediate CA (signed by another CA)",
+    "summary_subject": "Subject: {subject}",
+    "summary_key": "Key: {algorithm}",
+    "summary_valid": "Valid from {start} to {end}",
+    "summary_root": "Root CA: {subject}",
+    "summary_crl": "Existing CRL: {count} revoked certificate(s), kept",
+    "summary_warnings": "Warnings:",
+    "summary_question": "Import it as the project CA? It cannot be replaced later.",
+    "key_password_prompt": "Choose the password that protects the CA private key inside this project. It may be the same as the password of the files. You need it to issue and revoke certificates.",
+    "importing": "Importing the CA...",
+    "imported": "The CA was imported:\n\n{path}"
   }
 }

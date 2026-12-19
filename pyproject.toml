@@ -60,7 +60,7 @@ markers = ["interop: opens real OPC UA sessions with the asyncua stack"]
 source = ["opcuacertmanager"]
 
 [tool.coverage.report]
-# CI fails below this total (Linux job, UI tests on a virtual display).
+# CI fails below this total, on Linux (UI tests on a virtual display) and on Windows.
 # Raise it as coverage grows; never lower it to make a change pass.
 fail_under = 75
 show_missing = true

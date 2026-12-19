@@ -82,6 +82,11 @@ def build_demo_project(parent: Path, language: str) -> Path:
         save_project_config,
     )
 
+    def _offline_folder(base: Path) -> Path:
+        folder = base / f"usb-{language}"  # stands for the USB stick with the root key
+        folder.mkdir(exist_ok=True)
+        return folder
+
     name = "Planta Norte" if language == "es" else "North Plant"
     project = create_project_structure(parent / name.replace(" ", "_"), name)
     save_project_config(project, {**load_project_config(project), **SUBJECT})
@@ -93,6 +98,8 @@ def build_demo_project(parent: Path, language: str) -> Path:
         organization_name="MyCompany",
         common_name="MyCompany OPC UA CA",
         two_level=True,
+        root_key_folder=_offline_folder(parent),
+        root_key_password="demo-root-password",
     )
     if not result["success"]:
         raise RuntimeError(result["error"])
