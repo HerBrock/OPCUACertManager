@@ -164,15 +164,18 @@ def test_a_key_that_cannot_be_locked_is_not_left_on_disk(
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows access control lists")
 def test_windows_key_file_is_limited_to_the_current_user(tmp_path: Path, ca_folder: Path) -> None:
+    """Only the current user (plus SYSTEM, Administrators and the owner, as OpenSSH accepts) may read a key."""
+    import re
     import subprocess
 
     key, _cert = load_ca(ca_folder)
     path = cert_export.write_private_key(key, tmp_path / "k.pem", "a-long-password")
-    listing = subprocess.run(["icacls", str(path)], capture_output=True, text=True, check=True).stdout
-    entries = [line.replace(str(path), "").strip() for line in listing.splitlines()]
-    entries = [entry for entry in entries if ":" in entry and not entry.startswith("Successfully")]
-    user = subprocess.run(["whoami"], capture_output=True, text=True, check=True).stdout.strip().lower()
-    assert len(entries) == 1, listing
-    assert entries[0].lower().startswith(user + ":"), listing
-    assert "(F)" in entries[0], listing
-    assert "(I)" not in entries[0], listing
+    saved = tmp_path / "acl.txt"
+    subprocess.run(["icacls", str(path), "/save", str(saved)], capture_output=True, check=True)
+    sddl = saved.read_bytes().decode("utf-16").splitlines()[1]  # line 1 is the file name
+    assert sddl.startswith("D:P"), sddl  # protected: nothing inherited from the folder
+    aces = re.findall(r"\(([^)]*)\)", sddl)
+    trustees = {ace.split(";")[-1] for ace in aces if ace.startswith("A;")}
+    user = cert_export._windows_user_sid()
+    assert user in trustees, sddl
+    assert trustees <= {user, "SY", "BA", "OW", "S-1-3-4", "S-1-5-18", "S-1-5-32-544"}, sddl
