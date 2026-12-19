@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- README: a **Download** section with a direct link to the latest Windows executable and its checksum, and how to check and run it; building from source has its own section. Each release now also carries the executable as `OPCUACertManager-windows-x64.exe`, a fixed name that `releases/latest/download/` can link to.
+- README: the download link at the top is replaced by a **Download** section with a direct link to the latest Windows executable and its checksum, and how to check and run it; building from source has its own section. Each release now also carries the executable as `OPCUACertManager-windows-x64.exe`, a fixed name that `releases/latest/download/` can link to.
 
 ## [1.1.0] - 2026-12-19
 

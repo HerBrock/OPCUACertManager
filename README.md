@@ -15,8 +15,6 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE.txt)
 [![Latest release](https://img.shields.io/github/v/release/HerBrock/OPCUACertManager)](https://github.com/HerBrock/OPCUACertManager/releases/latest)
 
-**[⬇ Download for Windows](https://github.com/HerBrock/OPCUACertManager/releases/latest/download/OPCUACertManager-windows-x64.exe)** (one `.exe`, no installation needed) · [all releases](https://github.com/HerBrock/OPCUACertManager/releases) · [how to install](#download)
-
 > [!NOTE]
 > This is a learning project. I use it to learn GitHub, Claude Code, VS Code, and Visual Studio while building a tool I need at work. Every suggestion is welcome: open an [issue](https://github.com/HerBrock/OPCUACertManager/issues) or a pull request.
 
