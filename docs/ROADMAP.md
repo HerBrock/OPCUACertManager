@@ -10,7 +10,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 | 0.5.0 | New interface, brand, and help | Done |
 | 0.6.0 | Every OPC UA certificate type | Done |
 | 1.0.0 | Certificate lifecycle and the Windows `.exe` | Done |
-| 1.1.0 | Hardening from the external review; projects from an existing CA | Planned |
+| 1.1.0 | Hardening from the external review; projects from an existing CA | Done |
 
 ## 0.4.0: Code ready for the new interface
 
@@ -45,4 +45,5 @@ The application only makes certificates for OPC UA; certificates for other uses 
 
 ## 1.1.0: Hardening and projects from an existing CA
 
+- [x] Fixes from the external review: the root CA key of a two-level CA kept outside the project with its own password, private keys limited to the current user on Windows, a certificate log that repairs itself, keyboard-friendly forms, and more tests.
 - [x] Import an existing root or intermediate CA (PEM, DER, PFX) when creating a project, with its CRL. See the [specification](CA_IMPORT_SPEC.md).
