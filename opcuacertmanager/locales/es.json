@@ -307,7 +307,7 @@
     "default_type": "Tipo por defecto",
     "output_folder": "Carpeta de salida",
     "csv_file": "Archivo CSV",
-    "hint": "Columnas: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server o client) es opcional; las filas sin tipo usan el tipo por defecto y la carpeta de salida.",
+    "hint": "Columnas: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server, client o user) es opcional; las filas sin tipo usan el tipo por defecto y la carpeta de salida.",
     "col": {
       "name": "Nombre",
       "type": "Tipo",

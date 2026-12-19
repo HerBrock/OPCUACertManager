@@ -43,6 +43,8 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 <a id="starting-the-application"></a>
 ## Iniciar la aplicación
 
+![La pantalla de inicio con un proyecto reciente](../images/manual/es/start.png)
+
 Ejecutar `OPCUACertManager-<versión>-windows-x64.exe` de la release de GitHub (no hace falta instalarlo) o, desde la carpeta del repositorio, `python -m opcuacertmanager`. Para abrir un proyecto directamente, pasar su carpeta como primer argumento, por ejemplo en un acceso directo de Windows: `OPCUACertManager.exe C:\Proyectos\PlantaA`. Si no, la pantalla de inicio ofrece:
 
 - **Crear proyecto nuevo**: pide un nombre y una carpeta padre, crea el proyecto y después pide crear la CA.
@@ -52,6 +54,8 @@ Ejecutar `OPCUACertManager-<versión>-windows-x64.exe` de la release de GitHub (
 
 <a id="getting-help"></a>
 ## Obtener ayuda
+
+![La ventana de ayuda, abierta en la sección de lotes](../images/manual/es/help.png)
 
 Este manual está incluido en la aplicación. Se abre con **F1**, con **Ayuda → Ayuda de esta pantalla** o **Ayuda → Manual de usuario**, arriba a la derecha de la ventana principal, o con **Manual de usuario (F1)** en la pantalla de inicio.
 
@@ -125,6 +129,8 @@ Ctrl+1 a Ctrl+9 abren las pantallas en el orden de la barra lateral; las flechas
 <a id="overview"></a>
 ### Resumen
 
+![La pantalla Resumen de un proyecto con CA de dos niveles](../images/manual/es/overview.png)
+
 La primera pantalla de un proyecto con CA:
 
 - la CA, su estado y los días que faltan para que venza (color de aviso desde 180 días antes);
@@ -138,6 +144,8 @@ Las cantidades salen del registro de certificados: un certificado está en uso d
 <a id="ca-certificate-tab"></a>
 ### Pantalla CA
 
+![La pantalla CA](../images/manual/es/ca.png)
+
 Si el proyecto todavía no tiene CA, la pantalla muestra el mismo formulario que el diálogo de la CA (ver [Crear un proyecto y su CA](#creating-a-project-and-its-ca)) más una sección **Salida** con la carpeta de la CA, y un botón **Crear CA**. Cuando la CA existe, la pantalla muestra sus datos y el formulario ya no se puede usar.
 
 Con CA, la pantalla muestra su sujeto, las fechas de validez, el tipo de clave (por ejemplo `RSA 2048 bits` o `ECC nistP256`), si su clave está protegida con contraseña, la lista de revocación con la cantidad de certificados revocados y la carpeta de la CA.
@@ -147,6 +155,8 @@ Con CA, la pantalla muestra su sujeto, las fechas de validez, el tipo de clave (
 
 <a id="issuing-a-server-or-client-certificate"></a>
 ## Emitir un certificado de servidor o de cliente
+
+![La pantalla Servidores con el preset de Ewon Flexy](../images/manual/es/server.png)
 
 Las pantallas Servidores y Clientes tienen el mismo formulario, en cuatro secciones. Identidad está abierta; Sujeto, Clave y validez y Salida están plegadas y muestran un resumen de sus valores, así que la mayoría de los certificados solo necesitan la sección Identidad. Una sección con un valor incorrecto se abre sola.
 
@@ -235,6 +245,8 @@ Después de escribir, la aplicación vuelve a leer los archivos y comprueba la f
 <a id="issuing-a-user-certificate"></a>
 ## Emitir un certificado de usuario
 
+![La pantalla Usuarios](../images/manual/es/user.png)
+
 Un certificado de usuario identifica a una persona o a una cuenta de servicio, no a una aplicación. Un cliente OPC UA lo envía para iniciar sesión en un servidor (un `X509IdentityToken`), en lugar de usuario y contraseña. El certificado de aplicación del cliente sigue protegiendo la conexión; el certificado de usuario solo dice quién inició sesión. El servidor asocia el certificado a un usuario y sus roles, normalmente por su huella (thumbprint) o por su sujeto.
 
 La pantalla **Usuarios** tiene el mismo formulario que Servidores y Clientes, con una diferencia en la sección Identidad: solo pide el **Nombre de usuario (CN)**, el nombre que muestra el servidor, por ejemplo `operador1` o `servicio-mantenimiento`. Un certificado de usuario no lleva ApplicationUri, nombres de host ni IP. Las secciones Sujeto, Clave y validez y Salida son iguales; conviene completar la Organización.
@@ -253,6 +265,8 @@ No hay un tipo aparte para un certificado combinado de cliente y servidor: un ce
 
 <a id="signing-a-device-request-csr"></a>
 ## Firmar la solicitud de un equipo (CSR)
+
+![La pantalla Firmar solicitudes con la solicitud de un PLC cargada](../images/manual/es/csr.png)
 
 Algunos equipos crean su propio par de claves y solo exportan una solicitud de firma de certificado (CSR, PKCS#10): un archivo `.csr`, `.req`, `.p10`, `.pem` o `.der`. La clave privada nunca sale del equipo. La pantalla **Firmar solicitudes** firma esa solicitud con la CA del proyecto; después se importa el certificado (y el certificado de la CA y la CRL) en el equipo.
 
@@ -285,6 +299,8 @@ El modo por lotes crea muchos certificados de servidor, de cliente y de usuario 
 
 <a id="step-by-step"></a>
 ### Paso a paso
+
+![La pantalla Lotes después de Importar CSV, con cuatro filas listas](../images/manual/es/batch.png)
 
 1. Abrir la pantalla **Lotes**.
 2. Elegir el **Tipo por defecto** (servidor, cliente o usuario). Se aplica a las filas cuya columna `Type` está vacía y a todas las filas de un archivo sin columna `Type`.
@@ -348,6 +364,8 @@ Para agregar equipos más adelante, agregar filas al archivo y ejecutarlo de nue
 <a id="certificates-expiry-and-renewal"></a>
 ## Certificados, vencimientos y renovación
 
+![La pantalla Certificados, con un certificado a punto de vencer](../images/manual/es/certificates.png)
+
 La pantalla **Certificados** muestra una vez cada certificado de servidor, cliente y usuario del proyecto, con su estado actual, primero los que vencen antes. Se lee del registro de certificados: la fila más nueva de cada archivo de certificado decide su estado.
 
 | Estado | Significado |
@@ -407,6 +425,8 @@ La aplicación lleva dos registros:
 <a id="the-certificate-log-tab"></a>
 ### La pantalla Registro de certificados
 
+![La pantalla Registro de certificados con un certificado revocado](../images/manual/es/log.png)
+
 La lista muestra la historia de la más antigua a la más nueva, con la fila más nueva a la vista; las filas revocadas aparecen en rojo. **Ayuda → Ver registro** también abre esta pantalla.
 
 | Columna | Contenido |
@@ -449,6 +469,8 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 
 <a id="menus-and-settings"></a>
 ## Menús, preferencias y atajos
+
+![La ventana Preferencias](../images/manual/es/preferences.png)
 
 El menú **Archivo** se abre desde el pie de la barra lateral, justo encima de **Preferencias**, y el menú **Ayuda** desde el botón de la derecha de la cabecera. La ventana no tiene barra de menús clásica, así que toda ella sigue el tema claro u oscuro.
 
