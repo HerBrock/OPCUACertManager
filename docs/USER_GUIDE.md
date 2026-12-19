@@ -78,7 +78,7 @@ The manual is shown in the language selected in **Preferences**: English, or Spa
 | Identity | Organization, Country, State / Province, Locality | No | Prefilled from the project defaults. Country is a two-letter code such as `AR` or `ES`. Empty fields are left out of the certificate. |
 | Key and validity | Validity (days) | Yes | Default 3650 (10 years). Every certificate must expire before the CA. |
 | Key and validity | Key | Yes | RSA 2048, 3072, or 4096 bits, or an ECC curve (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Every certificate of the project should use the same key type as the CA; see [Choosing a key type](#choosing-a-key-type). |
-| Key and validity | Protect the CA private key with a password | Recommended (on by default) | After **Create CA** you choose a password of at least 8 characters. The application asks for it once per session, the first time it signs. It cannot be recovered. |
+| Key and validity | Protect the CA private key with a password | Recommended (on by default) | After **Create CA** you choose a password of at least 8 characters. The application asks for it once per session, the first time it signs. It cannot be recovered. Unticking it asks for confirmation: anyone who copies an unencrypted `ca_key.pem` can issue certificates that every device trusts. |
 | Key and validity | Two levels | No (off by default) | A root CA signs an intermediate CA, which issues the certificates. See [Two-level CA](#two-level-ca). |
 
 3. Click **Create CA** (or press Enter). A 4096-bit RSA key can take a few seconds; a moving bar shows the work and the window keeps responding. The CA certificate, its key, and an empty revocation list are written to `certs\ca`, and the main window opens.
@@ -94,12 +94,22 @@ By default the project CA is a single self-signed CA that signs every certificat
 
 | CA | Files | Signs | Validity |
 |---|---|---|---|
-| Root CA | `certs\ca\root\root_ca_cert.pem`, `root_ca_key.pem`, `root_ca_crl.pem`, `root_ca_crl.crl` | Only the intermediate CA and its own CRL | Twice the validity you enter |
+| Root CA | `certs\ca\root\root_ca_cert.pem`, `root_ca_crl.pem`, `root_ca_crl.crl`; the key `<name>_root_ca_key.pem` goes to a folder **outside** the project | Only the intermediate CA and its own CRL | Twice the validity you enter |
 | Intermediate CA | `certs\ca\ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl`, and `ca_chain.pem` (intermediate + root) | Every certificate of the project | The validity you enter |
 
-Both CAs use the same subject, key type, and password; the root's Common Name ends in " Root". Everything else in the application works as with a single CA: the intermediate CA is "the CA" of the Servers, Clients, Users, Sign Requests, Batch, and Certificate Log screens, and `.pfx` files include both CA certificates.
+Both CAs use the same subject and key type; the root's Common Name ends in " Root". Everything else in the application works as with a single CA: the intermediate CA is "the CA" of the Servers, Clients, Users, Sign Requests, Batch, and Certificate Log screens, and `.pfx` files include both CA certificates.
 
-Why use two levels: the root key is only needed to re-sign the root CRL, so you can move `root_ca_key.pem` to offline storage (a USB key in a safe) after creating the project. If the intermediate key is ever lost or exposed, the plant's products keep trusting the root. **Re-sign CRL** re-signs the root CRL too while the root key is in the `root` folder.
+Why use two levels: if the intermediate key is ever lost or exposed, the root can still sign a replacement, and the plant's products keep trusting the root. That only works if the root key is not stolen together with the intermediate key, so the application never keeps it in the project:
+
+1. After **Create CA**, choose a folder **outside** the project for the root key, ideally a USB stick that you then keep in a safe. A folder inside the project is refused, and an existing key file is never overwritten.
+2. Choose the root key's password. It is mandatory.
+3. Choose the issuing (intermediate) CA key's password. It must be **different** from the root's, so one leaked password does not expose both; unticking **Protect the CA private key** asks for confirmation as for a single CA.
+
+The root key is written as `<Common Name>_root_ca_key.pem`, encrypted with its password, and readable only by you where the folder supports permissions. A FAT32 USB stick does not: the application warns that the key is protected by its password only. The CA screen shows where the root key is, and the status bar shows its path once.
+
+The root key is only needed to re-sign the root CRL: on the CA screen, **Re-sign Root CRL...** asks for the root key file and its password. **Re-sign CRL** re-signs the intermediate CA's CRL only.
+
+Projects made with version 1.0.0 kept the root key in `certs\ca\root\root_ca_key.pem`, with the CA's password. The CA screen then warns and shows **Move Root Key Out...**: it asks for a folder outside the project and a new root password (different from the CA's), writes the key there, reads it back, and only then deletes it from the project.
 
 To install a two-level chain in an OPC UA product: trust `root_ca_cert.pem`, add `ca_cert.pem` to the trusted issuers (or the issuer list), and install both CRLs. Products that only accept one CA file can usually import `ca_chain.pem`.
 
@@ -547,7 +557,7 @@ UaExpert is a client. Open **Settings → Manage Certificates** to see its certi
 ├── certificate_log.csv         certificate log (append-only)
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl (two levels: also ca_chain.pem)
-    │   └── root\  two levels only: root_ca_cert.pem, root_ca_key.pem, root_ca_crl.pem, root_ca_crl.crl
+    │   └── root\  two levels only: root_ca_cert.pem, root_ca_crl.pem, root_ca_crl.crl (the root key is kept outside)
     ├── server\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     ├── client\    <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)
     └── user\      <name>.pem|.cer|.crt|.der, <name>_key.pem, <name>.pfx (optional)

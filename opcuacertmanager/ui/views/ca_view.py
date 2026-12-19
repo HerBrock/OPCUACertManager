@@ -6,7 +6,7 @@ import contextlib
 import tkinter as tk
 from collections.abc import Callable
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 from typing import Any
 
 from cryptography import x509
@@ -23,7 +23,10 @@ from opcuacertmanager.core.ca import (
     create_ca,
     load_crl,
     load_root_ca_certificate,
+    move_root_key,
     refresh_crl,
+    resign_root_crl,
+    root_key_in_project,
 )
 from opcuacertmanager.core.keys import key_label, key_type_of
 from opcuacertmanager.core.project_manager import log_certificate
@@ -157,11 +160,66 @@ class CAForm:
         }
 
     def ask_key_password(self, parent: tk.Misc) -> tuple[bool, str | None]:
-        """Ask for the CA key password if the box is ticked. Returns (go on, password)."""
+        """
+        Ask for the CA key password if the box is ticked. Returns (go on, password).
+
+        An unticked box needs an explicit confirmation: an unencrypted CA key
+        lets anyone who copies it issue trusted certificates.
+        """
         if not self.protect_key.get():
-            return True, None
+            go_on = messagebox.askyesno(
+                tr("ca.unprotected_title"), tr("ca.unprotected_confirm"), icon="warning", parent=parent
+            )
+            return bool(go_on), None
         password = dialogs.ask_new_password(parent, tr("password.ca_key_title"), tr("password.ca_key_prompt"))
         return password is not None, password
+
+    def ask_secrets(self, parent: tk.Misc, project_path: Path) -> dict[str, Any] | None:
+        """
+        Ask for everything :func:`create_ca` needs besides the form: passwords and the root key folder.
+
+        For a two-level CA the root key goes to a folder outside the project
+        with its own mandatory password, which must differ from the issuing
+        CA key's password. Returns None when the user cancels.
+        """
+        if not self.two_level.get():
+            go_on, key_password = self.ask_key_password(parent)
+            return {"key_password": key_password} if go_on else None
+        messagebox.showinfo(tr("ca.root_folder_title"), tr("ca.root_folder_intro"), parent=parent)
+        folder = ask_root_key_folder(parent, project_path)
+        if folder is None:
+            return None
+        root_password = dialogs.ask_new_password(parent, tr("password.root_key_title"), tr("password.root_key_prompt"))
+        if root_password is None:
+            return None
+        while True:
+            go_on, key_password = self.ask_key_password(parent)
+            if not go_on:
+                return None
+            if key_password != root_password:
+                break
+            messagebox.showwarning(tr("password.same_as_root_title"), tr("password.same_as_root"), parent=parent)
+        return {"key_password": key_password, "root_key_folder": folder, "root_key_password": root_password}
+
+
+def ask_root_key_folder(parent: tk.Misc, project_path: Path) -> Path | None:
+    """Ask for a folder outside the project for the root CA key; None when cancelled."""
+    while True:
+        chosen = filedialog.askdirectory(title=tr("dialog.select_root_key_folder"), parent=parent)
+        if not chosen:
+            return None
+        folder = Path(chosen).resolve()
+        if not folder.is_relative_to(project_path.resolve()):
+            return folder
+        messagebox.showwarning(tr("ca.root_folder_title"), tr("ca.root_folder_inside"), parent=parent)
+
+
+def report_root_key(parent: tk.Misc, result: dict[str, Any], report: Callable[[str, str], None]) -> None:
+    """Tell where the root key went, and show any warning about it."""
+    if result.get("root_key_path"):
+        report(tr("ca.root_key_saved", path=result["root_key_path"]), "warning")
+    if result.get("warnings"):
+        messagebox.showwarning(tr("ca.root_folder_title"), "\n\n".join(result["warnings"]), parent=parent)
 
 
 def log_new_ca(project_path: Path, result: dict[str, Any]) -> None:
@@ -254,10 +312,11 @@ class CAView(View):
             return
         if not self.form.refresh() or self.context.busy:
             return
-        go_on, key_password = self.ca_form.ask_key_password(self.root)
-        if not go_on:
+        secrets = self.ca_form.ask_secrets(self.root, self.context.project_path)
+        if secrets is None:
             return
-        values = self.ca_form.values()
+        key_password = secrets["key_password"]
+        values = {**self.ca_form.values(), **secrets}
         folder = Path(self.ca_form.folder.get()) if self.ca_form.folder else self.context.ca_folder
         self.create_button.configure(state="disabled")
 
@@ -271,12 +330,13 @@ class CAView(View):
             log_new_ca(self.context.project_path, result)
             self.context.remember_ca_password(key_password)
             self.context.report(tr("ca.created"), "success", result["ca_cert_path"])
+            report_root_key(self.root, result, self.context.log)
             self.rebuild()
             self.context.emit(CA_CREATED)
             self.context.emit(LOG_CHANGED)
 
         self.context.run_task(
-            lambda: create_ca(ca_folder=folder, key_password=key_password, **values),
+            lambda: create_ca(ca_folder=folder, **values),
             done,
             message=tr("ca.creating", algorithm=key_label(values["key_type"], values["key_size"])),
         )
@@ -313,7 +373,6 @@ class CAView(View):
             ]
             root = load_root_ca_certificate(ca_folder)
             if root is not None:
-                root_key = ca_folder / ROOT_FOLDER / ROOT_KEY_FILE
                 rows[-1:-1] = [
                     (tr("ca.row.root"), format_name(root.subject)),
                     (
@@ -326,7 +385,9 @@ class CAView(View):
                     ),
                     (
                         tr("ca.row.root_key"),
-                        tr("ca.root_key_here", file=ROOT_KEY_FILE) if root_key.is_file() else tr("ca.root_key_offline"),
+                        tr("ca.root_key_here", file=f"{ROOT_FOLDER}/{ROOT_KEY_FILE}")
+                        if root_key_in_project(ca_folder)
+                        else tr("ca.root_key_offline"),
                     ),
                     (tr("ca.row.chain"), CHAIN_FILE),
                 ]
@@ -349,6 +410,14 @@ class CAView(View):
         ttk.Button(
             buttons, text=tr("buttons.create_crl" if crl is None else "buttons.resign_crl"), command=self.refresh_crl
         ).pack(side="left")
+        if load_root_ca_certificate(ca_folder) is not None:
+            ttk.Button(buttons, text=tr("buttons.resign_root_crl"), command=self.resign_root_crl).pack(
+                side="left", padx=(theme.PAD, 0)
+            )
+            if root_key_in_project(ca_folder):
+                ttk.Button(
+                    buttons, text=tr("buttons.move_root_key"), command=self.move_root_key, style=theme.ACCENT_BUTTON
+                ).pack(side="left", padx=(theme.PAD, 0))
         hint = "ca.install_hint_two" if (ca_folder / ROOT_FOLDER).is_dir() else "ca.install_hint"
         ttk.Label(self.body, text=tr(hint), style=theme.MUTED, wraplength=720, justify="left").pack(anchor="w")
 
@@ -363,4 +432,53 @@ class CAView(View):
             messagebox.showerror(tr("ca.crl_error"), str(error), parent=self.root)
             return
         self.context.report(tr("ca.crl_published", path=path), "success", path)
+        self.context.emit(CA_CHANGED)
+
+    def resign_root_crl(self) -> None:
+        """Load the root key from its offline storage and re-sign the root CRL."""
+        key_path = filedialog.askopenfilename(
+            title=tr("dialog.select_root_key"),
+            filetypes=[(tr("dialog.key_files"), "*.pem *.key"), (tr("dialog.all_files"), "*.*")],
+            parent=self.root,
+        )
+        if not key_path:
+            return
+        password = dialogs.ask_password(self.root, tr("password.root_title"), tr("password.root_prompt"))
+        if password is None:
+            return
+        try:
+            path = resign_root_crl(self.context.ca_folder, key_path, password or None)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror(tr("ca.crl_error"), str(error), parent=self.root)
+            return
+        self.context.report(tr("ca.root_crl_published", path=path), "success", path)
+        self.context.emit(CA_CHANGED)
+
+    def move_root_key(self) -> None:
+        """Take the root key of a project made by 1.0.0 out of the project, with a new password of its own."""
+        messagebox.showinfo(tr("ca.move_root_title"), tr("ca.move_root_intro"), parent=self.root)
+        folder = ask_root_key_folder(self.root, self.context.project_path)
+        if folder is None:
+            return
+        ok, old_password = self.context.get_ca_password()  # 1.0.0 used the CA key's password for the root key
+        if not ok:
+            return
+        while True:
+            new_password = dialogs.ask_new_password(
+                self.root, tr("password.root_key_title"), tr("password.root_key_prompt")
+            )
+            if new_password is None:
+                return
+            if new_password != old_password:
+                break
+            messagebox.showwarning(tr("password.same_as_root_title"), tr("password.same_as_root"), parent=self.root)
+        try:
+            result = move_root_key(self.context.ca_folder, folder, old_password, new_password)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror(tr("ca.move_root_title"), str(error), parent=self.root)
+            return
+        self.context.report(tr("ca.root_key_moved", path=result["root_key_path"]), "success", result["root_key_path"])
+        if result["warnings"]:
+            messagebox.showwarning(tr("ca.move_root_title"), "\n\n".join(result["warnings"]), parent=self.root)
+        self.rebuild()
         self.context.emit(CA_CHANGED)

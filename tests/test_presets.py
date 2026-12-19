@@ -58,7 +58,9 @@ def test_ewon_package(tmp_path: Path, ca_folder: Path) -> None:
 
 def test_pem_certificate_is_converted_and_two_level_ca_included(tmp_path: Path) -> None:
     ca = tmp_path / "ca"
-    assert create_ca(ca, two_level=True)["success"]
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    assert create_ca(ca, two_level=True, root_key_folder=usb, root_key_password="root-password")["success"]
     cert = create_client_certificate(
         tmp_path / "client", ca, common_name="uaexpert", san_list=["URI:urn:pc:UnifiedAutomation:UaExpert"]
     )

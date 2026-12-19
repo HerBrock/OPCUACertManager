@@ -85,4 +85,9 @@ def dialogs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple]]:
     for name in ("showinfo", "showwarning", "showerror"):
         monkeypatch.setattr(messagebox, name, lambda *args, _name=name, **kwargs: shown.append((_name, args)))
     monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: shown.append(("askyesno", args)) or True)
+    # A real file dialog would wait for a click forever: cancel unless a test says otherwise.
+    from tkinter import filedialog
+
+    for name in ("askdirectory", "askopenfilename", "asksaveasfilename"):
+        monkeypatch.setattr(filedialog, name, lambda *args, **kwargs: "")
     return shown

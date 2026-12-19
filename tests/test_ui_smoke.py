@@ -285,21 +285,34 @@ def test_sign_requests_screen(root, dialogs, project: Path, ca_folder: Path, tmp
     assert app.navigator.items["user"].badge == "1"
 
 
-def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> None:
-    from tkinter import ttk
+def test_create_two_level_ca_from_ca_screen(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, tmp_path: Path
+) -> None:
+    from tkinter import filedialog, ttk
 
     from opcuacertmanager.core.project_manager import get_certificate_log
+    from opcuacertmanager.ui import dialogs as dialog_module
     from opcuacertmanager.ui.main_window import CertApp
+
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    folders = iter([str(project / "certs"), str(usb)])  # first inside the project: refused
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **kwargs: next(folders))
+    passwords = iter(["root-password", "root-password", "issuing-password"])
+    monkeypatch.setattr(dialog_module, "ask_new_password", lambda *args: next(passwords))
 
     app = CertApp(root, project)
     ca = app.views["ca"]
-    ca.ca_form.protect_key.set(False)
     ca.ca_form.two_level.set(True)
     _set(ca.ca_form.common_name, "Plant CA")
     ca.create_ca()
     app.context.wait_for_tasks()
     root.update()
     assert (project / "certs" / "ca" / "root" / "root_ca_cert.pem").is_file()
+    assert not list(project.rglob("*root*key*"))
+    assert (usb / "Plant_CA_root_ca_key.pem").is_file()
+    titles = [args[0] for kind, args in dialogs if kind == "showwarning"]
+    assert titles == ["Root CA Key Goes Outside the Project", "Use Another Password"], dialogs
 
     def labels(widget):
         for child in widget.winfo_children():
@@ -310,8 +323,64 @@ def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> Non
     texts = list(labels(ca.body))
     assert any("CN=Plant CA Root" in text for text in texts), texts
     assert any(text == "ca_chain.pem" for text in texts)
+    assert any(text.startswith("not in the project") for text in texts)
     names = [entry["certificate_name"] for entry in get_certificate_log(project)]
     assert names[-2:] == ["root_ca_cert", "ca_cert"]
+
+    # Re-sign the root CRL with the key from the USB stick.
+    from opcuacertmanager.core.ca import load_crl
+
+    monkeypatch.setattr(filedialog, "askopenfilename", lambda **kwargs: str(usb / "Plant_CA_root_ca_key.pem"))
+    monkeypatch.setattr(dialog_module, "ask_password", lambda *args: "root-password")
+    ca.resign_root_crl()
+    root_crl = load_crl(project / "certs" / "ca" / "root", "root_ca")
+    assert root_crl is not None
+    assert app.status.message.cget("text").startswith("Root CRL re-signed")
+
+
+def test_unprotected_ca_key_needs_confirmation(root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path) -> None:
+    from tkinter import messagebox
+
+    from opcuacertmanager.ui.main_window import CertApp
+
+    monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: False)
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    ca.ca_form.protect_key.set(False)
+    ca.create_ca()
+    app.context.wait_for_tasks()
+    assert not (project / "certs" / "ca" / "ca_key.pem").exists()
+
+
+def test_root_key_of_a_1_0_0_project_is_moved_out_from_the_ca_screen(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, tmp_path: Path
+) -> None:
+    from tkinter import filedialog
+
+    from opcuacertmanager.core.ca import create_ca, root_key_in_project
+    from opcuacertmanager.ui import dialogs as dialog_module
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.utils.cert_export import load_private_key, write_private_key
+
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    ca_folder = project / "certs" / "ca"
+    result = create_ca(ca_folder, two_level=True, root_key_folder=usb, root_key_password="root-password")
+    assert result["success"], result["error"]
+    # Make it look like 1.0.0: root key in the project, unencrypted like its unprotected CA key.
+    key = load_private_key(result["root_key_path"], "root-password")
+    write_private_key(key, ca_folder / "root" / "root_ca_key.pem")
+    Path(result["root_key_path"]).unlink()
+
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    assert root_key_in_project(ca_folder)
+    monkeypatch.setattr(filedialog, "askdirectory", lambda **kwargs: str(usb))
+    monkeypatch.setattr(dialog_module, "ask_new_password", lambda *args: "new-root-password")
+    ca.move_root_key()
+    assert not root_key_in_project(ca_folder)
+    assert load_private_key(next(usb.iterdir()), "new-root-password")
+    assert app.status.message.cget("text").startswith("Root CA key moved out")
 
 
 def test_certificates_screen_warns_and_renews(

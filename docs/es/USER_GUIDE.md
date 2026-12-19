@@ -85,7 +85,7 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 | Identidad | Organización, País, Provincia / Estado, Localidad | No | Se completan con los valores por defecto del proyecto. País es un código de dos letras, como `AR` o `ES`. Los campos vacíos no se incluyen en el certificado. |
 | Clave y validez | Validez (días) | Sí | 3650 por defecto (10 años). Todos los certificados deben vencer antes que la CA. |
 | Clave y validez | Clave | Sí | RSA de 2048, 3072 o 4096 bits, o una curva ECC (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Todos los certificados del proyecto deberían usar el mismo tipo de clave que la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
-| Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. |
+| Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. Desmarcarla pide confirmación: cualquiera que copie un `ca_key.pem` sin cifrar puede emitir certificados en los que confían todos los equipos. |
 | Clave y validez | Dos niveles | No (desactivado por defecto) | Una CA raíz firma una CA intermedia, que emite los certificados. Ver [CA de dos niveles](#two-level-ca). |
 
 3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave RSA de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
@@ -101,12 +101,22 @@ Por defecto la CA del proyecto es una sola CA autofirmada que firma todos los ce
 
 | CA | Archivos | Firma | Validez |
 |---|---|---|---|
-| CA raíz | `certs\ca\root\root_ca_cert.pem`, `root_ca_key.pem`, `root_ca_crl.pem`, `root_ca_crl.crl` | Solo la CA intermedia y su propia CRL | El doble de la validez indicada |
+| CA raíz | `certs\ca\root\root_ca_cert.pem`, `root_ca_crl.pem`, `root_ca_crl.crl`; la clave `<nombre>_root_ca_key.pem` va a una carpeta **fuera** del proyecto | Solo la CA intermedia y su propia CRL | El doble de la validez indicada |
 | CA intermedia | `certs\ca\ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl` y `ca_chain.pem` (intermedia + raíz) | Todos los certificados del proyecto | La validez indicada |
 
-Las dos CA usan el mismo sujeto, tipo de clave y contraseña; el Common Name de la raíz termina en " Root". Todo lo demás funciona igual que con una sola CA: la CA intermedia es "la CA" de las pantallas Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados, y los archivos `.pfx` incluyen los dos certificados de CA.
+Las dos CA usan el mismo sujeto y tipo de clave; el Common Name de la raíz termina en " Root". Todo lo demás funciona igual que con una sola CA: la CA intermedia es "la CA" de las pantallas Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados, y los archivos `.pfx` incluyen los dos certificados de CA.
 
-Para qué sirven dos niveles: la clave de la raíz solo hace falta para volver a firmar la CRL de la raíz, así que después de crear el proyecto se puede llevar `root_ca_key.pem` a un almacenamiento sin conexión (un pendrive en una caja fuerte). Si alguna vez se pierde o se expone la clave intermedia, los productos de la planta siguen confiando en la raíz. **Volver a firmar la CRL** también firma la CRL de la raíz mientras su clave esté en la carpeta `root`.
+Para qué sirven dos niveles: si alguna vez se pierde o se expone la clave intermedia, la raíz puede firmar una sustituta y los productos de la planta siguen confiando en la raíz. Eso solo funciona si la clave raíz no se roba junto con la intermedia, así que la aplicación nunca la guarda en el proyecto:
+
+1. Después de **Crear CA**, se elige una carpeta **fuera** del proyecto para la clave raíz, mejor un pendrive que luego se guarde en una caja fuerte. Una carpeta dentro del proyecto se rechaza, y nunca se sobrescribe un archivo de clave que ya exista.
+2. Se elige la contraseña de la clave raíz. Es obligatoria.
+3. Se elige la contraseña de la clave de la CA emisora (intermedia). Debe ser **distinta** de la de la raíz, para que una contraseña filtrada no comprometa las dos; desmarcar **Proteger la clave privada de la CA** pide confirmación, igual que con una sola CA.
+
+La clave raíz se escribe como `<Common Name>_root_ca_key.pem`, cifrada con su contraseña y legible solo por ti cuando la carpeta admite permisos. Un pendrive FAT32 no los admite: la aplicación avisa de que la clave queda protegida solo por su contraseña. La pantalla CA indica dónde está la clave raíz, y la barra de estado muestra su ruta una vez.
+
+La clave raíz solo hace falta para volver a firmar la CRL raíz: en la pantalla CA, **Volver a firmar la CRL raíz...** pide el archivo de la clave raíz y su contraseña. **Volver a firmar la CRL** solo firma la CRL de la CA intermedia.
+
+Los proyectos creados con la versión 1.0.0 guardaban la clave raíz en `certs\ca\root\root_ca_key.pem`, con la contraseña de la CA. Entonces la pantalla CA avisa y muestra **Sacar la clave raíz...**: pide una carpeta fuera del proyecto y una contraseña nueva para la raíz (distinta de la de la CA), escribe allí la clave, la vuelve a leer y solo entonces la borra del proyecto.
 
 Para instalar una cadena de dos niveles en un producto OPC UA: confiar en `root_ca_cert.pem`, agregar `ca_cert.pem` a los emisores de confianza (o a la lista de emisores) e instalar las dos CRL. Los productos que solo aceptan un archivo de CA normalmente pueden importar `ca_chain.pem`.
 
@@ -581,7 +591,7 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 ├── certificate_log.csv         registro de certificados (solo crece)
 └── certs\
     ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl (dos niveles: también ca_chain.pem)
-    │   └── root\  solo dos niveles: root_ca_cert.pem, root_ca_key.pem, root_ca_crl.pem, root_ca_crl.crl
+    │   └── root\  solo dos niveles: root_ca_cert.pem, root_ca_crl.pem, root_ca_crl.crl (la clave raíz se guarda fuera)
     ├── server\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     ├── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     └── user\      <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)

@@ -71,7 +71,16 @@ async def _setup(
     fail the test, so callers keep this outside ``pytest.raises``.
     """
     ca = tmp_path / "ca"
-    result = create_ca(ca, common_name="Interop CA", key_size=key_size, two_level=two_level)
+    usb = tmp_path / "usb"
+    usb.mkdir()
+    result = create_ca(
+        ca,
+        common_name="Interop CA",
+        key_size=key_size,
+        two_level=two_level,
+        root_key_folder=usb if two_level else None,
+        root_key_password="root-password" if two_level else None,
+    )
     assert result["success"], result["error"]
     server_cert = create_server_certificate(
         tmp_path / "server",

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Two-level CA: the root CA key no longer stays in the project. When the CA is created, it is written to a folder the user chooses outside the project (ideally a USB stick kept in a safe), as `<Common Name>_root_ca_key.pem`, with its own **mandatory** password that must differ from the issuing CA key's password. Folders inside the project are refused and an existing key file is never overwritten. **Re-sign Root CRL...** on the CA screen loads the key from there when the root CRL needs re-signing; **Re-sign CRL** now re-signs the issuing CA's CRL only. Projects made with 1.0.0 show a warning and **Move Root Key Out...**, which moves the key out with a new password and deletes it from the project after reading the copy back.
+- Creating a CA without a password for its key now needs an explicit confirmation.
 - Private key and `.pfx` files are now really limited to the current user on Windows: their access control list keeps only the current user (`icacls`), where before `chmod` only toggled the read-only flag and every user of the PC could read them. On other systems the file is created with mode `0600` before the key is written, so it is never readable by others. If a key file cannot be protected, the operation fails with a clear error and no unprotected key is left on disk.
 
 ### Fixed
