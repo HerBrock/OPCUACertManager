@@ -126,7 +126,7 @@ git tag -a v0.3.0 -m "Version 0.3.0"
 git push origin v0.3.0
 ```
 
-4. Create a GitHub release from the tag with the changelog section as its notes. Publishing it starts the **Windows executable** workflow (`.github/workflows/release.yml`), which builds `OPCUACertManager-X.Y.Z-windows-x64.exe`, runs its self-test, and attaches it and its `.sha256` file to the release after a few minutes. The workflow stops if the tag does not match the version in `opcuacertmanager/__version__.py`.
+4. Create a GitHub release from the tag with the changelog section as its notes. Publishing it starts the **Windows executable** workflow (`.github/workflows/release.yml`), which builds `OPCUACertManager-X.Y.Z-windows-x64.exe`, runs its self-test, and attaches it and its `.sha256` file to the release after a few minutes, together with a copy named `OPCUACertManager-windows-x64.exe` (and its `.sha256`) that the README's download link (`releases/latest/download/...`) points to. The workflow stops if the tag does not match the version in `opcuacertmanager/__version__.py`.
 
 ### Building the Windows executable
 
