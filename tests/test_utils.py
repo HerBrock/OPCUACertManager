@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -129,3 +132,52 @@ def test_cert_export_rejects_bad_input(tmp_path: Path, ca_folder: Path) -> None:
     garbage.write_bytes(b"not a certificate")
     with pytest.raises(ValueError):
         cert_export.load_certificate(garbage)
+
+
+def test_private_keys_are_created_locked(tmp_path: Path, ca_folder: Path) -> None:
+    key, _cert = load_ca(ca_folder)
+    path = tmp_path / "locked.pem"
+    path.write_text("old content, readable by everyone")
+    if sys.platform != "win32":
+        os.chmod(path, 0o644)
+    cert_export.write_private_key(key, path, "a-long-password")
+    assert b"ENCRYPTED PRIVATE KEY" in path.read_bytes()
+    if sys.platform != "win32":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_a_key_that_cannot_be_locked_is_not_left_on_disk(
+    tmp_path: Path, ca_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key, _cert = load_ca(ca_folder)
+
+    def refuse(path: Path) -> None:
+        raise cert_export.KeyProtectionError("no ACL support")
+
+    monkeypatch.setattr(cert_export, "restrict_permissions", refuse)
+    with pytest.raises(cert_export.KeyProtectionError):
+        cert_export.write_private_key(key, tmp_path / "k.pem")
+    assert not (tmp_path / "k.pem").exists()
+    # Removable media without permissions can still receive a key on purpose.
+    assert cert_export.write_private_key(key, tmp_path / "usb.pem", "a-long-password", protect=False).is_file()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows access control lists")
+def test_windows_key_file_is_limited_to_the_current_user(tmp_path: Path, ca_folder: Path) -> None:
+    """Only the current user (plus SYSTEM, Administrators and the owner, as OpenSSH accepts) may read a key."""
+    import re
+    import subprocess
+
+    key, _cert = load_ca(ca_folder)
+    path = cert_export.write_private_key(key, tmp_path / "k.pem", "a-long-password")
+    saved = tmp_path / "acl.txt"
+    subprocess.run(["icacls", str(path), "/save", str(saved)], capture_output=True, check=True)
+    sddl = saved.read_bytes().decode("utf-16").splitlines()[1]  # line 1 is the file name
+    assert sddl.startswith("D:P"), sddl  # protected: nothing inherited from the folder
+    aces = re.findall(r"\(([^)]*)\)", sddl)
+    trustees = {ace.split(";")[-1] for ace in aces if ace.startswith("A;")}
+    sid = cert_export._windows_user_sid()
+    # SDDL writes well-known accounts as aliases, such as LA for the built-in Administrator (RID 500).
+    user = {sid} | ({"LA"} if sid.endswith("-500") else set())
+    assert trustees & user, sddl
+    assert trustees <= user | {"SY", "BA", "OW", "S-1-3-4", "S-1-5-18", "S-1-5-32-544"}, sddl

@@ -16,6 +16,7 @@ from typing import Any
 
 from opcuacertmanager.core.inventory import CERT_WARNING_DAYS, ca_status, certificates, counts, expiring
 from opcuacertmanager.core.project_manager import load_project_config
+from opcuacertmanager.core.reconcile import reconcile_log
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED, THEME_CHANGED, AppContext
 from opcuacertmanager.ui.help_window import open_help
@@ -119,6 +120,7 @@ class CertApp:
         self.root.bind("<Control-Shift-o>", lambda _event: self._open_last_folder())
         self.context.log(tr("activity.project_loaded", name=self.project_name))
         self.context.log(tr("activity.project_folder", path=project_path))
+        self._reconcile_log()
         self.update_project_state()
         has_ca = self.context.has_ca()
         self.navigator.select(start_view or ("overview" if has_ca else "ca"))
@@ -130,6 +132,16 @@ class CertApp:
     @property
     def views(self) -> dict[str, View]:
         return self.navigator.views
+
+    def _reconcile_log(self) -> None:
+        """Add the log rows that the certificate files and the CRL prove are missing."""
+        try:
+            repairs = reconcile_log(self.project_path)
+        except (OSError, ValueError) as error:
+            self.context.report(tr("log.repair_failed", error=error), "warning")
+            return
+        if repairs:
+            self.context.log(tr("log.repaired", count=len(repairs)), "warning")
 
     @property
     def project_path(self) -> Path:

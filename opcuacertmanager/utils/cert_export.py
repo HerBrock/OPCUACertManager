@@ -13,8 +13,10 @@ into bytes on disk:
 
 from __future__ import annotations
 
-import contextlib
+import functools
 import os
+import subprocess
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
@@ -69,18 +71,89 @@ def serialize_private_key(private_key: PrivateKey, password: str | None = None) 
     )
 
 
+class KeyProtectionError(OSError):
+    """A file holding a private key could not be limited to the current user."""
+
+
+@functools.cache
+def _windows_user_sid() -> str:
+    """Return the security identifier (SID) of the current Windows user."""
+    output = subprocess.run(
+        ["whoami", "/user", "/fo", "csv", "/nh"],
+        capture_output=True,
+        text=True,
+        check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ).stdout
+    return output.strip().rsplit(",", 1)[-1].strip('"')
+
+
 def restrict_permissions(path: Path) -> None:
-    """Make a file readable and writable by its owner only (best effort, POSIX)."""
-    with contextlib.suppress(OSError):
-        os.chmod(path, 0o600)
+    """
+    Limit an existing file to the current user.
+
+    On Windows the file's access control list is replaced: inherited entries
+    are removed and only the current user keeps full control (``icacls``).
+    On other systems the mode becomes ``0600``.
+
+    Raises:
+        KeyProtectionError: The permissions could not be changed, for example
+            on a FAT32 USB stick, which has no access control lists.
+    """
+    try:
+        if sys.platform == "win32":
+            subprocess.run(
+                ["icacls", str(path), "/inheritance:r", "/grant:r", f"*{_windows_user_sid()}:F"],
+                capture_output=True,
+                check=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        else:
+            os.chmod(path, 0o600)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise KeyProtectionError(f"Could not limit {Path(path).name} to the current user: {error}") from error
 
 
-def write_private_key(private_key: PrivateKey, path: str | Path, password: str | None = None) -> Path:
-    """Write a private key (see :func:`serialize_private_key`) with owner-only permissions."""
+def write_secret_file(path: str | Path, data: bytes, protect: bool = True) -> Path:
+    """
+    Write a file that holds a private key so that only the current user can read it.
+
+    The file is created empty and locked first, and the secret is written only
+    afterwards, so it is never readable by others, not even for a moment.
+    An existing file is replaced.
+
+    Args:
+        path: Destination file.
+        data: The bytes to write.
+        protect: Lock the file to the current user. When False (for example
+            a key exported to removable media) the file is written as is.
+
+    Raises:
+        KeyProtectionError: ``protect`` is True and the file could not be locked.
+            The file is removed again, so no unprotected key is left behind.
+    """
     path = Path(path)
-    path.write_bytes(serialize_private_key(private_key, password))
-    restrict_permissions(path)
+    path.unlink(missing_ok=True)
+    if sys.platform == "win32" or not protect:
+        path.touch()
+    else:
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    if protect:
+        try:
+            restrict_permissions(path)
+        except KeyProtectionError:
+            path.unlink(missing_ok=True)
+            raise
+    with path.open("r+b") as file:
+        file.write(data)
     return path
+
+
+def write_private_key(
+    private_key: PrivateKey, path: str | Path, password: str | None = None, protect: bool = True
+) -> Path:
+    """Write a private key (see :func:`serialize_private_key`) readable by the current user only."""
+    return write_secret_file(path, serialize_private_key(private_key, password), protect)
 
 
 def load_private_key(path: str | Path, password: str | None = None) -> PrivateKey:
@@ -144,10 +217,7 @@ def export_pfx(
         cas=list(ca_certs) or None,
         encryption_algorithm=encryption,
     )
-    path = Path(output_path)
-    path.write_bytes(data)
-    restrict_permissions(path)
-    return path
+    return write_secret_file(output_path, data)
 
 
 def load_certificate(path: str | Path) -> x509.Certificate:

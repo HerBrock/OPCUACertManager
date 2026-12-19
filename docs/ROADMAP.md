@@ -10,6 +10,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 | 0.5.0 | New interface, brand, and help | Done |
 | 0.6.0 | Every OPC UA certificate type | Done |
 | 1.0.0 | Certificate lifecycle and the Windows `.exe` | Done |
+| 1.1.0 | Hardening from the external review; projects from an existing CA | Planned |
 
 ## 0.4.0: Code ready for the new interface
 
@@ -41,3 +42,7 @@ The application only makes certificates for OPC UA; certificates for other uses 
 - [x] Product presets (Ewon, Kepware, Ignition, UaExpert) and per-application deployment packages.
 - [x] Interoperability checked by hand with real products.
 - [x] Windows `.exe` attached to each GitHub release.
+
+## 1.1.0: Hardening and projects from an existing CA
+
+- [ ] Import an existing root or intermediate CA (PEM, DER, PFX) when creating a project, with its CRL. See the [specification](CA_IMPORT_SPEC.md).

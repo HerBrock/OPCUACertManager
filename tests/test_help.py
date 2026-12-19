@@ -128,12 +128,19 @@ def test_real_manuals_load_and_every_internal_link_resolves(language):
                         assert (topic.folder / value).exists(), f"{topic.manual}: missing file {target}"
 
 
-def test_every_view_has_a_help_topic():
-    from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, LogView, OverviewView
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_every_view_has_a_help_topic(language: str) -> None:
+    """Every screen in ``ui.views.__all__`` (so a new screen cannot be forgotten) opens a real topic."""
+    from opcuacertmanager.ui import views
+    from opcuacertmanager.ui.views.certificate_view import HELP_ANCHOR, USER_HELP_ANCHOR
 
-    topics = load_manuals()
-    for view in (OverviewView, CAView, CertificateView, BatchView, LogView):
-        assert find_topic(topics, view.help_manual, view.help_anchor), view.__name__
+    topics = load_manuals(language=language)
+    screens = [getattr(views, name) for name in views.__all__ if name != "View"]
+    assert len(screens) >= 7
+    for view in screens:
+        anchors = [HELP_ANCHOR, USER_HELP_ANCHOR] if view is views.CertificateView else [view.help_anchor]
+        for anchor in anchors:
+            assert find_topic(topics, view.help_manual, anchor), f"{language}: {view.__name__} -> {anchor}"
 
 
 @pytest.mark.parametrize("language", ["en", "es"])

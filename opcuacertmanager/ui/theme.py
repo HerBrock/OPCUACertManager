@@ -43,6 +43,7 @@ WARNING = "Warning.TLabel"
 ERROR = "Error.TLabel"
 ACCENT_BUTTON = "Accent.TButton"
 LINK_BUTTON = "Link.TButton"  # flat button that looks like a link ("?", "Edit")
+SECTION_BUTTON = "Section.Toolbutton"  # form section header: looks like a heading, works with the keyboard
 CARD = "Card.TFrame"
 # The header, sidebar, and status bar have their own background. sv-ttk labels
 # always show the window background, so those areas use classic Tk widgets
@@ -396,6 +397,7 @@ def apply_theme(root: tk.Misc, mode: str | None = DEFAULT_MODE) -> Palette:
     style.configure(WARNING, foreground=p.warning)
     style.configure(ERROR, foreground=p.error)
     style.configure(LINK_BUTTON, foreground=p.accent, padding=(4, 0))
+    style.configure(SECTION_BUTTON, font=strong, anchor="w", padding=(2, 0))
     style.configure("TLabelframe", background=p.background)
     style.configure("TLabelframe.Label", background=p.background, foreground=p.text, font=strong)
     style.configure("TCheckbutton", background=p.background, foreground=p.text)

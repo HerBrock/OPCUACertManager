@@ -481,17 +481,22 @@ class BatchGenerator:
                 result = create_client_certificate(client_folder=folder, **common_args)
             cert_path = result.get("cert_path")
 
+            log_warnings: list[str] = []
             if result["success"]:
-                log_certificate(
-                    project_folder=self.project_path,
-                    certificate_name=cert.certificate_name,
-                    certificate_type=certificate_type,
-                    file_path=str(cert_path),
-                    expires_at=result["expires_at"],
-                    subject=result["subject"],
-                    issuer=result["issuer"],
-                    status="created",
-                )
+                try:
+                    log_certificate(
+                        project_folder=self.project_path,
+                        certificate_name=cert.certificate_name,
+                        certificate_type=certificate_type,
+                        file_path=str(cert_path),
+                        expires_at=result["expires_at"],
+                        subject=result["subject"],
+                        issuer=result["issuer"],
+                        status="created",
+                    )
+                except OSError as error:
+                    # The files exist; the log is repaired when the project opens again.
+                    log_warnings.append(f"The certificate log could not be updated: {error}")
 
             return BatchResult(
                 certificate_name=cert.certificate_name,
@@ -499,7 +504,7 @@ class BatchGenerator:
                 success=result["success"],
                 file_path=cert_path,
                 error=result.get("error"),
-                warnings=list(result.get("warnings") or []),
+                warnings=[*(result.get("warnings") or []), *log_warnings],
             )
         except Exception as error:  # noqa: BLE001 - report any failure per row
             return BatchResult(

@@ -22,7 +22,7 @@ from opcuacertmanager.core.project_manager import (
 )
 from opcuacertmanager.ui import theme
 from opcuacertmanager.ui.help_window import open_help
-from opcuacertmanager.ui.views.ca_view import CAForm, log_new_ca
+from opcuacertmanager.ui.views.ca_view import CAForm, log_new_ca, report_root_key
 from opcuacertmanager.ui.widgets import Form
 from opcuacertmanager.utils import validation
 from opcuacertmanager.utils.config import load_config
@@ -304,10 +304,10 @@ class CreateCADialog(_Modal):
         """Check the form and create the project CA in the background."""
         if self.working or not self.ca_form.form.refresh():
             return
-        go_on, key_password = self.ca_form.ask_key_password(self.top)
-        if not go_on:
+        secrets = self.ca_form.ask_secrets(self.top, self.project_path)
+        if secrets is None:
             return
-        values = self.ca_form.values()
+        values = {**self.ca_form.values(), **secrets}
         folder = self.project_path / "certs" / "ca"
         self.working = True
         self.create_button.configure(state="disabled")
@@ -316,9 +316,7 @@ class CreateCADialog(_Modal):
         self.progress.start(12)
         holder: dict[str, Any] = {}
         worker = threading.Thread(
-            target=lambda: holder.setdefault(
-                "result", create_ca(ca_folder=folder, key_password=key_password, **values)
-            ),
+            target=lambda: holder.setdefault("result", create_ca(ca_folder=folder, **values)),
             daemon=True,
         )
         worker.start()
@@ -344,7 +342,11 @@ class CreateCADialog(_Modal):
             return
         self.ca_created = True
         log_new_ca(self.project_path, result)
-        messagebox.showinfo(tr("ca.created_title"), tr("ca.created_at", path=result["ca_cert_path"]), parent=self.top)
+        message = tr("ca.created_at", path=result["ca_cert_path"])
+        if result.get("root_key_path"):
+            message += "\n\n" + tr("ca.root_key_saved", path=result["root_key_path"])
+        messagebox.showinfo(tr("ca.created_title"), message, parent=self.top)
+        report_root_key(self.top, {"warnings": result.get("warnings")}, lambda _message, _level: None)
         self._close()
 
     def _cancel(self) -> None:

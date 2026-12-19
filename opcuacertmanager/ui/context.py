@@ -20,7 +20,7 @@ from tkinter import filedialog, messagebox
 from typing import Any
 
 from opcuacertmanager.core.ca import ca_key_is_encrypted, load_ca
-from opcuacertmanager.core.project_manager import get_ca_folder, has_valid_ca, save_project_config
+from opcuacertmanager.core.project_manager import get_ca_folder, has_valid_ca, log_certificate, save_project_config
 from opcuacertmanager.ui import dialogs
 from opcuacertmanager.utils.cert_export import PasswordRequiredError
 from opcuacertmanager.utils.i18n import tr
@@ -88,6 +88,27 @@ class AppContext:
         """Show a result in the status bar and write it to the activity log."""
         self.log(message, level)
         self.show_status(message, level, path)
+
+    def record(self, *row: str, done: str = "") -> bool:
+        """
+        Append a row to the certificate log (arguments of :func:`log_certificate` after the project).
+
+        The certificate files are already written when this runs, so a failed
+        log write (for example, the CSV is open in Excel) must not look like a
+        failed operation: the user is told that ``done`` happened, that the log
+        could not be updated, and that it is repaired when the project opens.
+
+        Returns:
+            True if the row was written.
+        """
+        try:
+            log_certificate(self.project_path, *row)
+        except OSError as error:
+            message = tr("log.write_failed", done=done or tr("log.write_failed_default"), error=error)
+            self.report(message, "warning")
+            messagebox.showwarning(tr("log.write_failed_title"), message, parent=self.root)
+            return False
+        return True
 
     # ------------------------------------------------------ background work
     @property

@@ -42,7 +42,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 
 ### Automated interoperability test
 
-`tests/test_interop.py` (marker `interop`) creates a CA, a server certificate, and a client certificate with the core API; starts an `asyncua` server that trusts the CA and its CRL; connects an `asyncua` client with `Basic256Sha256` `SignAndEncrypt`; and reads a node. A second test revokes the client certificate and checks that the server rejects it. Next steps: add the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies and 4096-bit keys.
+`tests/test_interop.py` (marker `interop`) creates a CA, a server certificate, and a client certificate with the core API; starts an `asyncua` server that trusts the CA and its CRL; connects an `asyncua` client with `SignAndEncrypt`; and reads a node. It runs with the `Basic256Sha256`, `Aes128_Sha256_RsaOaep`, and `Aes256_Sha256_RsaPss` policies, with 4096-bit keys, and with a two-level CA. A second test revokes the client certificate and expects exactly `BadCertificateRevoked` on connect; the setup runs outside that check, so a broken setup fails the test instead of passing it. ECC policies are not covered yet: `asyncua` does not support them.
 
 ### Manual release checklist
 
@@ -67,6 +67,6 @@ Run on Windows before every release:
 |---|---|
 | Source control | Conventional Commits; feature branches into `Develop`; pull requests with passing CI; tags `vX.Y.Z`. |
 | Testing | Every bug fix with a regression test; tests write only to temporary folders; UI tests stub message boxes. |
-| Security | No private keys or personal files in Git; owner-only key files; no silent overwrites; input validated in the core layer. |
+| Security | No private keys or personal files in Git; key files readable by the current user only (Windows ACL test in `tests/test_utils.py`); no silent overwrites; input validated in the core layer. |
 | Code | Type hints and docstrings on public functions; no Tkinter in core; `pathlib` and explicit encodings. |
 | Documentation | README for users; `docs/` for detail; CHANGELOG updated in every pull request. |
