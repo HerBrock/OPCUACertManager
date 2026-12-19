@@ -176,6 +176,8 @@ def test_windows_key_file_is_limited_to_the_current_user(tmp_path: Path, ca_fold
     assert sddl.startswith("D:P"), sddl  # protected: nothing inherited from the folder
     aces = re.findall(r"\(([^)]*)\)", sddl)
     trustees = {ace.split(";")[-1] for ace in aces if ace.startswith("A;")}
-    user = cert_export._windows_user_sid()
-    assert user in trustees, sddl
-    assert trustees <= {user, "SY", "BA", "OW", "S-1-3-4", "S-1-5-18", "S-1-5-32-544"}, sddl
+    sid = cert_export._windows_user_sid()
+    # SDDL writes well-known accounts as aliases, such as LA for the built-in Administrator (RID 500).
+    user = {sid} | ({"LA"} if sid.endswith("-500") else set())
+    assert trustees & user, sddl
+    assert trustees <= user | {"SY", "BA", "OW", "S-1-3-4", "S-1-5-18", "S-1-5-32-544"}, sddl

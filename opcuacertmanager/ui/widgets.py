@@ -160,7 +160,7 @@ class Section:
             self.summary_label.configure(text="" if self.expanded else self.summary())
 
     def _update(self, summary: bool = True) -> None:
-        sign = "\u2212" if self.expanded else "+"  # − open, + folded (glyphs every font has)
+        sign = "\u2212" if self.expanded else "+"  # minus when open, plus when folded (glyphs every font has)
         self.toggle_button.configure(text=f"{sign}  {self.title}")
         if self.expanded:
             self.body.pack(fill="x")
