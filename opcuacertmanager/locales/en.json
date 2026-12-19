@@ -307,7 +307,7 @@
     "default_type": "Default type",
     "output_folder": "Output folder",
     "csv_file": "CSV file",
-    "hint": "Columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server or client) is optional; empty rows use the default type and the output folder.",
+    "hint": "Columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server, client, or user) is optional; empty rows use the default type and the output folder.",
     "col": {
       "name": "Name",
       "type": "Type",

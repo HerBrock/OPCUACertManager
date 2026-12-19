@@ -27,8 +27,10 @@ datas = [
     (str(ROOT / "LICENSE.txt"), "."),
     *collect_data_files("sv_ttk"),
 ]
-if (ROOT / "docs" / "images").is_dir():
-    datas.append((str(ROOT / "docs" / "images" / "*"), "docs/images"))
+# Screenshots shown in the manuals (tools/take_screenshots.py writes them).
+for language in ("en", "es"):
+    if (ROOT / "docs" / "images" / "manual" / language).is_dir():
+        datas.append((str(ROOT / "docs" / "images" / "manual" / language / "*.png"), f"docs/images/manual/{language}"))
 
 version_file = None
 if sys.platform == "win32":

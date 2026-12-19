@@ -143,6 +143,18 @@ Get-Content self-test.txt
 
 To check a build before a release, run the **Windows executable** workflow by hand (**Actions → Windows executable → Run workflow**) and download the artifact. Pull requests that change `packaging/`, the requirements, or the workflow build it too.
 
+### Refreshing the manual screenshots
+
+The pictures in `docs/images/manual/en` and `docs/images/manual/es` come from `tools/take_screenshots.py`. It builds a demo project (two-level CA, a few server, client, and user certificates, one revoked, one about to expire) in a temporary folder, with the per-user data folder redirected there too, opens every screen in English and in Spanish, and saves one PNG per screen. Run it before a release whenever the UI changed, preferably on Windows so the pictures show the real fonts:
+
+```powershell
+python tools/take_screenshots.py                          # both languages, light theme
+python tools/take_screenshots.py --only server batch      # only some pictures
+python tools/take_screenshots.py --workdir C:\OPCUA-Demo   # nicer paths in the pictures (empty folder)
+```
+
+On Linux run it under `xvfb-run -a`. The manuals refer to the pictures by name, so keep the names when adding screens.
+
 ## Debugging
 
 - Start the application under the debugger in Visual Studio or VS Code (module `opcuacertmanager`).
