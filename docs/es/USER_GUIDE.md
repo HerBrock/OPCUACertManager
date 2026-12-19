@@ -77,7 +77,7 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 ## Crear un proyecto y su CA
 
 1. Hacer clic en **Crear proyecto nuevo**, escribir el **Nombre del proyecto** (sin `\ / : * ? " < > |`) y escribir o elegir (**Examinar...**) la **Carpeta padre**. La carpeta del proyecto es `<carpeta padre>\<nombre del proyecto>`. **Crear proyecto** queda desactivado hasta que los dos campos sean válidos.
-2. Se abre el diálogo de la CA. Tiene dos secciones; un clic en el título de una sección la pliega o la despliega. Una sección plegada muestra un resumen de una línea con sus valores.
+2. Se abre el diálogo de la CA. Tiene dos secciones; un clic en el título de una sección (− abierta, + plegada), o llegar a él con Tab y pulsar Espacio o Intro, la pliega o la despliega. Una sección plegada muestra un resumen de una línea con sus valores.
 
 | Sección | Campo | Obligatorio | Notas |
 |---|---|---|---|

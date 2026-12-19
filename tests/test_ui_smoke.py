@@ -2,37 +2,12 @@
 
 from __future__ import annotations
 
-import contextlib
 import sys
 from pathlib import Path
 
 import pytest
 
 tk = pytest.importorskip("tkinter")
-
-
-@pytest.fixture
-def root():
-    try:
-        window = tk.Tk()
-    except tk.TclError as error:
-        pytest.skip(f"No display available: {error}")
-    window.withdraw()
-    yield window
-    with contextlib.suppress(tk.TclError):
-        window.destroy()
-
-
-@pytest.fixture
-def dialogs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple]]:
-    """Record message boxes instead of blocking on them."""
-    from tkinter import messagebox
-
-    shown: list[tuple[str, tuple]] = []
-    for name in ("showinfo", "showwarning", "showerror"):
-        monkeypatch.setattr(messagebox, name, lambda *args, _name=name, **kwargs: shown.append((_name, args)))
-    monkeypatch.setattr(messagebox, "askyesno", lambda *args, **kwargs: shown.append(("askyesno", args)) or True)
-    return shown
 
 
 def _set(entry, value: str) -> None:

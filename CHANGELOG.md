@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Form sections (Identity, Subject, Key and validity, Output) can be opened and closed with the keyboard: the header is now a button that Tab reaches and Space or Enter toggles; it still shows − when open and + when folded.
 - A failed write to `certificate_log.csv` (for example, open in Excel) no longer crashes a revocation, renewal, or creation, nor hides its result: the files and the CRL are the truth, the user is told the log will be repaired, and every project open now repairs the log from the certificate files and the CRL (`core/reconcile.py`). Batch rows report the failed log write as a warning.
 - Removed the unused `restrict_key_permissions` alias from `core/ca.py`.
 - Two renewals of the same certificate within one second no longer share an archive folder; the second one gets a numbered folder instead of overwriting the first.
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 
+- Dialog tests that fill in the fields and press OK: password (length, repeat), renewal (bad validity, options), deployment package, settings (save and failed save), new project and new CA dialogs, and the start screen's create and open flows. Shared `root` and `dialogs` fixtures moved to `tests/conftest.py`.
 - The revoked-client interoperability test can now fail: the CA, certificates, and server are set up outside the expected error, and only `BadCertificateRevoked` on connect counts as a pass.
 - Interoperability tests for the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies, 4096-bit keys, and a two-level CA.
 - Renewal tests for keeping the key while rebuilding the `.pfx`, and for the missing-key error.

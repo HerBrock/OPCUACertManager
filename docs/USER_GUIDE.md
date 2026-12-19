@@ -70,7 +70,7 @@ The manual is shown in the language selected in **Preferences**: English, or Spa
 ## Creating a project and its CA
 
 1. Click **Create New Project**, enter the **Project name** (no `\ / : * ? " < > |`), and type or choose (**Browse...**) the **Parent folder**. The project folder is `<parent folder>\<project name>`. **Create Project** stays disabled until both fields are valid.
-2. The CA dialog opens. It has two sections; click a section title to fold or unfold it. A folded section shows a one-line summary of its values.
+2. The CA dialog opens. It has two sections; click a section title (− open, + folded), or reach it with Tab and press Space or Enter, to fold or unfold it. A folded section shows a one-line summary of its values.
 
 | Section | Field | Required | Notes |
 |---|---|---|---|
