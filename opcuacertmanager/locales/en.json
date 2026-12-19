@@ -359,7 +359,7 @@
     "file_missing_title": "File Not Found",
     "file_missing": "The certificate file no longer exists:\n\n{path}",
     "revoke_title": "Revoke Certificate?",
-    "revoke_confirm": "Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.",
+    "revoke_confirm": "Revoke '{name}'?\n\nApplications that load the updated CRL will reject it. This cannot be undone.\n\nThe CRL has no expiry date that forces a refresh: devices keep accepting the certificate until you copy the new ca_crl.pem or ca_crl.crl to every one of them.",
     "revoke_failed": "Revocation Failed",
     "revoked": "Revoked {name}. Copy the new {file} to your OPC UA applications.",
     "export_failed": "Export Failed",

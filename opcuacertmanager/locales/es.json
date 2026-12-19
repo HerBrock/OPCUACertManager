@@ -359,7 +359,7 @@
     "file_missing_title": "Archivo no encontrado",
     "file_missing": "El archivo del certificado ya no existe:\n\n{path}",
     "revoke_title": "¿Revocar el certificado?",
-    "revoke_confirm": "¿Revocar «{name}»?\n\nLas aplicaciones que carguen la CRL actualizada lo van a rechazar. No se puede deshacer.",
+    "revoke_confirm": "¿Revocar «{name}»?\n\nLas aplicaciones que carguen la CRL actualizada lo van a rechazar. No se puede deshacer.\n\nLa CRL no tiene una fecha de caducidad que obligue a renovarla: los equipos siguen aceptando el certificado hasta que copies el nuevo ca_crl.pem o ca_crl.crl en cada uno de ellos.",
     "revoke_failed": "Error al revocar",
     "revoked": "{name} revocado. Copia el nuevo {file} a tus aplicaciones OPC UA.",
     "export_failed": "Error al exportar",

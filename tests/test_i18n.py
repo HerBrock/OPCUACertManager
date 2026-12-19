@@ -57,10 +57,23 @@ def test_every_key_used_in_the_code_exists() -> None:
     assert not missing, f"Keys missing from en.json: {missing}"
 
 
-def test_dynamic_keys_exist() -> None:
-    english = _locale("en")
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_every_screen_has_a_sidebar_title(language: str) -> None:
+    """Built from ``ui.views.__all__``, so a new screen cannot be left without a title."""
+    from opcuacertmanager.ui import views
+
+    texts = _locale(language)
+    keys = {getattr(views, name).title_key for name in views.__all__ if name != "View"} - {""}
+    keys |= {f"nav.{kind}" for kind in ("server", "client", "user")}  # CertificateView sets its own
+    missing = sorted(key for key in keys if key not in texts)
+    assert not missing, f"{language}: {missing}"
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_dynamic_keys_exist(language: str) -> None:
+    texts = _locale(language)
     for prefix, names in {
-        "nav": ("overview", "ca", "server", "client", "user", "batch", "log", "preferences"),
+        "nav": ("overview", "ca", "server", "client", "user", "csr", "batch", "inventory", "log", "preferences"),
         "kind": ("server", "client", "user"),
         "theme": ("system", "light", "dark"),
         "ca_state": ("missing", "unreadable", "valid_until", "expiring_until", "expired_until"),
@@ -68,11 +81,11 @@ def test_dynamic_keys_exist() -> None:
         "overview.count": ("server", "client", "user", "revoked"),
     }.items():
         for name in names:
-            assert f"{prefix}.{name}" in english, f"{prefix}.{name}"
+            assert f"{prefix}.{name}" in texts, f"{prefix}.{name}"
     for kind in ("server", "client", "user"):
         for name in ("title", "subtitle", "error_title"):
-            assert f"{kind}.{name}" in english
-        assert f"dialog.select_{kind}_folder" in english
+            assert f"{kind}.{name}" in texts
+        assert f"dialog.select_{kind}_folder" in texts
 
 
 def test_no_hard_coded_labels_in_the_interface() -> None:

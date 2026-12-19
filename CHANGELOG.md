@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tests
 
+- The help-topic and sidebar-title checks are built from `ui.views.__all__`, so they now cover the Sign Requests and Certificates screens, and run for Spanish too.
 - Dialog tests that fill in the fields and press OK: password (length, repeat), renewal (bad validity, options), deployment package, settings (save and failed save), new project and new CA dialogs, and the start screen's create and open flows. Shared `root` and `dialogs` fixtures moved to `tests/conftest.py`.
 - The revoked-client interoperability test can now fail: the CA, certificates, and server are set up outside the expected error, and only `BadCertificateRevoked` on connect counts as a pass.
 - Interoperability tests for the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies, 4096-bit keys, and a two-level CA.
@@ -28,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The revoke confirmation says that devices keep accepting a revoked certificate until the new CRL is copied to each of them (the CRL's next update is the CA expiry, by design).
+- CI: GitHub Actions pinned to full commit SHAs, and the Windows job now measures coverage with the same 75 % gate as Linux.
 - README: a **Download for Windows** link and a latest-release badge at the top, both pointing to the latest GitHub release.
 
 ## [1.0.0] - 2026-12-19
