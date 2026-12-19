@@ -53,7 +53,9 @@ flowchart LR
 
 ## Get started
 
-You need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
+**Download:** from version 1.0.0, every [GitHub release](https://github.com/HerBrock/OPCUACertManager/releases) has `OPCUACertManager-<version>-windows-x64.exe`. It is one file that needs no installation and no Python: download it and run it. Its SHA-256 checksum is attached next to it. The executable is not code-signed, so Windows SmartScreen may warn the first time; choose **More info → Run anyway** if the checksum matches.
+
+**From source:** you need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
 
 ```powershell
 git clone https://github.com/HerBrock/OPCUACertManager.git
@@ -64,7 +66,7 @@ pip install -r requirements.txt
 python -m opcuacertmanager
 ```
 
-The start screen lets you create your first project. Press **F1** at any time to open the manual. A Windows installer is planned (see the [roadmap](docs/ROADMAP.md)).
+The start screen lets you create your first project. Press **F1** at any time to open the manual.
 
 ## Documentation
 
@@ -80,7 +82,7 @@ The start screen lets you create your first project. Press **F1** at any time to
 
 ### Features
 
-- One Certificate Authority per project, created once and never replaced, so every certificate in a project chains to the same root.
+- One Certificate Authority per project, created once and never replaced, so every certificate in a project chains to the same root; optionally two levels, a root CA that signs an intermediate CA.
 - OPC UA application certificates for servers and clients: exactly one ApplicationUri, host names and IP addresses in the Subject Alternative Name, server and client Extended Key Usages, and key identifiers.
 - OPC UA user certificates, to log in to a server with a certificate instead of a user name and password.
 - Signing of certificate requests (CSR) from devices that keep their private key.

@@ -308,3 +308,141 @@ def test_sign_requests_screen(root, dialogs, project: Path, ca_folder: Path, tmp
     assert view.last_result and view.last_result["success"], view.last_result
     assert (project / "certs" / "user" / "plc-7.pem").is_file()
     assert app.navigator.items["user"].badge == "1"
+
+
+def test_create_two_level_ca_from_ca_screen(root, dialogs, project: Path) -> None:
+    from tkinter import ttk
+
+    from opcuacertmanager.core.project_manager import get_certificate_log
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    ca = app.views["ca"]
+    ca.ca_form.protect_key.set(False)
+    ca.ca_form.two_level.set(True)
+    _set(ca.ca_form.common_name, "Plant CA")
+    ca.create_ca()
+    app.context.wait_for_tasks()
+    root.update()
+    assert (project / "certs" / "ca" / "root" / "root_ca_cert.pem").is_file()
+
+    def labels(widget):
+        for child in widget.winfo_children():
+            if isinstance(child, ttk.Label):
+                yield str(child.cget("text"))
+            yield from labels(child)
+
+    texts = list(labels(ca.body))
+    assert any("CN=Plant CA Root" in text for text in texts), texts
+    assert any(text == "ca_chain.pem" for text in texts)
+    names = [entry["certificate_name"] for entry in get_certificate_log(project)]
+    assert names[-2:] == ["root_ca_cert", "ca_cert"]
+
+
+def test_certificates_screen_warns_and_renews(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path
+) -> None:
+    from opcuacertmanager.core.inventory import certificates
+    from opcuacertmanager.core.project_manager import log_certificate
+    from opcuacertmanager.core.server_cert import create_server_certificate
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.ui.views import inventory_view
+
+    result = create_server_certificate(
+        project / "certs" / "server", ca_folder, common_name="plc-9", san_list=["URI:urn:plc-9:app"], validity_days=20
+    )
+    assert result["success"], result["error"]
+    log_certificate(
+        project, "server_cert", "server", result["cert_path"], result["expires_at"], result["subject"], "", "created"
+    )
+    app = CertApp(root, project)
+    assert "1 certificate(s) expire" in app.status.message.cget("text")
+    assert app.navigator.items["inventory"].badge == "1 !"
+
+    view = app.views["inventory"]
+    rows = view.tree.get_children()
+    assert len(rows) == 1
+    assert view.tree.item(rows[0], "tags") == ("expiring",)
+
+    class Options:
+        def __init__(self, *args) -> None:
+            self.result = {
+                "validity_days": 365,
+                "new_key": True,
+                "protect_key": False,
+                "rebuild_pfx": False,
+                "revoke_old": True,
+            }
+
+    monkeypatch.setattr(inventory_view, "RenewDialog", Options)
+    view.tree.selection_set(rows[0])
+    view.renew_selected()
+    app.context.wait_for_tasks()
+    assert app.status.message.cget("text").startswith("Renewed server_cert"), dialogs
+    records = certificates(project)
+    assert [r.status for r in records] == ["created"]
+    assert records[0].days_left() >= 364
+    assert app.navigator.items["inventory"].badge == ""
+    assert view.tree.item(view.tree.get_children()[0], "tags") == ("valid",)
+    assert (project / "certs" / "server" / "archive").is_dir()
+
+
+def test_renew_dialog_builds(root, project: Path, ca_folder: Path) -> None:
+    from opcuacertmanager.core.inventory import CertificateRecord
+    from opcuacertmanager.core.renewal import renewal_info
+    from opcuacertmanager.core.user_cert import create_user_certificate
+    from opcuacertmanager.ui.views.inventory_view import RenewDialog
+
+    result = create_user_certificate(project / "certs" / "user", ca_folder)
+    record = CertificateRecord("user_cert", "user", result["cert_path"], "created", None, "", "")
+    root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+    assert RenewDialog(root, record, renewal_info(result["cert_path"])).result is None
+
+
+def test_product_preset_fills_the_form_and_package_is_saved(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path, tmp_path: Path
+) -> None:
+    import zipfile
+
+    from opcuacertmanager.core.presets import PRESETS
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.ui.views import inventory_view
+
+    app = CertApp(root, project)
+    server = app.views["server"]
+    _set(server.common_name, "flexy")
+    server._follow_cn()
+    server.product.set("Ewon Flexy, OPC UA server")
+    assert server.app_uri.get() == "urn:localhost:ewon:ewontags"
+    assert (server.format.get(), server.extension.get()) == ("DER", ".der")
+    _set(server.common_name, "flexy-2")
+    server._follow_cn()
+    assert server.app_uri.get() == "urn:localhost:ewon:ewontags"  # a fixed URI does not follow the CN
+    server.product.set("Generic (no preset)")
+    assert server.app_uri.get() == "urn:flexy-2:opcua"
+    server.product.set("Ewon Flexy, OPC UA server")
+    server.create()
+    app.context.wait_for_tasks()
+    assert server.last_result and server.last_result["success"], dialogs
+
+    view = app.views["inventory"]
+    view.refresh()
+    view.tree.selection_set(view.tree.get_children()[0])
+    monkeypatch.setattr(
+        inventory_view, "PackageDialog", lambda *args: type("D", (), {"result": PRESETS["ewon_server"]})()
+    )
+    target = tmp_path / "flexy.zip"
+    monkeypatch.setattr(inventory_view.filedialog, "asksaveasfilename", lambda **kwargs: str(target))
+    view.export_package()
+    with zipfile.ZipFile(target) as archive:
+        assert "own/flexy-2.der" in archive.namelist()
+        assert "urn:localhost:ewon:ewontags" in archive.read("README.txt").decode("utf-8-sig")
+    assert app.status.message.cget("text").startswith("Deployment package saved")
+
+
+def test_package_dialog_builds(root) -> None:
+    from opcuacertmanager.core.presets import presets_for
+    from opcuacertmanager.ui.views.inventory_view import PackageDialog
+
+    root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
+    assert PackageDialog(root, "flexy", presets_for("server")).result is None

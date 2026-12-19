@@ -46,6 +46,7 @@
     "user": "Usuarios",
     "csr": "Firmar solicitudes",
     "batch": "Lotes",
+    "inventory": "Certificados",
     "log": "Registro de certificados",
     "needs_ca": "Primero crea la CA del proyecto.",
     "preferences": "Preferencias"
@@ -103,7 +104,11 @@
     "save_sample_csv": "Guardar CSV de ejemplo...",
     "start_batch": "Generar el lote",
     "suggest_uri": "Sugerir desde el Common Name",
-    "user_manual": "Manual de usuario (F1)"
+    "user_manual": "Manual de usuario (F1)",
+    "renew": "Renovar...",
+    "renew_now": "Renovar",
+    "deployment_package": "Paquete de despliegue...",
+    "save": "Guardar"
   },
   "section": {
     "identity": "Identidad",
@@ -129,10 +134,12 @@
     "parent_folder": "Carpeta padre",
     "project_name": "Nombre del proyecto",
     "protect_ca_key": "Proteger la clave privada de la CA con contraseña (recomendado)",
+    "two_level_ca": "Dos niveles: una CA raíz firma una CA intermedia, que emite los certificados",
     "protect_key": "Proteger la clave privada con contraseña",
     "state": "Provincia / Estado",
     "user_name": "Nombre de usuario (CN)",
-    "validity_days": "Validez (días)"
+    "validity_days": "Validez (días)",
+    "product": "Producto:"
   },
   "hint": {
     "endpoint": "Los nombres de host y las IP deben coincidir con la URL del endpoint que usan los clientes, por ejemplo opc.tcp://servidor.local:4840. Separa varios valores con comas.",
@@ -194,7 +201,11 @@
       "valid": "Validez",
       "key": "Clave",
       "crl": "Lista de revocación",
-      "folder": "Carpeta"
+      "folder": "Carpeta",
+      "root": "CA raíz",
+      "root_valid": "Validez de la raíz",
+      "root_key": "Clave de la raíz",
+      "chain": "Cadena"
     },
     "valid_range": "del {start} al {end}",
     "key_protected": "protegida con contraseña",
@@ -203,6 +214,9 @@
     "crl_missing": "no existe. Haz clic en Crear CRL para publicar una.",
     "unreadable": "No se puede leer la CA de {folder}: {error}",
     "install_hint": "Instala ca_cert.pem y ca_crl.pem (o .crl) en la lista de emisores de confianza de cada aplicación OPC UA.",
+    "root_key_here": "{file}, en la carpeta root. Llévala a un almacenamiento sin conexión; solo hace falta para volver a firmar la CRL de la raíz.",
+    "root_key_offline": "no está en la carpeta root (guardada sin conexión)",
+    "install_hint_two": "Instala root/root_ca_cert.pem como certificado de confianza, ca_cert.pem (o ca_chain.pem) como emisor, y las dos CRL (ca_crl y root/root_ca_crl) en cada aplicación OPC UA.",
     "exists_title": "La CA ya existe",
     "exists_message": "La CA no se puede cambiar ni volver a crear.",
     "creating": "Creando la CA (clave {algorithm})...",
@@ -284,7 +298,8 @@
     "copied": "Copiado: {path}",
     "defaults_saved": "Sujeto guardado como valores por defecto del proyecto.",
     "settings_saved": "Configuración guardada.",
-    "no_ca": "Este proyecto todavía no tiene CA. Créala para emitir certificados."
+    "no_ca": "Este proyecto todavía no tiene CA. Créala para emitir certificados.",
+    "expiring": "{count} certificado(s) vencen en {days} días o ya vencieron. Mira Certificados."
   },
   "batch": {
     "title": "Certificados por lotes",
@@ -292,7 +307,7 @@
     "default_type": "Tipo por defecto",
     "output_folder": "Carpeta de salida",
     "csv_file": "Archivo CSV",
-    "hint": "Columnas: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server o client) es opcional; las filas sin tipo usan el tipo por defecto y la carpeta de salida.",
+    "hint": "Columnas: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server, client o user) es opcional; las filas sin tipo usan el tipo por defecto y la carpeta de salida.",
     "col": {
       "name": "Nombre",
       "type": "Tipo",
@@ -397,5 +412,69 @@
     "unexpected": "Error inesperado: {error}",
     "ca_missing_title": "No hay CA",
     "ca_missing": "Primero crea la Autoridad Certificante."
+  },
+  "inventory": {
+    "title": "Certificados",
+    "subtitle": "Todos los certificados del proyecto con su estado actual. Los que vencen en {days} días se muestran en naranja; renuévalos antes de que venzan.",
+    "show_inactive": "Mostrar revocados y eliminados",
+    "col": {
+      "state": "Estado"
+    },
+    "state": {
+      "valid": "Válido, quedan {days} días",
+      "expiring": "Vence en {days} días",
+      "expired": "Vencido",
+      "revoked": "Revocado",
+      "deleted": "Eliminado"
+    }
+  },
+  "renew": {
+    "title": "Renovar {name}",
+    "title_short": "Renovar",
+    "details": "Vence el {date}. Clave: {key_name}.",
+    "validity": "Validez (días):",
+    "new_key": "Generar un par de claves nuevo (recomendado)",
+    "no_key": "No hay clave privada junto a este certificado (se firmó a partir de una solicitud de un equipo), así que se vuelve a firmar la misma clave pública.",
+    "protect_key": "Proteger la nueva clave privada con contraseña",
+    "rebuild_pfx": "Volver a crear el archivo .pfx",
+    "revoke_old": "Revocar el certificado anterior",
+    "hint": "El certificado nuevo conserva el sujeto, el ApplicationUri, los nombres de host y las direcciones IP, y reemplaza los archivos en el mismo lugar; los archivos anteriores se mueven a la carpeta archive. Vuelve a instalarlo en la aplicación y en las listas de confianza de sus pares.",
+    "bad_validity": "Escribe la validez como un número entero de días mayor que cero.",
+    "not_active_title": "No se puede renovar",
+    "not_active": "Solo se pueden renovar certificados que no estén revocados ni eliminados.",
+    "existing_key_prompt": "Escribe la contraseña de {name} para crear el archivo .pfx.",
+    "working": "Renovando {name}...",
+    "done": "{name} renovado, válido hasta el {date}.",
+    "archived": "Archivos anteriores movidos a {path}",
+    "failed": "El certificado no se renovó: {error}",
+    "failed_title": "Error al renovar"
+  },
+  "preset": {
+    "generic": "Genérico (sin preset)",
+    "ewon_server": "Ewon Flexy, servidor OPC UA",
+    "ewon_client": "Ewon Flexy, cliente OPC UA (IO server)",
+    "kepware_server": "Kepware KEPServerEX, servidor OPC UA",
+    "ignition_server": "Ignition, servidor OPC UA",
+    "uaexpert_client": "UaExpert, cliente OPC UA"
+  },
+  "package": {
+    "title": "Paquete de despliegue de {name}",
+    "hint": "El archivo ZIP contiene el certificado, su clave privada y el .pfx (si están en el proyecto), los certificados de la CA, las CRL y un README.txt con los pasos de instalación, en las carpetas que usa el producto.",
+    "save_title": "Guardar paquete de despliegue",
+    "zip_files": "Archivos ZIP",
+    "done": "Paquete de despliegue guardado: {path}",
+    "failed": "No se creó el paquete de despliegue: {error}",
+    "failed_title": "Error en el paquete",
+    "key_warning": "El paquete contiene una clave privada. Cópialo solo al equipo de destino y bórralo después.",
+    "readme": {
+      "header": "Paquete de despliegue para {product}\nCertificado: {name}\nCreado con OPC UA Certificate Manager.",
+      "generic": "Las carpetas siguen la estructura habitual de una PKI OPC UA:\n- own/certs: el certificado de la aplicación ({cert}.der)\n- own/private: su clave privada, si está en el proyecto\n- trusted/certs: los certificados de la CA; confiar en ellos para que la aplicación acepte todos los certificados de esta CA\n- trusted/crl: las listas de revocación; la mayoría de las pilas OPC UA las necesitan\n\nCopiar cada carpeta a la carpeta correspondiente de la PKI de la aplicación y reiniciarla.",
+      "ewon_server": "Ewon Flexy como servidor OPC UA (firmware 13.1s0 o posterior).\nApplicationUri del certificado: {uri}\n\n1. Subir own/{cert}.der y own/{cert}_key.pem al almacén \"own\" del servidor (interfaz web o FTP a /usr), reemplazando los archivos autofirmados.\n2. Subir trusted/ca_cert.der y los archivos de CRL al almacén \"trusted\".\n3. Reiniciar el Flexy.\n4. En cada cliente OPC UA, confiar en el certificado de la CA y conectar con Basic256Sha256, Sign & Encrypt.",
+      "ewon_client": "Ewon Flexy como cliente OPC UA (IO server, firmware 13.1s0 o posterior).\nApplicationUri del certificado: {uri}\n\n1. Subir own/{cert}.der y own/{cert}_key.pem al almacén \"own\" del cliente en /usr/pki_cli.\n2. Subir trusted/ca_cert.der y los archivos de CRL al almacén \"trusted\" en /usr/pki_cli.\n3. En el servidor OPC UA al que se conecta el Flexy, confiar en el mismo certificado de CA.",
+      "kepware_server": "Kepware KEPServerEX como servidor OPC UA.\n\n1. Abrir el OPC UA Configuration Manager (clic derecho en el icono de Administration).\n2. Pestaña Instance Certificates: importar instance/{cert}.der e instance/{cert}_key.pem (o el .pfx, si lo hay).\n3. Pestaña Trusted Clients: importar trusted/ca_cert.der para aceptar todos los certificados de cliente de esta CA.\n4. Reiniciar el runtime.",
+      "ignition_server": "Ignition como servidor OPC UA.\n\n1. En la página web del Gateway abrir Config > OPC UA > Security.\n2. Subir trusted/ca_cert.pem en la pestaña Server, para que el servidor de Ignition confíe en todos los clientes de esta CA.\n3. Para reemplazar el certificado propio del servidor de Ignition, usar server/{cert}.pem con su clave o el .pfx, según la documentación de tu versión de Ignition, y reiniciar el módulo OPC UA.",
+      "uaexpert_client": "UaExpert como cliente OPC UA.\n\n1. En UaExpert abrir Settings > Manage Certificates > Open Certificate Location.\n2. Copiar own/certs/{cert}.der a own/certs y own/private/{cert}_key.pem a own/private, con los nombres de archivo del certificado actual de UaExpert (la clave no debe tener contraseña).\n3. Copiar trusted/certs y trusted/crl a las carpetas correspondientes.\n4. Reiniciar UaExpert.",
+      "footer": "Después de cada revocación, volver a copiar la CRL nueva a la aplicación. Borrar este paquete una vez instalados los archivos: puede contener una clave privada."
+    }
   }
 }

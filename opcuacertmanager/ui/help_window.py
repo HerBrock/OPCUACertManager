@@ -31,6 +31,22 @@ from opcuacertmanager.utils.help_docs import (
 IMAGE_MAX_WIDTH = 760
 
 
+def image_scale(width: int, max_width: int) -> tuple[int, int]:
+    """Return ``(zoom, subsample)`` for the largest size up to ``max_width``.
+
+    Tk can only scale a picture by whole numbers, so a ratio such as 2/3 is
+    a zoom by 2 followed by a subsample by 3: much sharper than halving it.
+    """
+    if width <= max_width:
+        return 1, 1
+    best = (1, -(-width // max_width))
+    for subsample in range(2, 6):
+        for zoom in range(1, subsample):
+            if width * zoom // subsample <= max_width and zoom / subsample > best[0] / best[1]:
+                best = (zoom, subsample)
+    return best
+
+
 class HelpWindow:
     """A window that shows the user manual from ``docs/``."""
 
@@ -358,19 +374,34 @@ class HelpWindow:
         folder = self.current.folder if self.current else docs_dir()
         path = (folder / source).resolve()
         try:
-            image = tk.PhotoImage(master=self.window, file=str(path))
+            full = tk.PhotoImage(master=self.window, file=str(path))
         except (tk.TclError, OSError):
             self.text.insert("end", f"[{alt or source}]\n\n", ("muted",))
             return
-        factor = max(1, -(-image.width() // IMAGE_MAX_WIDTH))
-        if factor > 1:
-            image = image.subsample(factor, factor)
+        zoom, subsample = image_scale(full.width(), IMAGE_MAX_WIDTH)
+        image = full.zoom(zoom, zoom).subsample(subsample, subsample) if subsample > 1 else full
         self._images.append(image)
-        self.text.image_create("end", image=image)
+        label = tk.Label(self.text, image=image, borderwidth=0, highlightthickness=0, background=self.colors["bg"])
+        if image is not full:  # a smaller copy: a click shows the picture at full size
+            self._images.append(full)
+            label.configure(cursor="hand2")
+            label.bind("<Button-1>", lambda _event: self._show_full_image(full, alt or source))
+        self.text.window_create("end", window=label)
         self.text.insert("end", "\n")
         if alt:
             self.text.insert("end", alt + "\n", ("muted",))
         self.text.insert("end", "\n")
+
+    def _show_full_image(self, image: tk.PhotoImage, title: str) -> None:
+        viewer = tk.Toplevel(self.window)
+        viewer.title(title)
+        viewer.transient(self.window)
+        label = tk.Label(viewer, image=image, borderwidth=0, cursor="hand2")
+        label.pack()
+        for widget in (viewer, label):
+            widget.bind("<Escape>", lambda _event: viewer.destroy())
+            widget.bind("<Button-1>", lambda _event: viewer.destroy())
+        viewer.focus_set()
 
     def _highlight(self, query: str) -> None:
         t = self.text

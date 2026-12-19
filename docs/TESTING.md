@@ -34,8 +34,11 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 | `openssl verify` of chains with the CRL | | | | manual | Checked for 0.3.0; automate in CI |
 | OPC UA secure session (`asyncua`, Basic256Sha256 SignAndEncrypt) and revoked-client rejection | | | | x | Covered |
 | CRL, revocation, PFX, encrypted keys | x | x | x | x | Covered |
-| ECC, user, intermediate CA certificates, CSR signing | x | x | x | x | Planned (0.6.0) |
-| Renew, expiry warnings, product profiles | x | x | x | x | Planned (1.0.0) |
+| ECC, user certificates, CSR signing | x | x | x | x | Covered (0.6.0) |
+| Two-level CA (root and intermediate) | x | x | x | x | Covered (1.0.0) |
+| Certificates screen, expiry warnings, renewal | x | x | x | | Covered (1.0.0) |
+| Product presets and deployment packages | x | x | x | | Covered (1.0.0); real devices by hand |
+| Windows executable (bundle contents, start-up, main window) | x | | x | x | Covered: `--self-test` in the release workflow and `tests/test_packaging.py` |
 
 ### Automated interoperability test
 

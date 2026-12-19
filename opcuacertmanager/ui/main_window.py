@@ -14,14 +14,23 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from typing import Any
 
-from opcuacertmanager.core.inventory import ca_status, certificates, counts
+from opcuacertmanager.core.inventory import CERT_WARNING_DAYS, ca_status, certificates, counts, expiring
 from opcuacertmanager.core.project_manager import load_project_config
 from opcuacertmanager.ui import dialogs, theme
 from opcuacertmanager.ui.context import CA_CHANGED, CA_CREATED, LOG_CHANGED, THEME_CHANGED, AppContext
 from opcuacertmanager.ui.help_window import open_help
 from opcuacertmanager.ui.menu_bar import AppMenus
 from opcuacertmanager.ui.navigation import Header, Sidebar
-from opcuacertmanager.ui.views import BatchView, CAView, CertificateView, CsrView, LogView, OverviewView, View
+from opcuacertmanager.ui.views import (
+    BatchView,
+    CAView,
+    CertificateView,
+    CsrView,
+    InventoryView,
+    LogView,
+    OverviewView,
+    View,
+)
 from opcuacertmanager.ui.widgets import ActivityLog, StatusBar
 from opcuacertmanager.utils.config import load_config
 from opcuacertmanager.utils.i18n import set_language, tr
@@ -90,6 +99,7 @@ class CertApp:
             CertificateView(self.context, content, "user"),
             CsrView(self.context, content),
             BatchView(self.context, content),
+            InventoryView(self.context, content),
             LogView(self.context, content),
         ):
             self.navigator.add(view)
@@ -114,6 +124,8 @@ class CertApp:
         self.navigator.select(start_view or ("overview" if has_ca else "ca"))
         if not has_ca:
             self.context.report(tr("status.no_ca"), "warning")
+        elif soon := expiring(certificates(self.project_path)):
+            self.context.report(tr("status.expiring", count=len(soon), days=CERT_WARNING_DAYS), "warning")
 
     @property
     def views(self) -> dict[str, View]:
@@ -130,9 +142,12 @@ class CertApp:
             if view.requires_ca:
                 self.navigator.set_enabled(view.key, has_ca, tr("nav.needs_ca"))
         self.header.show_ca(ca_status(self.project_path))
-        number = counts(certificates(self.project_path))
+        records = certificates(self.project_path)
+        number = counts(records)
         for kind in ("server", "client", "user"):
             self.navigator.set_badge(kind, str(number[kind]) if number[kind] else "")
+        soon = len(expiring(records))
+        self.navigator.set_badge("inventory", f"{soon} !" if soon else "")
 
     # ------------------------------------------------------------ status bar
     def _show_status(self, message: str, level: str, path: str | Path | None) -> None:
@@ -201,7 +216,8 @@ class CertApp:
 
     def _on_open_project(self, project_path: str | None = None) -> None:
         if project_path is None:
-            project_path = filedialog.askdirectory(title=tr("dialog.select_project"), parent=self.root)
+            # askdirectory returns "" or () when the dialog is cancelled.
+            project_path = filedialog.askdirectory(title=tr("dialog.select_project"), parent=self.root) or None
         if project_path:
             self.root.destroy()
             main(project_path)

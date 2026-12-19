@@ -16,12 +16,13 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 7. [Emitir un certificado de usuario](#issuing-a-user-certificate)
 8. [Firmar la solicitud de un equipo (CSR)](#signing-a-device-request-csr)
 9. [Emitir certificados por lotes](#issuing-certificates-in-batch)
-10. [Registro de certificados y revocación](#certificate-log-and-revocation)
-11. [Menús, preferencias y atajos](#menus-and-settings)
-12. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
-13. [Archivos que escribe la aplicación](#files-the-application-writes)
-14. [Solución de problemas](#troubleshooting)
-15. [Recomendaciones de seguridad](#security-recommendations)
+10. [Certificados, vencimientos y renovación](#certificates-expiry-and-renewal)
+11. [Registro de certificados y revocación](#certificate-log-and-revocation)
+12. [Menús, preferencias y atajos](#menus-and-settings)
+13. [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products)
+14. [Archivos que escribe la aplicación](#files-the-application-writes)
+15. [Solución de problemas](#troubleshooting)
+16. [Recomendaciones de seguridad](#security-recommendations)
 
 <a id="concepts"></a>
 ## Conceptos
@@ -29,7 +30,7 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 | Término | Significado |
 |---|---|
 | Proyecto | Una carpeta con una CA, los certificados que emitió, la configuración del proyecto y el registro de certificados. |
-| CA (Autoridad Certificante) | El certificado raíz autofirmado del proyecto. Firma todos los certificados del proyecto. Se crea una sola vez y no se puede reemplazar. |
+| CA (Autoridad Certificante) | El certificado raíz autofirmado del proyecto. Firma todos los certificados del proyecto. Se crea una sola vez y no se puede reemplazar. Un proyecto también puede tener dos niveles: una CA raíz que solo firma una CA intermedia, que luego firma todos los certificados. |
 | Certificado de servidor | Identifica a un servidor OPC UA. También sirve cuando ese servidor se conecta a otros servidores (Extended Key Usage serverAuth y clientAuth). |
 | Certificado de cliente | Identifica a un cliente OPC UA, como un HMI, un SCADA o UaExpert (Extended Key Usage clientAuth). |
 | Certificado de usuario | Identifica a una persona o cuenta de servicio que inicia sesión en un servidor OPC UA con un certificado en lugar de usuario y contraseña. No lleva ApplicationUri. |
@@ -42,7 +43,9 @@ Esta es la traducción al español de la [guía en inglés](../USER_GUIDE.md). L
 <a id="starting-the-application"></a>
 ## Iniciar la aplicación
 
-Desde la carpeta del repositorio, ejecutar `python -m opcuacertmanager`. La pantalla de inicio ofrece:
+![La pantalla de inicio con un proyecto reciente](../images/manual/es/start.png)
+
+Ejecutar `OPCUACertManager-<versión>-windows-x64.exe` de la release de GitHub (no hace falta instalarlo) o, desde la carpeta del repositorio, `python -m opcuacertmanager`. Para abrir un proyecto directamente, pasar su carpeta como primer argumento, por ejemplo en un acceso directo de Windows: `OPCUACertManager.exe C:\Proyectos\PlantaA`. Si no, la pantalla de inicio ofrece:
 
 - **Crear proyecto nuevo**: pide un nombre y una carpeta padre, crea el proyecto y después pide crear la CA.
 - **Abrir proyecto existente**: abre una carpeta que contiene un proyecto.
@@ -51,6 +54,8 @@ Desde la carpeta del repositorio, ejecutar `python -m opcuacertmanager`. La pant
 
 <a id="getting-help"></a>
 ## Obtener ayuda
+
+![La ventana de ayuda, abierta en la sección de lotes](../images/manual/es/help.png)
 
 Este manual está incluido en la aplicación. Se abre con **F1**, con **Ayuda → Ayuda de esta pantalla** o **Ayuda → Manual de usuario**, arriba a la derecha de la ventana principal, o con **Manual de usuario (F1)** en la pantalla de inicio.
 
@@ -81,6 +86,7 @@ El manual se muestra en el idioma elegido en **Preferencias**: inglés o españo
 | Clave y validez | Validez (días) | Sí | 3650 por defecto (10 años). Todos los certificados deben vencer antes que la CA. |
 | Clave y validez | Clave | Sí | RSA de 2048, 3072 o 4096 bits, o una curva ECC (nistP256, nistP384, brainpoolP256r1, brainpoolP384r1). Todos los certificados del proyecto deberían usar el mismo tipo de clave que la CA; ver [Elegir el tipo de clave](#choosing-a-key-type). |
 | Clave y validez | Proteger la clave privada de la CA con contraseña | Recomendado (activado por defecto) | Después de **Crear CA** se elige una contraseña de al menos 8 caracteres. La aplicación la pide una vez por sesión, la primera vez que firma. No se puede recuperar. |
+| Clave y validez | Dos niveles | No (desactivado por defecto) | Una CA raíz firma una CA intermedia, que emite los certificados. Ver [CA de dos niveles](#two-level-ca). |
 
 3. Hacer clic en **Crear CA** (o pulsar Intro). Una clave RSA de 4096 bits puede tardar unos segundos; una barra en movimiento muestra el trabajo y la ventana sigue respondiendo. El certificado de la CA, su clave y una lista de revocación vacía se escriben en `certs\ca`, y se abre la ventana principal.
 
@@ -88,22 +94,42 @@ Los campos se comprueban mientras escribes: un valor incorrecto lleva una marca 
 
 Si se cancela el diálogo de la CA, el proyecto se crea igual, sin CA. Al abrirlo más tarde, la ventana principal muestra la pantalla CA con el mismo formulario, y Servidores, Clientes, Usuarios, Firmar solicitudes y Lotes quedan desactivados hasta que la CA exista.
 
+<a id="two-level-ca"></a>
+### CA de dos niveles (raíz e intermedia)
+
+Por defecto la CA del proyecto es una sola CA autofirmada que firma todos los certificados. Marcar **Dos niveles: una CA raíz firma una CA intermedia, que emite los certificados** crea en cambio una jerarquía:
+
+| CA | Archivos | Firma | Validez |
+|---|---|---|---|
+| CA raíz | `certs\ca\root\root_ca_cert.pem`, `root_ca_key.pem`, `root_ca_crl.pem`, `root_ca_crl.crl` | Solo la CA intermedia y su propia CRL | El doble de la validez indicada |
+| CA intermedia | `certs\ca\ca_cert.pem`, `ca_key.pem`, `ca_crl.pem`, `ca_crl.crl` y `ca_chain.pem` (intermedia + raíz) | Todos los certificados del proyecto | La validez indicada |
+
+Las dos CA usan el mismo sujeto, tipo de clave y contraseña; el Common Name de la raíz termina en " Root". Todo lo demás funciona igual que con una sola CA: la CA intermedia es "la CA" de las pantallas Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados, y los archivos `.pfx` incluyen los dos certificados de CA.
+
+Para qué sirven dos niveles: la clave de la raíz solo hace falta para volver a firmar la CRL de la raíz, así que después de crear el proyecto se puede llevar `root_ca_key.pem` a un almacenamiento sin conexión (un pendrive en una caja fuerte). Si alguna vez se pierde o se expone la clave intermedia, los productos de la planta siguen confiando en la raíz. **Volver a firmar la CRL** también firma la CRL de la raíz mientras su clave esté en la carpeta `root`.
+
+Para instalar una cadena de dos niveles en un producto OPC UA: confiar en `root_ca_cert.pem`, agregar `ca_cert.pem` a los emisores de confianza (o a la lista de emisores) e instalar las dos CRL. Los productos que solo aceptan un archivo de CA normalmente pueden importar `ca_chain.pem`.
+
+La elección se hace al crear el proyecto y no se puede cambiar, como el resto de la CA. Los proyectos creados antes de la versión 0.6.0 tienen una sola CA.
+
 <a id="the-main-window"></a>
 ## La ventana principal
 
 | Parte | Contenido |
 |---|---|
 | Cabecera (arriba) | El nombre del proyecto, el nombre de la CA y su estado (válida hasta una fecha, vence pronto, vencida o todavía no creada) y, a la derecha, el menú **Ayuda**. |
-| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes y Registro de certificados. Servidores, Clientes y Usuarios muestran cuántos certificados de cada tipo están en uso. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
+| Barra lateral (izquierda) | Las pantallas: Resumen, CA, Servidores, Clientes, Usuarios, Firmar solicitudes, Lotes, Certificados y Registro de certificados. Servidores, Clientes y Usuarios muestran cuántos certificados de cada tipo están en uso; Certificados, cuántos vencen dentro de 60 días. Al pie, **Archivo** abre el menú del proyecto (nuevo, abrir, recientes, salir) y **Preferencias** la configuración del tema y del idioma. |
 | Pantalla (centro) | La pantalla elegida en la barra lateral. Se desplaza cuando la ventana es pequeña. |
 | Barra de estado (abajo) | El resultado de la última acción. Después de crear un certificado ofrece **Abrir carpeta** y **Copiar ruta**. Una barra en movimiento indica que hay trabajo en segundo plano. **Registro de actividad** muestra u oculta el registro de esta sesión. |
 
 El **Registro de actividad** lista lo que pasó en esta sesión: proyecto cargado, certificados creados, avisos y errores. Se abre solo cuando hay un error. **Limpiar registro** lo vacía; no cambia el registro de certificados del proyecto.
 
-Ctrl+1 a Ctrl+8 abren las pantallas en el orden de la barra lateral; las flechas Arriba y Abajo recorren la barra lateral cuando tiene el foco del teclado.
+Ctrl+1 a Ctrl+9 abren las pantallas en el orden de la barra lateral; las flechas Arriba y Abajo recorren la barra lateral cuando tiene el foco del teclado.
 
 <a id="overview"></a>
 ### Resumen
+
+![La pantalla Resumen de un proyecto con CA de dos niveles](../images/manual/es/overview.png)
 
 La primera pantalla de un proyecto con CA:
 
@@ -118,6 +144,8 @@ Las cantidades salen del registro de certificados: un certificado está en uso d
 <a id="ca-certificate-tab"></a>
 ### Pantalla CA
 
+![La pantalla CA](../images/manual/es/ca.png)
+
 Si el proyecto todavía no tiene CA, la pantalla muestra el mismo formulario que el diálogo de la CA (ver [Crear un proyecto y su CA](#creating-a-project-and-its-ca)) más una sección **Salida** con la carpeta de la CA, y un botón **Crear CA**. Cuando la CA existe, la pantalla muestra sus datos y el formulario ya no se puede usar.
 
 Con CA, la pantalla muestra su sujeto, las fechas de validez, el tipo de clave (por ejemplo `RSA 2048 bits` o `ECC nistP256`), si su clave está protegida con contraseña, la lista de revocación con la cantidad de certificados revocados y la carpeta de la CA.
@@ -127,6 +155,8 @@ Con CA, la pantalla muestra su sujeto, las fechas de validez, el tipo de clave (
 
 <a id="issuing-a-server-or-client-certificate"></a>
 ## Emitir un certificado de servidor o de cliente
+
+![La pantalla Servidores con el preset de Ewon Flexy](../images/manual/es/server.png)
 
 Las pantallas Servidores y Clientes tienen el mismo formulario, en cuatro secciones. Identidad está abierta; Sujeto, Clave y validez y Salida están plegadas y muestran un resumen de sus valores, así que la mayoría de los certificados solo necesitan la sección Identidad. Una sección con un valor incorrecto se abre sola.
 
@@ -141,6 +171,21 @@ Las pantallas Servidores y Clientes tienen el mismo formulario, en cuatro seccio
 | Direcciones IP | Recomendado | Las direcciones IPv4 o IPv6 que usan los clientes, separadas por comas: `192.168.1.100`. |
 
 Incluir todos los nombres y direcciones que los clientes usan en la URL del endpoint (`opc.tcp://<aquí>:4840`). Se aceptan las costumbres anteriores: los prefijos `DNS:` e `IP:` se quitan.
+
+<a id="product-presets"></a>
+### Presets por producto
+
+La lista **Producto** al principio de la sección Identidad completa el formulario con lo que espera un producto. **Genérico (sin preset)** no cambia nada.
+
+| Producto | Tipo | ApplicationUri | Clave y formato |
+|---|---|---|---|
+| Ewon Flexy, servidor OPC UA | Servidor | `urn:localhost:ewon:ewontags` (fijo) | RSA 2048, DER `.der`, clave sin contraseña |
+| Ewon Flexy, cliente OPC UA (IO server) | Cliente | `urn:HMS:IOServer:Client:C0` (fijo) | RSA 2048, DER `.der`, clave sin contraseña |
+| Kepware KEPServerEX, servidor OPC UA | Servidor | Sigue al Common Name; copiar el real del producto | RSA 2048, DER `.der` |
+| Ignition, servidor OPC UA | Servidor | Sigue al Common Name; copiar el real del producto | RSA 2048, PEM `.pem`, con `.pfx` |
+| UaExpert, cliente OPC UA | Cliente | Sigue al Common Name; copiar el que muestra UaExpert | RSA 2048, DER `.der`, clave sin contraseña |
+
+Un preset solo completa campos; cualquiera se puede cambiar después si la instalación lo necesita. Con una CA ECC la clave se mantiene en la curva de la CA. No se guarda nada con el certificado: el producto se vuelve a elegir al crear su [paquete de despliegue](#deployment-packages).
 
 <a id="subject"></a>
 ### Sujeto
@@ -200,6 +245,8 @@ Después de escribir, la aplicación vuelve a leer los archivos y comprueba la f
 <a id="issuing-a-user-certificate"></a>
 ## Emitir un certificado de usuario
 
+![La pantalla Usuarios](../images/manual/es/user.png)
+
 Un certificado de usuario identifica a una persona o a una cuenta de servicio, no a una aplicación. Un cliente OPC UA lo envía para iniciar sesión en un servidor (un `X509IdentityToken`), en lugar de usuario y contraseña. El certificado de aplicación del cliente sigue protegiendo la conexión; el certificado de usuario solo dice quién inició sesión. El servidor asocia el certificado a un usuario y sus roles, normalmente por su huella (thumbprint) o por su sujeto.
 
 La pantalla **Usuarios** tiene el mismo formulario que Servidores y Clientes, con una diferencia en la sección Identidad: solo pide el **Nombre de usuario (CN)**, el nombre que muestra el servidor, por ejemplo `operador1` o `servicio-mantenimiento`. Un certificado de usuario no lleva ApplicationUri, nombres de host ni IP. Las secciones Sujeto, Clave y validez y Salida son iguales; conviene completar la Organización.
@@ -218,6 +265,8 @@ No hay un tipo aparte para un certificado combinado de cliente y servidor: un ce
 
 <a id="signing-a-device-request-csr"></a>
 ## Firmar la solicitud de un equipo (CSR)
+
+![La pantalla Firmar solicitudes con la solicitud de un PLC cargada](../images/manual/es/csr.png)
 
 Algunos equipos crean su propio par de claves y solo exportan una solicitud de firma de certificado (CSR, PKCS#10): un archivo `.csr`, `.req`, `.p10`, `.pem` o `.der`. La clave privada nunca sale del equipo. La pantalla **Firmar solicitudes** firma esa solicitud con la CA del proyecto; después se importa el certificado (y el certificado de la CA y la CRL) en el equipo.
 
@@ -250,6 +299,8 @@ El modo por lotes crea muchos certificados de servidor, de cliente y de usuario 
 
 <a id="step-by-step"></a>
 ### Paso a paso
+
+![La pantalla Lotes después de Importar CSV, con cuatro filas listas](../images/manual/es/batch.png)
 
 1. Abrir la pantalla **Lotes**.
 2. Elegir el **Tipo por defecto** (servidor, cliente o usuario). Se aplica a las filas cuya columna `Type` está vacía y a todas las filas de un archivo sin columna `Type`.
@@ -310,6 +361,57 @@ Para agregar equipos más adelante, agregar filas al archivo y ejecutarlo de nue
 | "The certificate would outlive the CA" | Bajar `Validity days` para que el certificado termine antes que la CA. |
 | Excel cambió el archivo | Ver [Editar el archivo en Excel](BATCH_CSV.md#editing-the-file-in-excel). |
 
+<a id="certificates-expiry-and-renewal"></a>
+## Certificados, vencimientos y renovación
+
+![La pantalla Certificados, con un certificado a punto de vencer](../images/manual/es/certificates.png)
+
+La pantalla **Certificados** muestra una vez cada certificado de servidor, cliente y usuario del proyecto, con su estado actual, primero los que vencen antes. Se lee del registro de certificados: la fila más nueva de cada archivo de certificado decide su estado.
+
+| Estado | Significado |
+|---|---|
+| Válido, quedan *n* días | En uso y a más de 60 días del vencimiento. |
+| Vence en *n* días (naranja) | En uso y vence dentro de 60 días. Renovarlo ahora. |
+| Vencido (rojo) | En uso pero pasado su último día válido. Los pares OPC UA lo rechazan. |
+| Revocado, Eliminado | Ya no está en uso. Solo se ven con **Mostrar revocados y eliminados**. |
+
+Los avisos de vencimiento aparecen en tres lugares: la barra de estado al abrir un proyecto, el número junto a **Certificados** en la barra lateral y la lista "Vencen en los próximos 60 días" del Resumen. La CA tiene su propio aviso en la cabecera desde 180 días antes de vencer.
+
+| Botón | Acción |
+|---|---|
+| Renovar... | Emitir un certificado nuevo que reemplaza al seleccionado (doble clic en una fila hace lo mismo). |
+| Paquete de despliegue... | Guardar un archivo ZIP con el certificado, su clave, la CA, las CRL y los pasos de instalación para un producto (ver abajo). |
+| Revocar seleccionado... | Revocar el certificado seleccionado, como en la [pantalla Registro de certificados](#revoking-a-certificate). |
+| Abrir carpeta | Abrir la carpeta que contiene el certificado seleccionado. |
+
+<a id="deployment-packages"></a>
+### Paquetes de despliegue
+
+**Paquete de despliegue...** guarda un archivo ZIP con todo lo que necesita una aplicación, en las carpetas que usa su producto:
+
+- el certificado, en el formato del producto (se convierte si hace falta);
+- su clave privada y su `.pfx`, cuando están en el proyecto (un certificado firmado a partir de la solicitud de un equipo no los tiene);
+- el certificado de la CA (y el de la CA raíz con una CA de dos niveles) y las CRL;
+- `README.txt` con los pasos de instalación para ese producto, en el idioma de la interfaz.
+
+Elegir el producto, hacer clic en **Guardar** y elegir dónde guardar el archivo. El archivo ZIP no está cifrado: si la clave no tiene contraseña, cualquiera con el archivo puede usarla. Copiarlo solo al equipo de destino y borrarlo una vez instalados los archivos.
+
+<a id="renewing-a-certificate"></a>
+### Renovar un certificado
+
+1. Seleccionar el certificado y hacer clic en **Renovar...**.
+2. Revisar las opciones y hacer clic en **Renovar**:
+   - **Validez (días)**: la validez del certificado nuevo; por defecto, la que tenía el anterior. Tiene que terminar antes que la CA.
+   - **Generar un par de claves nuevo (recomendado)**: una clave privada nueva del mismo tipo y tamaño reemplaza `<nombre>_key.pem`. Sin esta opción se vuelve a firmar la clave pública anterior. Un certificado firmado a partir de la solicitud de un equipo (CSR) no tiene clave privada en el proyecto, así que siempre se renueva con su propia clave; el equipo sigue usando la suya.
+   - **Proteger la nueva clave privada con contraseña**: marcada cuando la clave anterior tenía contraseña.
+   - **Volver a crear el archivo .pfx**: marcada cuando el certificado anterior tenía un archivo `.pfx`. La aplicación pide su contraseña.
+   - **Revocar el certificado anterior**: agrega el certificado anterior a la CRL en el momento. Dejarla sin marcar para reemplazar certificados sin cortes: el anterior sigue válido hasta que vence, y se puede revocar más tarde desde el Registro de certificados.
+3. Escribir la contraseña de la CA y las contraseñas nuevas si se piden.
+
+El certificado nuevo conserva el sujeto, el ApplicationUri, los nombres de host, las direcciones IP y el Extended Key Usage del anterior, y recibe un número de serie nuevo y el perfil OPC UA actual. Se escribe con los mismos nombres de archivo y el mismo formato, así que la aplicación que usaba los archivos anteriores encuentra los nuevos en el mismo lugar. Antes, los archivos anteriores se mueven a `archive\<nombre>_<fecha>` en la misma carpeta. El registro de certificados recibe una fila `created` nueva (y una fila `revoked` para el certificado anterior cuando se revocó).
+
+Las aplicaciones OPC UA suelen confiar en cada certificado en sí, no solo en su CA. Después de renovar, instalar el certificado nuevo (y la clave nueva, si no se conservó) en la aplicación, y copiar el certificado nuevo a la lista de confianza de cada par que confiaba en el anterior. Ver [Instalar certificados en productos OPC UA](#installing-certificates-in-opc-ua-products).
+
 <a id="certificate-log-and-revocation"></a>
 ## Registro de certificados y revocación
 
@@ -322,6 +424,8 @@ La aplicación lleva dos registros:
 
 <a id="the-certificate-log-tab"></a>
 ### La pantalla Registro de certificados
+
+![La pantalla Registro de certificados con un certificado revocado](../images/manual/es/log.png)
 
 La lista muestra la historia de la más antigua a la más nueva, con la fila más nueva a la vista; las filas revocadas aparecen en rojo. **Ayuda → Ver registro** también abre esta pantalla.
 
@@ -366,6 +470,8 @@ La CA no se puede revocar a sí misma; para reemplazar una CA, crear un proyecto
 <a id="menus-and-settings"></a>
 ## Menús, preferencias y atajos
 
+![La ventana Preferencias](../images/manual/es/preferences.png)
+
 El menú **Archivo** se abre desde el pie de la barra lateral, justo encima de **Preferencias**, y el menú **Ayuda** desde el botón de la derecha de la cabecera. La ventana no tiene barra de menús clásica, así que toda ella sigue el tema claro u oscuro.
 
 | Menú | Opción | Atajo | Acción |
@@ -390,7 +496,7 @@ Otros atajos:
 
 | Tecla | Dónde | Acción |
 |---|---|---|
-| Ctrl+1 a Ctrl+8 | Ventana principal | Abren las pantallas en el orden de la barra lateral. |
+| Ctrl+1 a Ctrl+9 | Ventana principal | Abren las pantallas en el orden de la barra lateral. |
 | Intro | Un campo de un formulario | Crea el certificado (o la CA, o el proyecto). |
 | Ctrl+Mayús+O | Ventana principal | Abre la carpeta del último archivo mostrado en la barra de estado. |
 | F1 | En cualquier lugar | Abre el manual en la pantalla o el campo actual. |
@@ -398,7 +504,7 @@ Otros atajos:
 <a id="installing-certificates-in-opc-ua-products"></a>
 ## Instalar certificados en productos OPC UA
 
-Los pasos son los mismos en todos los productos; solo cambian los nombres de los menús y los formatos de archivo. Las rutas de menú de abajo salen de la documentación de cada producto y pueden variar entre versiones: ante la duda, seguir el manual del producto.
+Los pasos son los mismos en todos los productos; solo cambian los nombres de los menús y los formatos de archivo. Un [paquete de despliegue](#deployment-packages) pone los archivos de una aplicación en las carpetas correctas, con estos pasos en un README. Las rutas de menú de abajo salen de la documentación de cada producto y pueden variar entre versiones: ante la duda, seguir el manual del producto.
 
 <a id="general-procedure"></a>
 ### Procedimiento general
@@ -408,8 +514,8 @@ Para cada aplicación OPC UA (servidor o cliente):
 1. **Buscar su ApplicationUri** en la configuración OPC UA del producto, y los nombres de host y direcciones IP que se usan en las URL de endpoint (`opc.tcp://<host>:<puerto>`).
 2. **Emitir su certificado** en la pantalla Servidores o Clientes (o en un lote) con ese ApplicationUri, y elegir el formato que espera el producto (ver la tabla de abajo).
 3. **Instalar el certificado de instancia de la aplicación**: el certificado y su clave privada (`<nombre>.pem` + `<nombre>_key.pem`, o `<nombre>.pfx`), normalmente en el almacén "own" del producto. El producto puede necesitar un reinicio para usarlo.
-4. **Confiar en la CA**: agregar `ca_cert.pem` (o una copia DER) a los certificados de confianza o emisores de confianza del producto, para que acepte todos los certificados firmados por tu CA.
-5. **Instalar la CRL**: agregar `ca_crl.pem` o `ca_crl.crl` a la carpeta de CRL del producto. Muchas pilas OPC UA rechazan certificados firmados por una CA si falta la CRL del emisor ("revocation status unknown").
+4. **Confiar en la CA**: agregar `ca_cert.pem` (o una copia DER) a los certificados de confianza o emisores de confianza del producto, para que acepte todos los certificados firmados por tu CA. Con una [CA de dos niveles](#two-level-ca), confiar en `root\root_ca_cert.pem` y agregar `ca_cert.pem` como emisor.
+5. **Instalar la CRL**: agregar `ca_crl.pem` o `ca_crl.crl` a la carpeta de CRL del producto (con una CA de dos niveles, también `root\root_ca_crl.crl`). Muchas pilas OPC UA rechazan certificados firmados por una CA si falta la CRL del emisor ("revocation status unknown").
 6. **Conectar** con modo de seguridad Sign o SignAndEncrypt y política Basic256Sha256 (o más nueva). Si el otro extremo sigue rechazando la conexión, mirar su lista de certificados rechazados: el certificado que aparece ahí muestra lo que recibió.
 7. Después de cada revocación, volver a copiar la nueva CRL a todas las aplicaciones.
 
@@ -472,10 +578,12 @@ UaExpert es un cliente. Abrir **Settings → Manage Certificates** para ver su c
 ├── project_config.json         configuración del proyecto: carpetas y valores por defecto del sujeto
 ├── certificate_log.csv         registro de certificados (solo crece)
 └── certs\
-    ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl
+    ├── ca\        ca_cert.pem, ca_key.pem, ca_crl.pem, ca_crl.crl (dos niveles: también ca_chain.pem)
+    │   └── root\  solo dos niveles: root_ca_cert.pem, root_ca_key.pem, root_ca_crl.pem, root_ca_crl.crl
     ├── server\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     ├── client\    <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
     └── user\      <nombre>.pem|.cer|.crt|.der, <nombre>_key.pem, <nombre>.pfx (opcional)
+        (en cada carpeta de certificados: archive\<nombre>_<fecha>\ guarda los archivos reemplazados al renovar)
 
 %APPDATA%\OPCUACertManager\     (Linux: ~/.config/opcuacertmanager)
 ├── config.json                 configuración

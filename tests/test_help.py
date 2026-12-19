@@ -269,3 +269,24 @@ def test_f1_opens_topic_of_current_tab(root, project, ca_folder, monkeypatch):
     app.open_context_help()
     window = _open_windows[id(root.tk)]
     assert window.current.anchor == "issuing-certificates-in-batch"
+
+
+def test_image_scale_keeps_pictures_as_large_as_fit() -> None:
+    from opcuacertmanager.ui.help_window import image_scale
+
+    assert image_scale(700, 760) == (1, 1)
+    assert image_scale(1120, 760) == (2, 3)  # 746 px, sharper than halving to 560
+    zoom, subsample = image_scale(3000, 760)
+    assert 3000 * zoom // subsample <= 760
+
+
+def test_manual_images_exist() -> None:
+    import re
+
+    docs = Path(__file__).resolve().parent.parent / "docs"
+    pattern = re.compile(r"^!\[[^\]]*\]\(([^)]+)\)$", re.MULTILINE)
+    for manual in (docs / "USER_GUIDE.md", docs / "es" / "USER_GUIDE.md"):
+        sources = pattern.findall(manual.read_text(encoding="utf-8"))
+        assert sources, manual
+        for source in sources:
+            assert (manual.parent / source).is_file(), f"{manual.name}: {source} is missing"

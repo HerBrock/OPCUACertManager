@@ -46,6 +46,7 @@
     "user": "Users",
     "csr": "Sign Requests",
     "batch": "Batch",
+    "inventory": "Certificates",
     "log": "Certificate Log",
     "needs_ca": "Create the project CA first.",
     "preferences": "Preferences"
@@ -103,7 +104,11 @@
     "save_sample_csv": "Save Sample CSV...",
     "start_batch": "Start Batch Generation",
     "suggest_uri": "Suggest from Common Name",
-    "user_manual": "User Manual (F1)"
+    "user_manual": "User Manual (F1)",
+    "renew": "Renew...",
+    "renew_now": "Renew",
+    "deployment_package": "Deployment Package...",
+    "save": "Save"
   },
   "section": {
     "identity": "Identity",
@@ -129,10 +134,12 @@
     "parent_folder": "Parent folder",
     "project_name": "Project name",
     "protect_ca_key": "Protect the CA private key with a password (recommended)",
+    "two_level_ca": "Two levels: a root CA signs an intermediate CA, which issues the certificates",
     "protect_key": "Protect the private key with a password",
     "state": "State / Province",
     "user_name": "User name (CN)",
-    "validity_days": "Validity (days)"
+    "validity_days": "Validity (days)",
+    "product": "Product:"
   },
   "hint": {
     "endpoint": "Host names and IP addresses must match the endpoint URL that clients use, such as opc.tcp://server.local:4840. Separate several values with commas.",
@@ -194,7 +201,11 @@
       "valid": "Valid",
       "key": "Key",
       "crl": "Revocation list",
-      "folder": "Folder"
+      "folder": "Folder",
+      "root": "Root CA",
+      "root_valid": "Root valid",
+      "root_key": "Root key",
+      "chain": "Chain"
     },
     "valid_range": "{start} to {end}",
     "key_protected": "password-protected",
@@ -203,6 +214,9 @@
     "crl_missing": "missing. Click Create CRL to publish one.",
     "unreadable": "The CA in {folder} cannot be read: {error}",
     "install_hint": "Install ca_cert.pem and ca_crl.pem (or .crl) in the trusted issuers list of every OPC UA application.",
+    "root_key_here": "{file}, in the root folder. Move it to offline storage; it is only needed to re-sign the root CRL.",
+    "root_key_offline": "not in the root folder (kept offline)",
+    "install_hint_two": "Install root/root_ca_cert.pem as trusted, ca_cert.pem (or ca_chain.pem) as an issuer, and both CRLs (ca_crl and root/root_ca_crl) in every OPC UA application.",
     "exists_title": "CA Already Exists",
     "exists_message": "The CA cannot be changed or created again.",
     "creating": "Creating the CA ({algorithm} key)...",
@@ -284,7 +298,8 @@
     "copied": "Copied: {path}",
     "defaults_saved": "Subject saved as the project defaults.",
     "settings_saved": "Settings saved.",
-    "no_ca": "This project has no CA yet. Create it to issue certificates."
+    "no_ca": "This project has no CA yet. Create it to issue certificates.",
+    "expiring": "{count} certificate(s) expire within {days} days or have expired. See Certificates."
   },
   "batch": {
     "title": "Batch certificates",
@@ -292,7 +307,7 @@
     "default_type": "Default type",
     "output_folder": "Output folder",
     "csv_file": "CSV file",
-    "hint": "Columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server or client) is optional; empty rows use the default type and the output folder.",
+    "hint": "Columns: cert_name;Type;Country;State/Province;Locality;Organization;CN;SAN;Validity days;key size. Type (server, client, or user) is optional; empty rows use the default type and the output folder.",
     "col": {
       "name": "Name",
       "type": "Type",
@@ -397,5 +412,69 @@
     "unexpected": "Unexpected error: {error}",
     "ca_missing_title": "CA Not Found",
     "ca_missing": "Create the Certificate Authority first."
+  },
+  "inventory": {
+    "title": "Certificates",
+    "subtitle": "Every certificate of the project with its current state. Certificates that expire within {days} days are shown in orange; renew them before they expire.",
+    "show_inactive": "Show revoked and deleted",
+    "col": {
+      "state": "State"
+    },
+    "state": {
+      "valid": "Valid, {days} days left",
+      "expiring": "Expires in {days} days",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "deleted": "Deleted"
+    }
+  },
+  "renew": {
+    "title": "Renew {name}",
+    "title_short": "Renew",
+    "details": "Expires {date}. Key: {key_name}.",
+    "validity": "Validity (days):",
+    "new_key": "Generate a new key pair (recommended)",
+    "no_key": "There is no private key next to this certificate (it was signed from a device request), so the same public key is signed again.",
+    "protect_key": "Protect the new private key with a password",
+    "rebuild_pfx": "Create the .pfx file again",
+    "revoke_old": "Revoke the old certificate",
+    "hint": "The new certificate keeps the subject, ApplicationUri, host names, and IP addresses, and replaces the files in place; the old files are moved to the archive folder. Install it on the application and in the trust lists of its peers again.",
+    "bad_validity": "Enter the validity as a whole number of days greater than zero.",
+    "not_active_title": "Cannot Renew",
+    "not_active": "Only certificates that are not revoked or deleted can be renewed.",
+    "existing_key_prompt": "Type the password of {name} to create the .pfx file.",
+    "working": "Renewing {name}...",
+    "done": "Renewed {name}, valid until {date}.",
+    "archived": "Old files moved to {path}",
+    "failed": "The certificate was not renewed: {error}",
+    "failed_title": "Renewal Failed"
+  },
+  "preset": {
+    "generic": "Generic (no preset)",
+    "ewon_server": "Ewon Flexy, OPC UA server",
+    "ewon_client": "Ewon Flexy, OPC UA client (IO server)",
+    "kepware_server": "Kepware KEPServerEX, OPC UA server",
+    "ignition_server": "Ignition, OPC UA server",
+    "uaexpert_client": "UaExpert, OPC UA client"
+  },
+  "package": {
+    "title": "Deployment Package for {name}",
+    "hint": "The ZIP file holds the certificate, its private key and .pfx (if they are in the project), the CA certificates, the CRLs, and a README.txt with the install steps, in the folders the product uses.",
+    "save_title": "Save Deployment Package",
+    "zip_files": "ZIP files",
+    "done": "Deployment package saved: {path}",
+    "failed": "The deployment package was not created: {error}",
+    "failed_title": "Package Failed",
+    "key_warning": "The package contains a private key. Copy it only to the target device and delete it afterwards.",
+    "readme": {
+      "header": "Deployment package for {product}\nCertificate: {name}\nCreated with OPC UA Certificate Manager.",
+      "generic": "Folders follow the usual OPC UA PKI layout:\n- own/certs: the application certificate ({cert}.der)\n- own/private: its private key, if it is in the project\n- trusted/certs: the CA certificate(s); trust them so the application accepts every certificate of this CA\n- trusted/crl: the revocation lists; most OPC UA stacks need them\n\nCopy each folder to the matching folder of the application's PKI and restart the application.",
+      "ewon_server": "Ewon Flexy as OPC UA server (firmware 13.1s0 or later).\nApplicationUri in the certificate: {uri}\n\n1. Upload own/{cert}.der and own/{cert}_key.pem to the server's \"own\" certificate store (web interface or FTP to /usr), replacing the self-signed files.\n2. Upload trusted/ca_cert.der and the CRL files to the \"trusted\" store.\n3. Restart the Flexy.\n4. On each OPC UA client, trust the CA certificate and connect with Basic256Sha256, Sign & Encrypt.",
+      "ewon_client": "Ewon Flexy as OPC UA client (IO server, firmware 13.1s0 or later).\nApplicationUri in the certificate: {uri}\n\n1. Upload own/{cert}.der and own/{cert}_key.pem to the client's \"own\" store in /usr/pki_cli.\n2. Upload trusted/ca_cert.der and the CRL files to the \"trusted\" store in /usr/pki_cli.\n3. In the OPC UA server the Flexy connects to, trust the same CA certificate.",
+      "kepware_server": "Kepware KEPServerEX as OPC UA server.\n\n1. Open the OPC UA Configuration Manager (right-click the Administration icon).\n2. Instance Certificates tab: import instance/{cert}.der and instance/{cert}_key.pem (or the .pfx, if there is one).\n3. Trusted Clients tab: import trusted/ca_cert.der so that every client certificate of this CA is accepted.\n4. Restart the runtime.",
+      "ignition_server": "Ignition as OPC UA server.\n\n1. In the Gateway web page open Config > OPC UA > Security.\n2. Upload trusted/ca_cert.pem in the Server tab, so the Ignition server trusts every client of this CA.\n3. To replace Ignition's own server certificate, use server/{cert}.pem with its key or the .pfx, following the documentation of your Ignition version, and restart the OPC UA module.",
+      "uaexpert_client": "UaExpert as OPC UA client.\n\n1. In UaExpert open Settings > Manage Certificates > Open Certificate Location.\n2. Copy own/certs/{cert}.der to own/certs and own/private/{cert}_key.pem to own/private, using the file names of the existing UaExpert certificate (the key must have no password).\n3. Copy trusted/certs and trusted/crl into the matching folders.\n4. Restart UaExpert.",
+      "footer": "After every revocation, copy the new CRL to the application again. Delete this package once the files are installed: it may contain a private key."
+    }
   }
 }
