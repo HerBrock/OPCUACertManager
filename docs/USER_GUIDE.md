@@ -440,6 +440,8 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 
 `certificate_log.csv` in the project folder is a comma-separated file with the columns `timestamp, certificate_name, certificate_type, file_path, expires_at, subject, issuer, status`. Projects made with version 0.3.x or earlier had Spanish file and column names (`config_proyecto.json`, `registro_certificados.csv`); they are renamed automatically the first time the project is opened, and no row is changed. Open it or the exported copy in Excel or any spreadsheet. Do not edit it by hand while the application is open; to keep a record of a change, add it with the application.
 
+The log is history; the certificate files and the CRL are the truth. A certificate exists once its file is written, and it is revoked once its serial number is in `ca_crl.pem`. If the log cannot be written (most often because `certificate_log.csv` is open in Excel, which locks it on Windows), the certificate is still created, renewed, or revoked: the application says so and that the log will be repaired. Each time a project opens, the application compares every certificate file in the server, client, and user folders (archived files excluded) with the log and the CRL, and appends the missing rows: `revoked` for a certificate in the CRL, `created` for a file the log does not know or whose expiry changed (a renewal). Rows marked `deleted` are left alone. The activity log reports how many rows were added. The repair only goes from the files to the log, never the other way: the log can never un-revoke a certificate.
+
 <a id="menus-and-settings"></a>
 ## Menus, preferences, and shortcuts
 

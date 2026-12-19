@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A failed write to `certificate_log.csv` (for example, open in Excel) no longer crashes a revocation, renewal, or creation, nor hides its result: the files and the CRL are the truth, the user is told the log will be repaired, and every project open now repairs the log from the certificate files and the CRL (`core/reconcile.py`). Batch rows report the failed log write as a warning.
 - Removed the unused `restrict_key_permissions` alias from `core/ca.py`.
 - Two renewals of the same certificate within one second no longer share an archive folder; the second one gets a numbered folder instead of overwriting the first.
 - Type check with newer `mypy` releases (`askdirectory` can return an empty tuple).

@@ -446,3 +446,81 @@ def test_package_dialog_builds(root) -> None:
 
     root.after(50, lambda: [w.destroy() for w in root.winfo_children() if isinstance(w, tk.Toplevel)])
     assert PackageDialog(root, "flexy", presets_for("server")).result is None
+
+
+def test_revoke_survives_a_locked_log_and_is_repaired_on_reopen(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path
+) -> None:
+    from opcuacertmanager.core.ca import load_crl
+    from opcuacertmanager.core.inventory import certificates
+    from opcuacertmanager.ui import context as context_module
+    from opcuacertmanager.ui.main_window import CertApp
+
+    app = CertApp(root, project)
+    app.views["client"].create()
+    app.context.wait_for_tasks()
+    log = app.views["log"]
+    log.tree.selection_set(log.tree.get_children()[-1])
+
+    def locked(*args, **kwargs) -> None:
+        raise PermissionError("certificate_log.csv is open in Excel")
+
+    monkeypatch.setattr(context_module, "log_certificate", locked)
+    dialogs.clear()
+    assert log.revoke_selected() is not False
+    assert len(list(load_crl(ca_folder))) == 1  # the revocation itself happened
+    warnings = [args for kind, args in dialogs if kind == "showwarning"]
+    assert warnings and "could not be updated" in warnings[0][1], dialogs
+    assert [r.status for r in certificates(project)] == ["created"]
+
+    monkeypatch.undo()
+    CertApp(root, project)  # reopening the project repairs the log
+    assert [r.status for r in certificates(project)] == ["revoked"]
+
+
+def test_renewal_survives_a_locked_log_and_the_new_certificate_reappears(
+    root, dialogs, monkeypatch: pytest.MonkeyPatch, project: Path, ca_folder: Path
+) -> None:
+    from opcuacertmanager.core.inventory import certificates
+    from opcuacertmanager.core.project_manager import get_certificate_log, log_certificate
+    from opcuacertmanager.core.server_cert import create_server_certificate
+    from opcuacertmanager.ui import context as context_module
+    from opcuacertmanager.ui.main_window import CertApp
+    from opcuacertmanager.ui.views import inventory_view
+
+    result = create_server_certificate(
+        project / "certs" / "server", ca_folder, common_name="plc-9", san_list=["URI:urn:plc-9:app"], validity_days=20
+    )
+    log_certificate(
+        project, "server_cert", "server", result["cert_path"], result["expires_at"], result["subject"], "", "created"
+    )
+    app = CertApp(root, project)
+
+    class Options:
+        def __init__(self, *args) -> None:
+            self.result = {
+                "validity_days": 365,
+                "new_key": True,
+                "protect_key": False,
+                "rebuild_pfx": False,
+                "revoke_old": True,
+            }
+
+    def locked(*args, **kwargs) -> None:
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(inventory_view, "RenewDialog", Options)
+    monkeypatch.setattr(context_module, "log_certificate", locked)
+    view = app.views["inventory"]
+    view.tree.selection_set(view.tree.get_children()[0])
+    view.renew_selected()
+    app.context.wait_for_tasks()
+    assert any(kind == "showwarning" for kind, _ in dialogs), dialogs
+    rows_before = len(get_certificate_log(project))
+
+    monkeypatch.undo()
+    CertApp(root, project)
+    records = certificates(project)
+    assert [r.status for r in records] == ["created"]
+    assert records[0].days_left() >= 364  # the renewed certificate, not the old one
+    assert len(get_certificate_log(project)) == rows_before + 1

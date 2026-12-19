@@ -365,7 +365,15 @@
     "export_failed": "Error al exportar",
     "export_error": "No se pudo exportar el registro:\n\n{error}",
     "export_failed_log": "Error al exportar el registro: {error}",
-    "exported": "Registro exportado a {path}"
+    "exported": "Registro exportado a {path}",
+    "write_failed_title": "Registro de certificados sin actualizar",
+    "write_failed": "{done}, pero no se pudo actualizar el registro de certificados ({error}). Se reparará la próxima vez que se abra el proyecto. Si certificate_log.csv está abierto en otro programa, como Excel, ciérralo.",
+    "write_failed_default": "Los archivos se escribieron",
+    "done_revoked": "El certificado se revocó",
+    "done_renewed": "El certificado se renovó",
+    "done_created": "El certificado se creó",
+    "repaired": "Registro de certificados reparado a partir de los archivos: {count} fila(s) añadida(s).",
+    "repair_failed": "No se pudo reparar el registro de certificados ({error}). Cierra certificate_log.csv si otro programa lo tiene abierto y vuelve a abrir el proyecto."
   },
   "activity": {
     "title": "Registro de actividad",

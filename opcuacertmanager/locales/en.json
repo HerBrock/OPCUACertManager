@@ -365,7 +365,15 @@
     "export_failed": "Export Failed",
     "export_error": "The log could not be exported:\n\n{error}",
     "export_failed_log": "Log export failed: {error}",
-    "exported": "Log exported to {path}"
+    "exported": "Log exported to {path}",
+    "write_failed_title": "Certificate Log Not Updated",
+    "write_failed": "{done}, but the certificate log could not be updated ({error}). It will be repaired the next time the project opens. If certificate_log.csv is open in another program, such as Excel, close it.",
+    "write_failed_default": "The files were written",
+    "done_revoked": "The certificate was revoked",
+    "done_renewed": "The certificate was renewed",
+    "done_created": "The certificate was created",
+    "repaired": "Certificate log repaired from the files on disk: {count} row(s) added.",
+    "repair_failed": "The certificate log could not be repaired ({error}). Close certificate_log.csv if another program has it open, and reopen the project."
   },
   "activity": {
     "title": "Activity log",

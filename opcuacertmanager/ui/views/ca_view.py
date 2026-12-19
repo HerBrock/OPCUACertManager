@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import tkinter as tk
 from collections.abc import Callable
 from pathlib import Path
@@ -164,6 +165,12 @@ class CAForm:
 
 
 def log_new_ca(project_path: Path, result: dict[str, Any]) -> None:
+    """Record a new CA in the log; the CA state is read from its files, so a failed write is harmless."""
+    with contextlib.suppress(OSError):
+        _log_new_ca(project_path, result)
+
+
+def _log_new_ca(project_path: Path, result: dict[str, Any]) -> None:
     if result.get("root_cert_path"):
         log_certificate(
             project_path,

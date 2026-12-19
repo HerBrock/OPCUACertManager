@@ -17,7 +17,6 @@ from opcuacertmanager.core.ca import ca_key_type
 from opcuacertmanager.core.client_cert import create_client_certificate
 from opcuacertmanager.core.keys import is_ecc, key_label
 from opcuacertmanager.core.presets import GENERIC, Preset, presets_for
-from opcuacertmanager.core.project_manager import log_certificate
 from opcuacertmanager.core.server_cert import create_server_certificate
 from opcuacertmanager.core.user_cert import create_user_certificate
 from opcuacertmanager.ui import dialogs, theme
@@ -407,8 +406,7 @@ class CertificateView(View):
             self.context.report(tr("status.create_failed", error=error), "error")
             messagebox.showerror(tr(f"{self.kind}.error_title"), error, parent=self.root)
             return
-        log_certificate(
-            self.context.project_path,
+        self.context.record(
             Path(result["cert_path"]).stem,
             self.kind,
             result["cert_path"],
@@ -416,6 +414,7 @@ class CertificateView(View):
             result["subject"],
             result["issuer"],
             "created",
+            done=tr("log.done_created"),
         )
         created = [result["cert_path"], result["key_path"]] + ([result["pfx_path"]] if result.get("pfx_path") else [])
         names = ", ".join(Path(path).name for path in created)
