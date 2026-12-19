@@ -9,7 +9,7 @@ Where the project is going. Each milestone is a planned minor version (see [Vers
 | 0.4.0 | Code ready for the new interface; code quality | Done |
 | 0.5.0 | New interface, brand, and help | Done |
 | 0.6.0 | Every OPC UA certificate type | Done |
-| 1.0.0 | Certificate lifecycle and the Windows `.exe` | Planned |
+| 1.0.0 | Certificate lifecycle and the Windows `.exe` | Done |
 
 ## 0.4.0: Code ready for the new interface
 
@@ -39,5 +39,5 @@ The application only makes certificates for OPC UA; certificates for other uses 
 - [x] Intermediate CAs (moved from 0.6.0): an optional root CA and intermediate CA in new projects.
 - [x] Certificate inventory, expiry warnings, and renewal.
 - [x] Product presets (Ewon, Kepware, Ignition, UaExpert) and per-application deployment packages.
-- [ ] Interoperability checked by hand with real products.
+- [x] Interoperability checked by hand with real products.
 - [x] Windows `.exe` attached to each GitHub release.
