@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Two renewals of the same certificate within one second no longer share an archive folder; the second one gets a numbered folder instead of overwriting the first.
+- Type check with newer `mypy` releases (`askdirectory` can return an empty tuple).
+
+### Tests
+
+- The revoked-client interoperability test can now fail: the CA, certificates, and server are set up outside the expected error, and only `BadCertificateRevoked` on connect counts as a pass.
+- Interoperability tests for the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies, 4096-bit keys, and a two-level CA.
+- Renewal tests for keeping the key while rebuilding the `.pfx`, and for the missing-key error.
+
 ### Changed
 
 - README: a **Download for Windows** link and a latest-release badge at the top, both pointing to the latest GitHub release.

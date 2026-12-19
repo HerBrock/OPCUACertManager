@@ -42,7 +42,7 @@ Testing grows in four layers. Each feature in the table must be covered by at le
 
 ### Automated interoperability test
 
-`tests/test_interop.py` (marker `interop`) creates a CA, a server certificate, and a client certificate with the core API; starts an `asyncua` server that trusts the CA and its CRL; connects an `asyncua` client with `Basic256Sha256` `SignAndEncrypt`; and reads a node. A second test revokes the client certificate and checks that the server rejects it. Next steps: add the `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss` policies and 4096-bit keys.
+`tests/test_interop.py` (marker `interop`) creates a CA, a server certificate, and a client certificate with the core API; starts an `asyncua` server that trusts the CA and its CRL; connects an `asyncua` client with `SignAndEncrypt`; and reads a node. It runs with the `Basic256Sha256`, `Aes128_Sha256_RsaOaep`, and `Aes256_Sha256_RsaPss` policies, with 4096-bit keys, and with a two-level CA. A second test revokes the client certificate and expects exactly `BadCertificateRevoked` on connect; the setup runs outside that check, so a broken setup fails the test instead of passing it. ECC policies are not covered yet: `asyncua` does not support them.
 
 ### Manual release checklist
 
