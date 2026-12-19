@@ -13,6 +13,9 @@
 ![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
 ![Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-green)](LICENSE.txt)
+[![Latest release](https://img.shields.io/github/v/release/HerBrock/OPCUACertManager)](https://github.com/HerBrock/OPCUACertManager/releases/latest)
+
+**[⬇ Download for Windows](https://github.com/HerBrock/OPCUACertManager/releases/latest)** (one `.exe`, no installation needed)
 
 > [!NOTE]
 > This is a learning project. I use it to learn GitHub, Claude Code, VS Code, and Visual Studio while building a tool I need at work. Every suggestion is welcome: open an [issue](https://github.com/HerBrock/OPCUACertManager/issues) or a pull request.
@@ -53,7 +56,7 @@ flowchart LR
 
 ## Get started
 
-**Download:** from version 1.0.0, every [GitHub release](https://github.com/HerBrock/OPCUACertManager/releases) has `OPCUACertManager-<version>-windows-x64.exe`. It is one file that needs no installation and no Python: download it and run it. Its SHA-256 checksum is attached next to it. The executable is not code-signed, so Windows SmartScreen may warn the first time; choose **More info → Run anyway** if the checksum matches.
+**Download:** open the [latest release](https://github.com/HerBrock/OPCUACertManager/releases/latest) and download `OPCUACertManager-<version>-windows-x64.exe` from its **Assets**. It is one file that needs no installation and no Python: download it and run it. Its SHA-256 checksum is attached next to it (`Get-FileHash OPCUACertManager-<version>-windows-x64.exe` in PowerShell shows the value to compare). The executable is not code-signed, so Windows SmartScreen may warn the first time; choose **More info → Run anyway** if the checksum matches.
 
 **From source:** you need Windows and [Python 3.14](https://www.python.org/downloads/). In PowerShell:
 

@@ -38,6 +38,8 @@ How to use OPC UA Certificate Manager to create a project Certificate Authority 
 
 ## Starting the application
 
+![The start screen with a recent project](images/manual/en/start.png)
+
 Run `OPCUACertManager-<version>-windows-x64.exe` from the GitHub release (no installation needed), or, from the repository folder, `python -m opcuacertmanager`. To open a project directly, give its folder as the first argument, for example in a Windows shortcut: `OPCUACertManager.exe C:\Projects\PlantA`. Otherwise the start screen offers:
 
 - **Create New Project**: asks for a name and a parent folder, creates the project, then asks you to create the CA.
@@ -46,6 +48,8 @@ Run `OPCUACertManager-<version>-windows-x64.exe` from the GitHub release (no ins
 - **Recent projects**: the last 10 projects you opened, with an **Open** button each. Projects that no longer exist are removed from the list. **Refresh** reloads the list.
 
 ## Getting help
+
+![The help window, open at the batch section](images/manual/en/help.png)
 
 This manual is built into the application. Open it with **F1**, with **Help → Help for This Screen** or **Help → User Manual** at the top right of the main window, or with **User Manual (F1)** on the start screen.
 
@@ -116,6 +120,8 @@ Ctrl+1 to Ctrl+9 open the screens in sidebar order; the Up and Down keys move th
 
 ### Overview
 
+![The Overview screen of a project with a two-level CA](images/manual/en/overview.png)
+
 The first screen of a project with a CA:
 
 - the CA, its state, and the days until it expires (a warning colour from 180 days before);
@@ -129,6 +135,8 @@ The counts come from the certificate log: a certificate is in use from its `crea
 <a id="ca-certificate-tab"></a>
 ### CA screen
 
+![The CA screen](images/manual/en/ca.png)
+
 If the project has no CA yet, the screen shows the same form as the CA dialog (see [Creating a project and its CA](#creating-a-project-and-its-ca)) plus an **Output** section with the CA folder, and a **Create CA** button. Once the CA exists, the screen shows its details instead and the form cannot be used again.
 
 With a CA, the screen shows its subject, validity dates, key type (for example `RSA 2048 bits` or `ECC nistP256`), whether its key is password-protected, the revocation list with the number of revoked certificates, and the CA folder.
@@ -137,6 +145,8 @@ With a CA, the screen shows its subject, validity dates, key type (for example `
 - **Re-sign CRL** signs the revocation list again with the same entries. Projects created with version 0.2.x show **Create CRL** instead, which publishes their first list.
 
 ## Issuing a server or client certificate
+
+![The Servers screen with the Ewon Flexy preset](images/manual/en/server.png)
 
 The Servers and Clients screens have the same form, in four sections. Identity is open; Subject, Key and validity, and Output are folded and show a summary of their values, so most certificates only need the Identity section. A section with a wrong value opens by itself.
 
@@ -219,6 +229,8 @@ After writing, the application reads the files back and checks the signature, th
 
 ## Issuing a user certificate
 
+![The Users screen](images/manual/en/user.png)
+
 A user certificate identifies a person or a service account, not an application. An OPC UA client sends it to log in to a server (an `X509IdentityToken`), instead of a user name and password. The client's own application certificate still secures the connection; the user certificate only says who is logged in. The server maps the certificate to a user and its roles, usually by its thumbprint or its subject.
 
 The **Users** screen has the same form as the Servers and Clients screens, with one difference in the Identity section: it only asks for the **User name (CN)**, the name the server shows, such as `operator1` or `maintenance-service`. A user certificate has no ApplicationUri, host names, or IP addresses. The Subject, Key and validity, and Output sections are the same; the Organization should be filled in.
@@ -236,6 +248,8 @@ A revoked user certificate is listed in the CRL like any other certificate, so i
 There is no separate type for a combined client and server certificate: a **server** certificate already carries both serverAuth and clientAuth, so the same certificate works when a server also connects to other servers as a client.
 
 ## Signing a device request (CSR)
+
+![The Sign Requests screen with a PLC request loaded](images/manual/en/csr.png)
 
 Some devices create their own key pair and only export a certificate signing request (CSR, PKCS#10): a `.csr`, `.req`, `.p10`, `.pem`, or `.der` file. The private key never leaves the device. The **Sign Requests** screen signs such a request with the project CA; you then import the certificate (and the CA certificate and CRL) into the device.
 
@@ -265,6 +279,8 @@ Batch mode creates many server, client, and user certificates in one run from a 
 - Get the ApplicationUri of every application from its configuration. A wrong ApplicationUri is the most common reason why a product rejects a certificate.
 
 ### Step by step
+
+![The Batch screen after Import CSV, with four rows ready](images/manual/en/batch.png)
 
 1. Open the **Batch** screen.
 2. Choose the **Default type** (server, client, or user). It applies to rows whose `Type` column is empty, and to every row of a file without a `Type` column.
@@ -324,6 +340,8 @@ To add devices later, add rows to the file and run it again (the existing rows a
 <a id="certificates-expiry-and-renewal"></a>
 ## Certificates, expiry, and renewal
 
+![The Certificates screen, with one certificate about to expire](images/manual/en/certificates.png)
+
 The **Certificates** screen lists every server, client, and user certificate of the project once, with its current state, soonest expiry first. It is read from the certificate log: the newest row of each certificate file decides its state.
 
 | State | Meaning |
@@ -382,6 +400,8 @@ The application keeps two logs:
 <a id="the-certificate-log-tab"></a>
 ### The Certificate Log screen
 
+![The Certificate Log screen with a revoked certificate](images/manual/en/log.png)
+
 The list shows the history oldest first, with the newest row in view; revoked rows are red. **Help → View Logs** also opens this screen.
 
 | Column | Content |
@@ -422,6 +442,8 @@ The CA itself cannot be revoked; to replace a CA, create a new project and issue
 
 <a id="menus-and-settings"></a>
 ## Menus, preferences, and shortcuts
+
+![The Preferences window](images/manual/en/preferences.png)
 
 The **File** menu opens from the bottom of the sidebar, just above **Preferences**, and the **Help** menu from the button at the right of the header. The window has no classic menu bar, so the whole window follows the light or dark theme.
 
